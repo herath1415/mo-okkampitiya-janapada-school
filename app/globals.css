@@ -27,3 +27,7 @@ footer{background:#043d24;color:#fff;text-align:center;padding:34px 5%}footer im
 body.dark{background:#0b1512;color:#e8f5ee}body.dark .card{background:#12241c;border-color:#245}
 .hero img{width:100%;border-radius:16px}.grid img{width:100%;border-radius:16px}
 header{gap:12px;flex-wrap:wrap}
+.hero{background:linear-gradient(180deg,#0006,#063d24),url('/cover.webp') center/cover;padding:120px 5%}
+.hero h1{font-size:56px;text-shadow:0 2px 12px #000}
+section h2{font-size:36px;color:#063d24}body.dark section h2{color:#c9a227}
+.card{border-top:4px solid #c9a227}
