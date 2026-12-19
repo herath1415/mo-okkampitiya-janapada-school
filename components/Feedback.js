@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {useLang} from './Shell';
 // Adapted from Website-N-TECH app/components/feedback/FeedbackSection.tsx:
-// same logic (rating, reactions, replies, reply likes, own-delete 12h,
+// same logic (rating, reactions, replies, reply likes, own edit/delete 6h,
 // pinned first, newest/top sort, 10-per-page show-more, 8s refresh,
 // localStorage cache, optimistic reactions, profile + post count).
 // Identity: Google login via the Worker's OAuth flow (NextAuth-style;
@@ -10,7 +10,7 @@ import {useLang} from './Shell';
 // the Google client secrets are configured on the Worker.
 const REACTIONS=['👍','❤️','🙏','😲','😢','😡'];
 const MAX_MESSAGE=1000,MAX_REPLY=500,PAGE_SIZE=10,REFRESH_MS=8000;
-const CACHE_KEY='janapada_feedback_cache_v4',ID_KEY='janapada_feedback_id',NAME_KEY='janapada_feedback_name';
+const CACHE_KEY='janapada_feedback_cache_v5',ID_KEY='janapada_feedback_id',NAME_KEY='janapada_feedback_name';
 const T={
 en:{tag:'JANAPADA SCHOOL COMMUNITY',title:'Feedback',sub:'Share your thoughts about our school and your experience with us.',namePh:'Your name',signInHint:'Sign in with Google to post, react and reply.',google:'Continue with Google',placeholder:'Write your feedback…',rate:'Rate',post:'Post feedback',react:'React',reacted:'Reacted',reply:'Reply',replyPh:'Write a reply…',like:'Like',replies:'replies',hideReplies:'Hide replies',showMore:'Show more',newest:'Newest',top:'Most reacted',pinned:'Pinned',delete:'Delete',empty:'No feedback yet. Be the first to share!',thanks:'Thanks! Your feedback is posted.',error:'Something went wrong. Please try again.',posts:'posts',profile:'Your profile',yourPosts:'posts by you',switchAccount:'Change name',logout:'Log out',cancel:'Cancel',delPostTitle:'Delete this post?',delPostMsg:'This post and all its replies will be removed permanently.',delReplyTitle:'Delete this reply?',delReplyMsg:'This reply will be removed permanently.',save:'Save',edit:'Edit',edited:'Feedback updated.'},
 si:{tag:'ජනපද විද්‍යාල ප්‍රජාව',title:'අදහස් (Feedback)',sub:'අපගේ පාසල සහ ඔබේ අත්දැකීම ගැන ඔබේ අදහස් බෙදාගන්න.',namePh:'ඔබේ නම',signInHint:'පළ කිරීමට, react කිරීමට හෝ reply කිරීමට Google එකෙන් sign in වෙන්න.',google:'Google එකෙන් ඉදිරියට යන්න',placeholder:'ඔබේ අදහස ලියන්න…',rate:'ශ්‍රේණිය',post:'අදහස පළ කරන්න',react:'React',reacted:'React කළා',reply:'Reply',replyPh:'Reply එකක් ලියන්න…',like:'Like',replies:'replies',hideReplies:'replies සඟවන්න',showMore:'තවත් පෙන්වන්න',newest:'නවතම',top:'වැඩිම react',pinned:'Pinned',delete:'මකන්න',empty:'තවම අදහස් නැහැ. පළමුවැන්නා ඔබ වන්න!',thanks:'ස්තූතියි! ඔබේ අදහස පළ වුණා.',error:'යමක් වැරදී ගියා. නැවත උත්සාහ කරන්න.',posts:'පළකිරීම්',profile:'ඔබේ profile',yourPosts:'ඔබ දාපු posts',switchAccount:'නම මාරු කරන්න',logout:'Log out',cancel:'අවලංගු කරන්න',delPostTitle:'මෙම අදහස මකන්නද?',delPostMsg:'මෙම අදහසත්, එහි replies සියල්ලත් ස්ථිරවම ඉවත් වේ.',delReplyTitle:'මෙම reply එක මකන්නද?',delReplyMsg:'මෙම reply එක ස්ථිරවම ඉවත් වේ.',save:'සුරකින්න',edit:'සංස්කරණය',edited:'අදහස යාවත්කාලීන වුණා.'}};
