@@ -556,3 +556,35 @@ html.drawer-locked,html.drawer-locked body{overscroll-behavior:none}
 :root[data-theme="dark"] .d-profile{background:#16294a}
 :root[data-theme="dark"] .d-profile-name{color:#e6f1ff}
 :root[data-theme="dark"] .d-logout{color:#ff8a8a}
+
+/* News & Events page (2026-12-19): detailed, confirmed events only.
+   Cheap CSS only — no blur/animation loops, images lazy below banner. */
+.news-intro h2{border-bottom:0;padding-bottom:0;line-height:1.3}
+.news-feature{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}
+.news-feature-img{position:relative}
+.news-feature-img img{width:100%;height:340px;object-fit:cover;border-radius:22px;display:block}
+.news-date-badge{position:absolute;left:16px;bottom:16px;background:var(--grad);color:#fff;font-weight:900;font-size:14px;letter-spacing:.04em;padding:8px 14px;border-radius:999px;box-shadow:0 8px 20px rgba(18,58,122,.25)}
+.news-feature-body h2{border-bottom:0;padding-bottom:0;line-height:1.3;margin:4px 0 8px}
+.news-tag{font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);font-size:12px;margin:0}
+.news-points{list-style:none;padding:0;margin:14px 0 4px;display:grid;gap:9px}
+.news-points li{display:flex;gap:9px;align-items:flex-start;font-size:14.5px}
+.news-points svg{flex:none;margin-top:3px;color:var(--blue)}
+.news-h2{margin-top:44px}
+.news-days{grid-template-columns:repeat(3,1fr)}
+.news-day{position:relative;overflow:hidden}
+.news-day-date{display:inline-block;background:var(--grad);color:#fff;font-weight:900;font-size:13px;padding:6px 12px;border-radius:999px}
+.news-updates{grid-template-columns:repeat(2,1fr)}
+.news-update{display:flex;flex-direction:column}
+.news-update p{flex:1}
+.news-link{margin-top:14px;font-weight:800;color:var(--blue);text-decoration:none}
+.news-notice{display:flex;gap:14px;align-items:flex-start;margin-top:22px}
+.news-notice h3{margin-top:0}
+.news-notice p{margin:4px 0 0}
+.news-cta{text-align:center}
+.news-cta-logo{width:72px;height:72px;border-radius:18px;object-fit:cover}
+.news-cta h2{display:block;width:fit-content;max-width:100%;margin:14px auto 0;border-bottom:0;padding-bottom:0}
+.news-cta .lead{max-width:680px;margin:12px auto 0}
+.news-cta-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.news-cta-alt{border:1.5px solid var(--line)}
+:root[data-theme="dark"] .news-cta-alt{background:#101f36;color:#e6f1ff}
+@media(max-width:800px){.news-feature{grid-template-columns:1fr;gap:18px}.news-feature-img img{height:230px}.news-feature-rev .news-feature-img{order:-1}.news-days,.news-updates{grid-template-columns:1fr}}

@@ -2,7 +2,7 @@
 import {useLang} from './Shell';
 import Link from 'next/link';
 import {Icons} from './icons';
-import {aboutContent,academicsContent,legalContent} from '../lib/content';
+import {aboutContent,academicsContent,legalContent,newsContent} from '../lib/content';
 import FeedbackSection from './Feedback';
 const imgs=['hero','classroom','sports','library'];
 const src=n=>`/images/${n}.webp`;
@@ -27,7 +27,16 @@ export function AboutPage(){const{d,lang}=useLang();const a=aboutContent[lang]||
 <section className="band"><div className="split"><div><h2>{a.profileTitle}</h2><dl className="profile-list">{a.profile.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div><Img n="library" className="round-img"/></div></section>
 <section><h2>{a.valuesTitle}</h2><div className="grid">{a.values.map(([t,x],i)=>{const I=vIcons[i];return <article className="card" key={t}><span className="icon-badge large"><I/></span><h3>{t}</h3><p>{x}</p></article>})}</div></section>
 </>)}
-export function NewsPage(){const{d}=useLang();return(<><Banner img="sports" title={d.news}/><section><NewsCards d={d} withImg/></section></>)}
+export function NewsPage(){const{d,lang}=useLang();const n=newsContent[lang]||newsContent.en;return(<><Banner img="hero" title={d.news} sub={d.motto}/>
+<section className="about-intro news-intro"><div className="split"><div><p className="about-kicker">{n.kicker}</p><h2>{n.title}</h2><p className="lead">{n.intro}</p><p>{n.intro2}</p></div><div className="about-photo"><Img n="sports" className="round-img"/><span className="about-badge">75</span></div></div>
+<div className="grid about-stats">{n.stats.map(([a,b])=><div className="card stat" key={b}><strong>{a}</strong><span>{b}</span></div>)}</div></section>
+<section className="band"><article className="news-feature"><div className="news-feature-img"><Img n="classroom" sizes="(max-width:800px) 100vw, 50vw"/><span className="news-date-badge">11–13 · 01 · 2027</span></div><div className="news-feature-body"><p className="news-tag">{n.featuredTag}</p><h2>{n.featuredTitle}</h2><p className="card-meta">{n.featuredDate}</p><p>{n.featuredText}</p><ul className="news-points">{n.featuredPoints.map(x=><li key={x}><Icons.check/>{x}</li>)}</ul><Link className="btn btn-blue" href="/about">{n.featuredBtn}</Link></div></article></section>
+<section><article className="news-feature news-feature-rev"><div className="news-feature-body"><p className="news-tag">{n.rathnaTag}</p><h2>{n.rathnaTitle}</h2><p className="card-meta">{n.rathnaDate}</p><p>{n.rathnaText}</p><Link className="btn btn-blue" href="/about">{n.rathnaBtn}</Link></div><div className="news-feature-img"><Img n="library" sizes="(max-width:800px) 100vw, 50vw"/><span className="news-date-badge">13 · 01 · 2027 · 6.00</span></div></article>
+<h2 className="news-h2">{n.daysTitle}</h2><div className="grid news-days">{n.days.map(([date,t,x])=><article className="card news-day" key={date}><span className="news-day-date">{date}</span><h3>{t}</h3><p>{x}</p></article>)}</div></section>
+<section className="band"><h2>{n.updatesTitle}</h2><div className="grid news-updates">{n.updates.map(([icon,t,meta,x,href,btn])=>{const I=Icons[icon]||Icons.news;return <article className="card news-update" key={t}><span className="icon-badge large"><I/></span><h3>{t}</h3><p className="card-meta">{meta}</p><p>{x}</p><Link className="news-link" href={href}>{btn} →</Link></article>})}</div>
+<div className="card news-notice"><span className="icon-badge"><Icons.info/></span><div><h3>{n.noticeTitle}</h3><p>{n.noticeText}</p></div></div></section>
+<section className="news-cta"><img className="news-cta-logo" src="/logo.webp" width="72" height="72" loading="lazy" decoding="async" alt=""/><h2>{n.ctaTitle}</h2><p className="lead">{n.ctaText}</p><div className="news-cta-btns"><Link className="btn btn-blue" href="/contact">{n.ctaBtn}</Link><Link className="btn news-cta-alt" href="/feedback">{n.ctaBtn2}</Link></div></section>
+</>)}
 export function AcademicsPage(){const{d,lang}=useLang();const a=academicsContent[lang]||academicsContent.en;const sIcons=[Icons.book,Icons.globe,Icons.cap,Icons.trophy];return(<><Banner img="library" title={d.academics} sub={d.motto}/>
 <section className="about-intro"><div className="split"><div><p className="about-kicker">{a.kicker}</p><h2>{a.title}</h2><p className="lead">{a.intro}</p><p>{a.intro2}</p></div><div className="about-photo"><Img n="classroom" className="round-img"/><span className="about-badge">1–11</span></div></div>
 <div className="grid about-stats">{a.stats.map(([n,l])=><div className="card stat" key={l}><strong>{n}</strong><span>{l}</span></div>)}</div></section>

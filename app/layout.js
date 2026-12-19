@@ -1,7 +1,7 @@
 import './globals.css';
 import Shell from '../components/Shell';
 export const viewport={width:'device-width',initialScale:1,maximumScale:1,userScalable:false};
-export const metadata={title:'MO/Okkampitiya Janapada School',description:'Knowledge | Discipline | Service'};
+export const metadata={title:'MO/Okkampitiya Janapada School',description:'Knowledge | Discipline | Service',manifest:'/manifest.webmanifest',icons:{icon:[{url:'/favicon.ico',sizes:'any'},{url:'/icon-192.png',type:'image/png',sizes:'192x192'},{url:'/icon-512.png',type:'image/png',sizes:'512x512'}],shortcut:'/favicon.ico',apple:[{url:'/apple-touch-icon.png',sizes:'180x180',type:'image/png'}]}};
 // Runs before first paint: applies the saved theme + language instantly so a
 // refresh never flashes or flips mode. Theme ("dark:<ts>"/"light:<ts>") is
 // kept in BOTH localStorage and a cookie; the newest timestamp wins (dark
