@@ -396,3 +396,9 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 .pp-viewer-dl.downloading::after{background:var(--blue)}
 @keyframes ppdlbar{0%{transform:translateX(-110%)}100%{transform:translateX(240%)}}
 @media(max-width:560px){.pp-dl-main.downloading span,.pp-viewer-dl span{display:inline!important}.pp-viewer-bar{gap:5px}.pp-viewer-btn{padding:8px 9px}}
+
+/* smooth transform zoom: pages laid out once, GPU-scaled in a sized wrapper */
+.pp-pdf-wrap{position:relative;margin:0 auto}
+.pp-pdf-pages{position:absolute;top:0;left:0;transform-origin:0 0;width:max-content;min-width:0;margin:0}
+.pp-pdf-holder{contain:layout paint}
+.pp-pdf-scroll{scrollbar-gutter:stable}
