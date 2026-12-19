@@ -21,7 +21,7 @@ export function NewsRail({lang,d}){
  return(<section className="home-rail-section"><div className="rail-head"><h2>{d.news}</h2><Link className="rail-all" href="/news">{lang==='si'?'සියල්ල බලන්න':'View all'} →</Link></div>
  <div className="news-rail" aria-label={d.news}>{cards.map(([img,anchor,title,meta])=>(
   <Link className="news-rail-card" href={`/news#${anchor}`} key={title}>
-   <img src={`/images/${img}-tie-v5-640.webp`} width="640" height="427" loading="lazy" decoding="async" alt=""/>
+   <img src={`/images/${img}-tie-v6-640.webp`} width="640" height="427" loading="lazy" decoding="async" alt=""/>
    <span className="news-rail-body"><strong>{title}</strong><span>{meta}</span></span>
   </Link>))}</div></section>);
 }

@@ -7,8 +7,8 @@ import {aboutContent,academicsContent,legalContent,newsContent,pagesContent} fro
 import FeedbackSection from './Feedback';
 import {AdsRail,NewsRail} from './HomeRails';
 const imgs=['hero','classroom','sports','library'];
-const src=n=>`/images/${n}-tie-v5.webp`;
-const srcSet=n=>`/images/${n}-tie-v5-640.webp 640w, /images/${n}-tie-v5.webp 1200w`;
+const src=n=>`/images/${n}-tie-v6.webp`;
+const srcSet=n=>`/images/${n}-tie-v6-640.webp 640w, /images/${n}-tie-v6.webp 1200w`;
 function Img({n,className='',sizes='(max-width:700px) 100vw, 50vw',eager=false}){return <img className={className} src={src(n)} srcSet={srcSet(n)} sizes={sizes} width="1200" height="800" loading={eager?'eager':'lazy'} decoding="async" fetchPriority={eager?'high':'auto'} alt=""/>}
 function Banner({img,title,sub}){return(<div className="page-banner"><Img n={img} className="banner-img" sizes="100vw" eager/><div className="banner-shade"/><div className="banner-in"><h1>{title}</h1>{sub&&<p>{sub}</p>}</div></div>)}
 const newsIcons=['calendar','cap','trophy'];
