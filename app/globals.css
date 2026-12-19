@@ -293,3 +293,25 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 .logo-text.si{line-height:1.5;padding-top:3px;overflow:visible}
 .sb-name.si,.drawer-name.si{display:block;line-height:1.5;padding-top:3px;overflow:visible}
 .logo-subtitle,.drawer-sub,.sb-sub{line-height:1.45;padding-bottom:1px;overflow:visible}
+
+/* About page */
+.about-kicker{font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);font-size:12px;margin:0 0 6px}
+.about-intro h2{border-bottom:0;padding-bottom:0;line-height:1.3}
+.about-photo{position:relative}
+.about-badge{position:absolute;left:16px;bottom:16px;background:var(--grad);color:#fff;font-weight:900;font-size:20px;padding:8px 16px;border-radius:999px;box-shadow:0 8px 20px rgba(18,58,122,.25)}
+.about-stats{grid-template-columns:repeat(4,1fr)}
+.about-stats .stat strong{font-size:28px;margin:2px 0}
+.vm-grid{grid-template-columns:1fr 1fr}
+.vm-card{padding:26px}
+.vm-quote{font-size:19px;font-weight:800;color:var(--navy);line-height:1.55}
+.timeline{margin-top:26px;display:grid;gap:16px;position:relative}
+.timeline::before{content:"";position:absolute;left:52px;top:8px;bottom:8px;width:3px;border-radius:3px;background:linear-gradient(180deg,var(--sky),var(--blue));opacity:.45}
+.tl-item{display:grid;grid-template-columns:104px 1fr;gap:18px;align-items:start;position:relative}
+.tl-year{font-weight:900;color:#fff;background:var(--grad);border-radius:999px;padding:7px 0;text-align:center;font-size:15px;box-shadow:0 6px 16px rgba(47,128,237,.25);position:relative;z-index:1}
+.tl-card{margin:0}
+.profile-list{margin:20px 0 0;display:grid;gap:0}
+.profile-list>div{display:grid;grid-template-columns:150px 1fr;gap:14px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.profile-list dt{font-weight:800;color:var(--navy);font-size:14px}
+.profile-list dd{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
+.about-source{margin-top:22px;font-size:12.5px;opacity:.85}
+@media(max-width:800px){.about-stats{grid-template-columns:repeat(2,1fr)}.vm-grid{grid-template-columns:1fr}.timeline::before{left:38px}.tl-item{grid-template-columns:76px 1fr;gap:12px}.tl-year{font-size:13px}.profile-list>div{grid-template-columns:118px 1fr}}
