@@ -172,3 +172,49 @@ input,textarea,select,[contenteditable]{-webkit-user-select:auto;user-select:aut
 img,a{-webkit-touch-callout:none;-webkit-user-drag:none}
 img{user-select:none;-webkit-user-select:none}
 button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* Professional scale + auto-fit welcome (no animation/flash added) */
+body{font-size:15px}
+.hero{min-height:min(520px,88svh)}
+.hero-in{width:100%;padding:clamp(44px,8vw,64px) clamp(18px,5vw,32px)}
+.hero-logo{width:clamp(68px,16vw,84px);height:clamp(68px,16vw,84px);border-radius:20px}
+.eyebrow{font-size:11px;letter-spacing:.22em}
+.hero h1{font-size:clamp(29px,5.2vw,52px);line-height:1.12;text-wrap:balance;overflow-wrap:break-word}
+.hero h2{font-size:clamp(18px,2.6vw,25px);line-height:1.3;text-wrap:balance}
+.hero-sub{font-size:15px;line-height:1.6}
+.btn{font-size:14px;padding:11px 22px;margin-top:18px}
+.page-banner{padding:clamp(56px,10vw,78px) 20px}
+.page-banner h1{font-size:clamp(28px,4.5vw,46px);line-height:1.15;text-wrap:balance}
+.page-banner p{font-size:12px}
+section{padding:clamp(36px,6vw,50px) clamp(18px,5%,56px);width:100%}
+section h2{font-size:clamp(24px,3.4vw,30px);line-height:1.25;text-wrap:balance}
+.lead{font-size:15.5px;line-height:1.7}
+section p,li{font-size:14.5px;line-height:1.68}
+.grid{gap:16px;margin-top:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.card{padding:20px;border-radius:18px}
+.card h3{font-size:16px;line-height:1.35}
+.stat strong{font-size:22px}
+.stat>span:last-child{font-size:14px}
+.subject{font-size:15px}
+.photo figcaption{font-size:14px;padding:12px 14px}
+.logo-text{font-size:16px}
+.d-item,.nav-item{font-size:13.5px;height:42px}
+.footer-brand-title{font-size:1.35rem}
+.welcome-section{max-width:1120px;text-align:center;padding-top:clamp(34px,6vw,48px)}
+.welcome-section h2{display:block;width:fit-content;max-width:100%;margin:0 auto;border-bottom:0;padding-bottom:12px;position:relative}
+.welcome-section h2::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(72px,42%);height:4px;border-radius:999px;background:var(--grad)}
+.welcome-section .lead{max-width:720px;margin:16px auto 0;text-wrap:pretty}
+.welcome-section .grid{text-align:center}
+@media(max-width:800px){
+ section{padding:34px 18px}
+ .hero{min-height:440px}
+ .logo-text{font-size:15px;letter-spacing:1.6px}
+ .card{padding:18px}
+ .round-img{height:300px}.wide-img{height:280px}
+ .gallery-grid .photo img{height:230px}
+}
+@media(max-width:380px){
+ .hero h1{font-size:27px}
+ section h2{font-size:23px}
+ .lead{font-size:15px}
+}
+
