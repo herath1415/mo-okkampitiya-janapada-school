@@ -191,7 +191,6 @@ async function adsApi(req,env,url){
 }
 export default { async fetch(req,env,ctx){
   const url=new URL(req.url);
-  if(url.pathname==="/api/theme"){const t=url.searchParams.get("t")==="dark"?"dark":"light";return new Response(null,{status:204,headers:{"Set-Cookie":`school-theme=${t}:${Date.now()}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`,"Cache-Control":"no-store"}})}
   if(url.pathname==="/api/paper")return paperProxy(req,url,ctx);
   if(url.pathname.startsWith("/api/auth/")){const r=await authRoutes(req,env,url);if(r)return r}
   if(url.pathname==="/api/ads"||url.pathname==="/api/admin/ads")return adsApi(req,env,url);
@@ -202,29 +201,20 @@ export default { async fetch(req,env,ctx){
   const headers=new Headers(res.headers);
   headers.set("Content-Type",isHtml?TYPES.html:(TYPES[ext]||headers.get("content-type")||"application/octet-stream"));
   headers.delete("Content-Disposition");
-  // HTML is revalidated on every refresh (no-cache): it is theme-personalised
-  // from the cookie, and serving a cached copy painted the wrong mode after
-  // toggling dark. Assets/data stay long-cached; hashed assets immutable.
-  if(isHtml){headers.set("Cache-Control","private, no-store, no-cache, must-revalidate, max-age=0");headers.set("CDN-Cache-Control","no-store");headers.set("Cloudflare-CDN-Cache-Control","no-store");headers.set("Pragma","no-cache");headers.set("Expires","0");headers.set("Vary","Cookie")}
+  // Generic HTML for everyone: the mode lives only in localStorage.
+  // Short browser cache so a refresh can paint instantly; the inline
+  // script below (first in <head>, before any CSS) reads localStorage
+  // synchronously and sets data-theme/background before first paint.
+  if(isHtml){headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=86400");headers.delete("Vary")}
   else if(ext==="txt")headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=604800, stale-if-error=604800");
   else if(url.pathname.startsWith("/data/"))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
   else if(url.pathname==="/sw.js"){headers.set("Cache-Control","no-store, no-cache, must-revalidate, max-age=0");headers.set("Service-Worker-Allowed","/")}
   else if(url.pathname.startsWith("/_next/static/")||url.pathname==="/pdf.worker.min.mjs")headers.set("Cache-Control","public, max-age=31536000, immutable");
   else if(url.pathname.startsWith("/images/")&&/-tie-v\d+/.test(url.pathname))headers.set("Cache-Control","public, max-age=31536000, immutable");else if(["webp","png","jpg","jpeg","svg","ico","woff2"].includes(ext))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
   else headers.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
-  // Serve HTML already in the visitor's saved theme (cookie set by the theme
-  // toggle) so a refresh paints in the right mode from the first frame —
-  // no light/dark flash, no mode flip.
   if(isHtml&&res.status===200){
-   const m=(req.headers.get("cookie")||"").match(/(?:^|;\s*)school-theme=(dark|light)/);
-   const th=m?m[1]:"light";
-   const bg=th==="dark"?"#0a1626":"#f4f9ff";
-   // Critical theme paint FIRST in <head>, before the stylesheet: theme-color
-   // + color-scheme + inline background + a tiny script that re-checks
-   // localStorage/cookie. Without this the browser painted its default
-   // white/light canvas on refresh, then flipped dark (FOUC).
-   const crit=`<meta name="theme-color" content="${bg}"><meta name="color-scheme" content="${th}"><style>html{background:${bg}!important;color-scheme:${th}}html[data-theme="dark"],html[data-theme="dark"] body{background:#0a1626!important;color-scheme:dark}html[data-theme="light"],html[data-theme="light"] body{background:#f4f9ff!important;color-scheme:light}body{margin:0;min-height:100vh;background:${bg}!important}</style><script>try{var d=document.documentElement;function P(v){var m=/^(dark|light)(?::(\\d+))?$/.exec(v||'');return m?{t:m[1],ts:+m[2]||0}:null}var a=null,b=null;try{a=P(localStorage.getItem('school-theme'))}catch(e){}var c=document.cookie.match(/(?:^|; )school-theme=([^;]+)/);if(c)b=P(decodeURIComponent(c[1]));var w=a&&b?(a.ts===b.ts?(a.t==='dark'?a:b):(a.ts>b.ts?a:b)):(a||b);var t=w?w.t:d.dataset.theme;if(t==='dark'||t==='light'){d.dataset.theme=t;d.style.setProperty('background',t==='dark'?'#0a1626':'#f4f9ff','important');d.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#0a1626':'#f4f9ff'}}catch(e){}<\/script>`;
-   const html=(await res.text()).replace('<html lang="en">',`<html lang="en" data-theme="${th}" style="background:${bg};color-scheme:${th}">`).replace("<head>","<head>"+crit);
+   const crit=`<script>try{var d=document.documentElement,v=null;try{v=localStorage.getItem('school-theme')}catch(e){}var t=(v==='dark'||(v&&v.indexOf('dark:')===0))?'dark':'light';try{localStorage.setItem('school-theme',t)}catch(e){}d.dataset.theme=t;d.style.setProperty('background',t==='dark'?'#0a1626':'#f4f9ff','important');d.style.colorScheme=t}catch(e){}<\/script><style>html[data-theme="dark"],html[data-theme="dark"] body{background:#0a1626!important;color-scheme:dark}html[data-theme="light"],html[data-theme="light"] body{background:#f4f9ff!important;color-scheme:light}body{margin:0;min-height:100vh}</style>`;
+   const html=(await res.text()).replace("<head>","<head>"+crit);
    headers.delete("Content-Length");
    return new Response(html,{status:res.status,statusText:res.statusText,headers});
   }
