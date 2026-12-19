@@ -12,18 +12,20 @@ function usePapers(grades){
  const [papers,setPapers]=useState(()=>grades.flatMap(g=>cache[g]||[]));
  useEffect(()=>{let live=true;const missing=grades.filter(g=>!cache[g]);
   if(!missing.length){setPapers(grades.flatMap(g=>cache[g]));return}
-  Promise.all(missing.map(g=>fetch(`/data/pp-${g}.json`,{cache:'force-cache'}).then(r=>r.json()).then(d=>{cache[g]=d}).catch(()=>{cache[g]=[]})))
+  Promise.all(missing.map(g=>fetch(String(g).includes('-')?`/data/sub/pp-${g}.json`:`/data/pp-${g}.json`,{cache:'force-cache'}).then(r=>r.json()).then(d=>{cache[g]=d}).catch(()=>{cache[g]=[]})))
    .then(()=>{if(live)setPapers(grades.flatMap(g=>cache[g]||[]))});
   return()=>{live=false}},[key]);
  return papers;
 }
 const GRADES=[6,7,8,9,10,11];
 const subjectsOf=g=>[...(meta.grades[g]?.subjects||[])].sort((a,b)=>SUBJECTS[a].en.localeCompare(SUBJECTS[b].en));
-function Banner({title,sub}){return(<div className="page-banner"><img className="banner-img" src="/images/library.webp" srcSet="/images/library-640.webp 640w, /images/library.webp 1200w" sizes="100vw" width="1200" height="800" alt=""/><div className="banner-shade"/><div className="banner-in"><h1>{title}</h1>{sub&&<p>{sub}</p>}</div></div>)}
+function Banner({title,sub}){return(<div className="page-banner"><img className="banner-img" src="/images/library-480.webp" srcSet="/images/library-480.webp 480w, /images/library-640.webp 640w, /images/library.webp 1200w" sizes="100vw" width="1200" height="900" decoding="async" fetchPriority="low" alt=""/><div className="banner-shade"/><div className="banner-in"><h1>{title}</h1>{sub&&<p>{sub}</p>}</div></div>)}
 function useP(){const{lang}=useLang();return{lang,p:papersContent[lang]||papersContent.en}}
 function SearchBar({q,setQ,p}){return(<div className="pp-search"><Icons.search/><input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder={p.search} aria-label={p.search}/>{q&&<button type="button" onClick={()=>setQ('')} aria-label="Clear"><Icons.close/></button>}</div>)}
 const fileName=(paper)=>{const original=(paper.t||'Paper').replace(/[\\/:*?"<>|]+/g,' ').replace(/[—–·]+/g,'-').replace(/\s+/g,' ').trim();const domain=(typeof window!=='undefined'&&window.location.hostname)||'janapada-school.devofc.workers.dev';return `${original} - ${domain}.pdf`};
 const proxyUrl=(paper,download=false)=>`/api/paper?u=${encodeURIComponent(paper.u)}${download?'&download=1&name='+encodeURIComponent(fileName(paper)):''}`;
+const lowEnd=()=>{try{const c=navigator.connection||{};return !!(c.saveData||/2g|3g/.test(c.effectiveType||'')||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4))}catch(e){return false}};
+const maybePreloadPdf=()=>{if(lowEnd())return;const go=()=>loadPdfjs().catch(()=>{});if('requestIdleCallback' in window)requestIdleCallback(go,{timeout:6000});else setTimeout(go,4000)};
 let pdfjsPromise=null;const loadPdfjs=()=>{if(!pdfjsPromise)pdfjsPromise=import('pdfjs-dist').then(m=>{m.GlobalWorkerOptions.workerSrc='/pdf.worker.min.mjs';return m});return pdfjsPromise};
 async function downloadWatermarked(paper,subj){
  const [{PDFDocument,StandardFonts,degrees,rgb},pdfBytes,logoBytes]=await Promise.all([
@@ -65,7 +67,7 @@ function PaperViewer({paper,lang,p,onClose}){
  const onCloseRef=useRef(onClose);onCloseRef.current=onClose;const close=useCallback(()=>{if(window.history.state&&window.history.state.ppViewer)window.history.back();else onCloseRef.current()},[]);
  useEffect(()=>{if(!paper)return;setDownloading(false);setZoom(1);zoomRef.current=1;if(!(window.history.state&&window.history.state.ppViewer))window.history.pushState({...window.history.state,ppViewer:1},'');const pop=()=>onCloseRef.current();const f=e=>{if(e.key==='Escape')close()};window.addEventListener('popstate',pop);window.addEventListener('keydown',f);document.body.style.overflow='hidden';return()=>{window.removeEventListener('popstate',pop);window.removeEventListener('keydown',f);document.body.style.overflow=''}},[paper]);
  useEffect(()=>{
-  if(!paper)return;let cancelled=false;let pdf=null;let observer=null;const rendered=new Map();const queue=[];let rendering=false;const qualityFor=()=>Math.min(4.5,Math.max(2.6,zoomRef.current*2));
+  if(!paper)return;let cancelled=false;let pdf=null;let observer=null;const rendered=new Map();const queue=[];let rendering=false;const low=lowEnd();const qualityFor=()=>Math.min(low?3:4.5,Math.max(low?2:2.6,zoomRef.current*(low?1.6:2)));
   const renderPage=async(n,holder,q)=>{const quality=q||qualityFor();if(cancelled||(rendered.get(n)||0)>=quality)return;rendered.set(n,quality);
    try{
     const page=await pdf.getPage(n);if(cancelled)return;
@@ -103,9 +105,9 @@ function PaperViewer({paper,lang,p,onClose}){
     geoRef.current={w:cssWidth,h:pdf.numPages*ph+(pdf.numPages-1)*14};if(wrapRef.current){wrapRef.current.style.width=cssWidth+'px';wrapRef.current.style.height=geoRef.current.h+'px'}if(boxRef.current)boxRef.current.style.transform='scale(1)';
     apiRef.current={sharpen:()=>{const el=scrollRef.current;if(!el)return;const r=el.getBoundingClientRect();holders.forEach((h,i)=>{const hr=h.getBoundingClientRect();if(hr.bottom>r.top-300&&hr.top<r.bottom+300)enqueue(i+1,h,false,qualityFor())})}};
     enqueue(1,holders[0],true);
-    if(pdf.numPages>1)enqueue(2,holders[1]);
-    observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting)enqueue(Number(e.target.dataset.page),e.target)},{root:scrollRef.current,rootMargin:'900px 0px'});
-    holders.slice(2).forEach(h=>observer.observe(h));
+    if(pdf.numPages>1&&!low)enqueue(2,holders[1]);
+    observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting)enqueue(Number(e.target.dataset.page),e.target)},{root:scrollRef.current,rootMargin:(low?'450px':'900px')+' 0px'});
+    holders.slice(low?1:2).forEach(h=>observer.observe(h));
    }catch(e){console.error(e);if(!cancelled)setStatus('error')}
   })();
   return()=>{cancelled=true;apiRef.current=null;if(observer)observer.disconnect();if(pdf)pdf.destroy().catch(()=>{})};
@@ -146,7 +148,9 @@ function PaperRow({paper,lang,p,onView}){
   <button type="button" className="pp-dl pp-view-btn" onClick={e=>{e.stopPropagation();onView(paper)}}><Icons.book/><span>{p.view}</span></button>
   <button type="button" className={"pp-dl pp-dl-main"+(busy?" downloading":"")} onClick={dl} disabled={busy} aria-live="polite">{busy?<span className="pp-dl-spinner"/>:<Icons.download/>}<span>{busy?(lang==='si'?'බාගනිමින්…':'Downloading…'):p.download}</span></button></div>)}
 function SearchResults({q,grade,subject,lang,p,onView,ol}){
- const PAPERS=usePapers(ol?['ol']:grade?[grade]:GRADES);
+ const[ready,setReady]=useState(false);
+ useEffect(()=>{setReady(false);if(q.trim().length<2)return;const t=setTimeout(()=>setReady(true),300);return()=>clearTimeout(t)},[q]);
+ const PAPERS=usePapers(!ready?[]:subject?[(ol?'ol':grade)+'-'+subject]:ol?['ol']:grade?[grade]:GRADES);
  const tokens=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
  const results=useMemo(()=>{
   if(!tokens.length)return[];
@@ -159,6 +163,8 @@ function SearchResults({q,grade,subject,lang,p,onView,ol}){
   }).slice(0,60);
  },[q,grade,subject,ol,PAPERS]);
  if(!tokens.length)return null;
+ if(q.trim().length<2)return(<p className="lead">{lang==='si'?'හොයන්න අකුරු 2ක්වත් ගහන්න…':'Type at least 2 letters to search…'}</p>);
+ if(!ready||!PAPERS.length)return(<p className="lead">{lang==='si'?'හොයමින්…':'Searching…'}</p>);
  return(<div className="pp-results"><p className="pp-count">{results.length} {p.results}</p>
   {results.length?results.map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={onView}/>):<p className="lead">{p.noResults}</p>}</div>)}
 export function PassPapersHome(){
@@ -166,9 +172,9 @@ export function PassPapersHome(){
  return(<><Banner title={p.title} sub={p.sub}/><section>
   <SearchBar q={q} setQ={setQ} p={p}/>
   {q.trim()?<SearchResults q={q} lang={lang} p={p} onView={setViewing}/>:<>
-  <p className="lead">{p.intro}</p><Link href="/pass-papers/ol" className="pp-subject card" style={{marginBottom:18}}><span className="icon-badge"><Icons.cap/></span><span className="pp-paper-main"><strong>{p.olCard}</strong><small>{p.olCardSub} · {meta.ol?.count||0} {p.papers} · {meta.ol?.subjects?.length||0} {p.subjects}</small></span><Icons.arrow/></Link><h2>{p.chooseGrade}</h2>
+  <p className="lead">{p.intro}</p><Link prefetch={false} href="/pass-papers/ol" className="pp-subject card" style={{marginBottom:18}}><span className="icon-badge"><Icons.cap/></span><span className="pp-paper-main"><strong>{p.olCard}</strong><small>{p.olCardSub} · {meta.ol?.count||0} {p.papers} · {meta.ol?.subjects?.length||0} {p.subjects}</small></span><Icons.arrow/></Link><h2>{p.chooseGrade}</h2>
   <div className="pp-grades">{GRADES.map(g=>{const list={length:meta.grades[g]?.count||0};return(
-   <Link key={g} href={`/pass-papers/${g}`} className="pp-grade card">
+   <Link prefetch={false} key={g} href={`/pass-papers/${g}`} className="pp-grade card">
     <span className="pp-grade-num">{g}</span>
     <strong>{p.grade} {g}{g===11?` · ${p.ol}`:''}</strong>
     <small>{list.length} {p.papers} · {subjectsOf(g).length} {p.subjects}</small>
@@ -177,24 +183,24 @@ export function PassPapersHome(){
 export function PassPapersGrade({grade}){
  const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const closeViewer=useCallback(()=>setViewing(null),[]);const g=Number(grade);
  return(<><Banner title={`${p.grade} ${g}${g===11?` · ${p.ol}`:''}`} sub={p.title}/><section>
-  <Link className="pp-back" href="/pass-papers">{p.backGrades}</Link>
+  <Link prefetch={false} className="pp-back" href="/pass-papers">{p.backGrades}</Link>
   <SearchBar q={q} setQ={setQ} p={p}/>
   {q.trim()?<SearchResults q={q} grade={g} lang={lang} p={p} onView={setViewing}/>:<>
   <h2>{p.chooseSubject}</h2>
   <div className="pp-subjects">{subjectsOf(g).map(s=>{const list={length:meta.grades[g]?.subjectCounts?.[s]||0};const years={length:meta.grades[g]?.subjectYears?.[s]||0};
-   return(<Link key={s} href={`/pass-papers/${g}/${s}`} className="pp-subject card">
+   return(<Link prefetch={false} key={s} href={`/pass-papers/${g}/${s}`} className="pp-subject card">
     <span className="icon-badge"><Icons.book/></span>
     <span className="pp-paper-main"><strong>{SUBJECTS[s][lang]||SUBJECTS[s].en}</strong><small>{list.length} {p.papers} · {years.length} {p.years}</small></span>
     <Icons.arrow/></Link>)})}</div></>}
  </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={closeViewer}/></>)}
 export function PassPapersSubject({grade,subject}){
  const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const closeViewer=useCallback(()=>setViewing(null),[]);const g=Number(grade);
- const all=usePapers([g]);const list=all.filter(x=>x.s===subject);
+ const all=usePapers([g+'-'+subject]);const list=all.filter(x=>x.s===subject);
  const years=[...new Set(list.map(x=>x.y))].sort((a,b)=>b-a);
- useEffect(()=>{const t=setTimeout(()=>{loadPdfjs().catch(()=>{})},2500);return()=>clearTimeout(t)},[]);
+ useEffect(()=>{maybePreloadPdf()},[]);
  const name=SUBJECTS[subject]?SUBJECTS[subject][lang]||SUBJECTS[subject].en:subject;
  return(<><Banner title={`${p.grade} ${g} · ${name}`} sub={p.title}/><section>
-  <Link className="pp-back" href={`/pass-papers/${g}`}>{p.backSubjects}</Link>
+  <Link prefetch={false} className="pp-back" href={`/pass-papers/${g}`}>{p.backSubjects}</Link>
   <SearchBar q={q} setQ={setQ} p={p}/>
   {q.trim()?<SearchResults q={q} grade={g} subject={subject} lang={lang} p={p} onView={setViewing}/>:
   years.map(y=>(<div className="pp-year" key={y}><h2 className="pp-year-title">{y}</h2>
@@ -205,24 +211,24 @@ const olSubjects=()=>[...(meta.ol?.subjects||[])].sort((a,b)=>(SUBJECTS[a]?.en||
 export function OlPassPapersHome(){
  const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const closeViewer=useCallback(()=>setViewing(null),[]);
  return(<><Banner title={p.olTitle} sub={p.olSub}/><section>
-  <Link className="pp-back" href="/pass-papers">{p.backGrades}</Link>
+  <Link prefetch={false} className="pp-back" href="/pass-papers">{p.backGrades}</Link>
   <SearchBar q={q} setQ={setQ} p={p}/>
   {q.trim()?<SearchResults q={q} ol lang={lang} p={p} onView={setViewing}/>:<>
   <p className="lead">{p.olIntro}</p><h2>{p.chooseSubject}</h2>
   <div className="pp-subjects">{olSubjects().map(s=>{const count=meta.ol?.subjectCounts?.[s]||0;const years=meta.ol?.subjectYears?.[s]||0;const range=meta.ol?.subjectRange?.[s];
-   return(<Link key={s} href={`/pass-papers/ol/${s}`} className="pp-subject card">
+   return(<Link prefetch={false} key={s} href={`/pass-papers/ol/${s}`} className="pp-subject card">
     <span className="icon-badge"><Icons.book/></span>
     <span className="pp-paper-main"><strong>{SUBJECTS[s]?.[lang]||SUBJECTS[s]?.en||s}</strong><small>{count} {p.papers} · {years} {p.years}{range?` · ${range}`:''}</small></span>
     <Icons.arrow/></Link>)})}</div></>}
  </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={closeViewer}/></>)}
 export function OlPassPapersSubject({subject}){
  const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const closeViewer=useCallback(()=>setViewing(null),[]);
- const all=usePapers(['ol']);const list=all.filter(x=>x.s===subject&&x.y>=2015);
+ const all=usePapers(['ol-'+subject]);const list=all.filter(x=>x.s===subject&&x.y>=2015);
  const years=[...new Set(list.map(x=>x.y))].sort((a,b)=>b-a);
- useEffect(()=>{const t=setTimeout(()=>{loadPdfjs().catch(()=>{})},2500);return()=>clearTimeout(t)},[]);
+ useEffect(()=>{maybePreloadPdf()},[]);
  const name=SUBJECTS[subject]?SUBJECTS[subject][lang]||SUBJECTS[subject].en:subject;
  return(<><Banner title={`${p.ol} · ${name}`} sub={p.olSub}/><section>
-  <Link className="pp-back" href="/pass-papers/ol">{p.backOl}</Link>
+  <Link prefetch={false} className="pp-back" href="/pass-papers/ol">{p.backOl}</Link>
   <SearchBar q={q} setQ={setQ} p={p}/>
   {q.trim()?<SearchResults q={q} ol subject={subject} lang={lang} p={p} onView={setViewing}/>:
   years.map(y=>(<div className="pp-year" key={y}><h2 className="pp-year-title">{y}</h2>

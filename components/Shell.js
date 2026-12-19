@@ -20,9 +20,15 @@ export default function Shell({children}){
   const guard=e=>{if(e.target&&e.target.closest&&e.target.closest('img'))e.preventDefault()};
   document.addEventListener('contextmenu',guard);
   document.addEventListener('dragstart',guard);
+  // Data-saver / slow-connection / low-memory phones: no prefetch at all,
+  // pages load on tap only (less data, less lag). Capable devices still
+  // prefetch in idle time for instant navigation.
+  const conn=navigator.connection||{};
+  const lite=conn.saveData||/2g|3g/.test(conn.effectiveType||'')||(navigator.deviceMemory&&navigator.deviceMemory<=2);
+  if(lite)return;
   const pre=()=>ROUTES.forEach(r=>{try{router.prefetch(r)}catch{}});
-  if('requestIdleCallback' in window){const id=requestIdleCallback(pre,{timeout:2000});return()=>cancelIdleCallback(id)}
-  const id=setTimeout(pre,600);return()=>clearTimeout(id);
+  if('requestIdleCallback' in window){const id=requestIdleCallback(pre,{timeout:5000});return()=>cancelIdleCallback(id)}
+  const id=setTimeout(pre,2500);return()=>clearTimeout(id);
  },[router]);
  useEffect(()=>{document.documentElement.dataset.sb=collapsed?'mini':'full'},[collapsed]);
  const pathname=usePathname();

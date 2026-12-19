@@ -10,11 +10,11 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
  const toggleCollapsed=()=>{const n=!collapsed;setCollapsed(n);try{localStorage.setItem('school-sb',n?'mini':'full')}catch{}};
  const go=href=>{setActive(href);setDrawerOpen(false)};
  const renderNavItem=it=>{const Ico=Icons[it.icon];return(
-  <Link key={it.href} href={it.href} prefetch className={`nav-item${isActive(it.href)?' active':''}`} title={it.label} onClick={()=>go(it.href)}>
+  <Link key={it.href} href={it.href} prefetch={false} className={`nav-item${isActive(it.href)?' active':''}`} title={it.label} onClick={()=>go(it.href)}>
    <span className="ni-ico"><Ico/></span><span className="ni-label">{it.label}</span>{it.badge&&<span className="ni-badge">{it.badge}</span>}
   </Link>)};
  const renderDrawerItem=it=>{const Ico=Icons[it.icon];return(
-  <Link key={it.href} href={it.href} prefetch className={`d-item${isActive(it.href)?' active':''}`} onClick={()=>go(it.href)}>
+  <Link key={it.href} href={it.href} prefetch={false} className={`d-item${isActive(it.href)?' active':''}`} onClick={()=>go(it.href)}>
    <span className="d-ico"><Ico/></span><span className="d-label">{it.label}</span>{it.badge&&<span className="d-badge">{it.badge}</span>}<span className="d-arrow"><Icons.arrow/></span>
   </Link>)};
  return(<>
