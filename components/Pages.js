@@ -2,7 +2,7 @@
 import {useLang} from './Shell';
 import Link from 'next/link';
 import {Icons} from './icons';
-import {aboutContent,academicsContent,legalContent,newsContent} from '../lib/content';
+import {aboutContent,academicsContent,legalContent,newsContent,pagesContent} from '../lib/content';
 import FeedbackSection from './Feedback';
 const imgs=['hero','classroom','sports','library'];
 const src=n=>`/images/${n}.webp`;
@@ -45,10 +45,29 @@ export function AcademicsPage(){const{d,lang}=useLang();const a=academicsContent
 <section className="band"><div className="split"><div><h2>{a.olTitle}</h2><p className="lead">{a.olText}</p><Link className="btn btn-blue" href="/pass-papers/ol">{a.olBtn}</Link></div><Img n="library" className="round-img"/></div></section>
 <section><h2>{a.supportTitle}</h2><div className="grid">{a.support.map(([t,x])=><article className="card" key={t}><span className="icon-badge large"><Icons.award/></span><h3>{t}</h3><p>{x}</p></article>)}</div></section>
 </>)}
-export function AdmissionsPage(){const{d}=useLang();return(<><Banner img="hero" title={d.admissions}/><section><p className="lead">{d.admissionsText}</p><div className="grid">{d.steps.map((s,i)=><div className="card step" key={s}><span>{i+1}</span><p>{s}</p></div>)}</div></section></>)}
-export function StaffPage(){const{d}=useLang();const U=Icons.users;return(<><Banner img="classroom" title={d.staff}/><section><p className="lead">{d.staffText}</p><div className="grid">{d.staffCards.map(([a,b])=><div className="card staff-card" key={a}><div className="avatar"><U/></div><h3>{a}</h3><p>{b}</p></div>)}</div></section></>)}
-export function GalleryPage(){const{d}=useLang();return(<><Banner img="sports" title={d.gallery}/><section><p className="lead">{d.galleryText}</p><div className="grid gallery-grid">{imgs.map((n,i)=><figure className="photo" key={n}><Img n={n} sizes="(max-width:700px) 100vw, 50vw"/><figcaption>{d.galleryCaptions[i]}</figcaption></figure>)}</div></section></>)}
-export function ContactPage(){const{d}=useLang();const P=Icons.pin;return(<><Banner img="hero" title={d.contact}/><section><div className="split"><div className="card"><h3>{d.office}</h3><p className="lead">{d.name}</p><p className="contact-line"><span className="icon-badge"><P/></span>{d.address}</p><p>{d.contactText}</p></div><Img n="hero" className="round-img"/></div></section></>)}
+function PageIntro({c,img}){return <section className="about-intro news-intro"><div className="split"><div><p className="about-kicker">{c.kicker}</p><h2>{c.title}</h2><p className="lead">{c.intro}</p>{c.intro2&&<p>{c.intro2}</p>}</div><div className="about-photo"><Img n={img} className="round-img"/></div></div>{c.stats&&<div className="grid about-stats news-stats">{c.stats.map(([a,b])=><div className="card stat" key={b}><strong>{a}</strong><span>{b}</span></div>)}</div>}</section>}
+function IconCards({items}){return <div className="grid pg-cards">{items.map(([icon,t,x])=>{const I=Icons[icon]||Icons.award;return <article className="card pg-card" key={t}><span className="icon-badge"><I/></span><h3>{t}</h3><p>{x}</p></article>})}</div>}
+function PageCta({c,href1,href2}){return <section className="news-cta"><img className="news-cta-logo" src="/logo.webp" width="72" height="72" loading="lazy" decoding="async" alt=""/><h2>{c.ctaTitle}</h2><p className="lead">{c.ctaText}</p><div className="news-cta-btns"><Link className="btn btn-blue" href={href1}>{c.ctaBtn}</Link><Link className="btn news-cta-alt" href={href2}>{c.ctaBtn2}</Link></div></section>}
+export function AdmissionsPage(){const{d,lang}=useLang();const c=(pagesContent[lang]||pagesContent.en).admissions;return(<><Banner img="admissions" title={d.admissions} sub={d.motto}/>
+<PageIntro c={c} img="admissions"/>
+<section className="band"><h2>{c.stepsTitle}</h2><div className="grid pg-steps">{c.steps.map(([t,x],i)=><article className="card pg-step" key={t}><span className="pg-step-num">{i+1}</span><h3>{t}</h3><p>{x}</p></article>)}</div></section>
+<section><h2>{c.whyTitle}</h2><IconCards items={c.why}/></section>
+<PageCta c={c} href1="/contact" href2="/feedback"/></>)}
+export function StaffPage(){const{d,lang}=useLang();const c=(pagesContent[lang]||pagesContent.en).staff;return(<><Banner img="classroom" title={d.staff} sub={d.motto}/>
+<PageIntro c={c} img="community"/>
+<section className="band"><h2>{c.rolesTitle}</h2><IconCards items={c.roles}/></section>
+<section><h2>{c.valuesTitle}</h2><div className="grid pg-cards pg-cards-3">{c.values.map(([icon,t,x])=>{const I=Icons[icon]||Icons.sun;return <article className="card pg-card" key={t}><span className="icon-badge"><I/></span><h3>{t}</h3><p>{x}</p></article>})}</div></section>
+<PageCta c={c} href1="/contact" href2="/about"/></>)}
+export function GalleryPage(){const{d,lang}=useLang();const c=(pagesContent[lang]||pagesContent.en).gallery;return(<><Banner img="hero" title={d.gallery} sub={d.motto}/>
+<section className="about-intro news-intro"><p className="about-kicker">{c.kicker}</p><h2>{c.title}</h2><p className="lead">{c.intro}</p>
+<div className="grid pg-gallery">{c.items.map(([n,t,x])=><figure className="photo pg-photo" key={n}><Img n={n} sizes="(max-width:700px) 100vw, 50vw"/><figcaption><strong>{t}</strong><span>{x}</span></figcaption></figure>)}</div></section>
+<PageCta c={c} href1="/news" href2="/contact"/></>)}
+export function ContactPage(){const{d,lang}=useLang();const c=(pagesContent[lang]||pagesContent.en).contact;return(<><Banner img="hero" title={d.contact} sub={d.motto}/>
+<PageIntro c={c} img="community"/>
+<section className="band"><div className="grid pg-cards">{c.cards.map(([icon,t,x])=>{const I=Icons[icon]||Icons.pin;const isMail=x.includes('@');return <article className="card pg-card" key={t}><span className="icon-badge"><I/></span><h3>{t}</h3>{isMail?<p><a className="pg-mail" href={`mailto:${x}`}>{x}</a></p>:<p>{x}</p>}</article>})}</div>
+<div className="news-cta-btns pg-contact-btns"><a className="btn btn-blue" href="mailto:janapadaschool@gmail.com">{c.emailBtn}</a><Link className="btn news-cta-alt" href="/feedback">{c.feedbackBtn}</Link></div></section>
+<section><div className="split"><div><h2>{c.visitTitle}</h2><p className="lead">{c.visitText}</p><p className="contact-line"><span className="icon-badge"><Icons.pin/></span>{d.name}</p></div><Img n="hero" className="round-img"/></div></section>
+</>)}
 
 export function FeedbackPage(){const{d,lang}=useLang();const si=lang==='si';return(<>
 <div className="fb-hero"><Img n="library" className="fb-hero-img" sizes="100vw" eager/><div className="fb-hero-shade"/>
