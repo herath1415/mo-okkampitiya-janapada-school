@@ -54,6 +54,8 @@ if NAME=="janapada-school":
 body=b""
 body+=f"--{boundary}\r\nContent-Disposition: form-data; name=\"metadata\"; filename=\"metadata.json\"\r\nContent-Type: application/json\r\n\r\n".encode()+json.dumps(metadata).encode()+b"\r\n"
 body+=f"--{boundary}\r\nContent-Disposition: form-data; name=\"worker.js\"; filename=\"worker.js\"\r\nContent-Type: application/javascript+module\r\n\r\n".encode()+worker+b"\r\n"
+libcfg=(pathlib.Path.home()/"workspace/school-website/lib/auth-config.js").read_bytes()
+body+=f"--{boundary}\r\nContent-Disposition: form-data; name=\"lib/auth-config.js\"; filename=\"lib/auth-config.js\"\r\nContent-Type: application/javascript+module\r\n\r\n".encode()+libcfg+b"\r\n"
 body+=f"--{boundary}--\r\n".encode()
 req=urllib.request.Request(f"https://api.cloudflare.com/client/v4/accounts/{ACC}/workers/scripts/{NAME}",data=body,method="PUT",headers={"Content-Type":f"multipart/form-data; boundary={boundary}"})
 add_surrogate_to_request(req,"custom.cloudflare",allowed_hosts=["api.cloudflare.com"])
