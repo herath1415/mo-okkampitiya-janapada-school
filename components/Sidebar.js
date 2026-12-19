@@ -1,6 +1,7 @@
 'use client';
 import {useEffect} from 'react';
 import {usePathname} from 'next/navigation';
+import Link from 'next/link';
 import {Icons,navSections} from './icons';
 export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collapsed,setCollapsed}){
  const pathname=usePathname()||'/'; const active=pathname.length>1?pathname.replace(/\/$/,''):pathname; const setActive=()=>{};
@@ -9,21 +10,21 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
  const toggleCollapsed=()=>{const n=!collapsed;setCollapsed(n);try{localStorage.setItem('school-sb',n?'mini':'full')}catch{}};
  const go=href=>{setActive(href);setDrawerOpen(false)};
  const renderNavItem=it=>{const Ico=Icons[it.icon];return(
-  <a key={it.href} href={it.href} className={`nav-item${active===it.href?' active':''}`} title={it.label} onClick={()=>go(it.href)}>
+  <Link key={it.href} href={it.href} prefetch className={`nav-item${active===it.href?' active':''}`} title={it.label} onClick={()=>go(it.href)}>
    <span className="ni-ico"><Ico/></span><span className="ni-label">{it.label}</span>{it.badge&&<span className="ni-badge">{it.badge}</span>}
-  </a>)};
+  </Link>)};
  const renderDrawerItem=it=>{const Ico=Icons[it.icon];return(
-  <a key={it.href} href={it.href} className={`d-item${active===it.href?' active':''}`} onClick={()=>go(it.href)}>
+  <Link key={it.href} href={it.href} prefetch className={`d-item${active===it.href?' active':''}`} onClick={()=>go(it.href)}>
    <span className="d-ico"><Ico/></span><span className="d-label">{it.label}</span>{it.badge&&<span className="d-badge">{it.badge}</span>}<span className="d-arrow"><Icons.arrow/></span>
-  </a>)};
+  </Link>)};
  return(<>
   {/* Desktop sidebar — same structure as Website-N-TECH (.sb / pane-head / pane-body / pane-foot) */}
   <aside className="sb" aria-label="Navigation">
    <div className="pane-head">
-    <a href="/" className="sb-brand" onClick={()=>go('/')}>
+    <Link href="/" className="sb-brand" onClick={()=>go('/')}>
      <img src="/logo.webp" alt={d.name} width="34" height="34" className="sb-logo"/>
      <span className="sb-text"><span className="sb-name">JANAPADA <em>SCHOOL</em></span><span className="sb-sub">{d.motto}</span></span>
-    </a>
+    </Link>
    </div>
    <nav className="pane-body">
     {sections.map(s=>(<div className="sec" key={s.title}><div className="sec-title">{s.title}</div>{s.items.map(renderNavItem)}</div>))}
@@ -36,10 +37,10 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
   <div className={`drawer-overlay${drawerOpen?' open':''}`} onClick={()=>setDrawerOpen(false)} aria-hidden="true"/>
   <aside className={`drawer${drawerOpen?' open':''}`} aria-label="Navigation">
    <div className="drawer-head">
-    <a href="/" className="drawer-brand" onClick={()=>go('/')}>
+    <Link href="/" className="drawer-brand" onClick={()=>go('/')}>
      <img src="/logo.webp" alt={d.name} width="34" height="34" className="drawer-logo"/>
      <span><span className="drawer-name">JANAPADA <em>SCHOOL</em></span><span className="drawer-sub">{d.motto}</span></span>
-    </a>
+    </Link>
     <button type="button" className="drawer-close" onClick={()=>setDrawerOpen(false)} aria-label="Close menu"><Icons.close/></button>
    </div>
    <div className="drawer-body">
