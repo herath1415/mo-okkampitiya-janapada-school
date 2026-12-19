@@ -369,7 +369,8 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 .pp-zoom button:nth-child(2){font-size:12px;min-width:48px}
 @media(max-width:560px){.pp-viewer-bar strong{display:none}.pp-viewer-pages{display:none}}
 /* viewer below site header, collapsible toolbar, true pinch zoom */
-.pp-viewer{top:70px;left:0;right:0;bottom:0;inset:auto;position:fixed;z-index:1900}
+.pp-viewer{position:fixed;top:70px;left:0;right:0;bottom:0;height:calc(100dvh - 70px);z-index:1900;visibility:visible;opacity:1}
+.pp-pdf-scroll{min-height:0}
 @media(min-width:968px){.pp-viewer{left:var(--sb-w)}}
 .pp-tools-tab{position:absolute;top:14px;right:0;z-index:5;width:34px;height:64px;border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;background:var(--grad);color:#fff;font-size:26px;font-weight:900;line-height:1;cursor:pointer;box-shadow:-4px 6px 18px rgba(18,58,122,.28);font-family:inherit}
 .pp-viewer-bar{animation:pptools .18s ease}
