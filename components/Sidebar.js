@@ -23,7 +23,7 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
    <div className="pane-head">
     <Link href="/" className="sb-brand" onClick={()=>go('/')}>
      <img src="/logo.webp" alt={d.name} width="34" height="34" className="sb-logo"/>
-     <span className="sb-text"><span className="sb-name">JANAPADA <em>SCHOOL</em></span><span className="sb-sub">{d.motto}</span></span>
+     <span className="sb-text"><span className={`sb-name${lang==='si'?' si':''}`}>{d.nameMain[0]} <em>{d.nameMain[1]}</em></span><span className="sb-sub">{d.motto}</span></span>
     </Link>
    </div>
    <nav className="pane-body">
@@ -39,7 +39,7 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
    <div className="drawer-head">
     <Link href="/" className="drawer-brand" onClick={()=>go('/')}>
      <img src="/logo.webp" alt={d.name} width="34" height="34" className="drawer-logo"/>
-     <span><span className="drawer-name">JANAPADA <em>SCHOOL</em></span><span className="drawer-sub">{d.motto}</span></span>
+     <span><span className={`drawer-name${lang==='si'?' si':''}`}>{d.nameMain[0]} <em>{d.nameMain[1]}</em></span><span className="drawer-sub">{d.motto}</span></span>
     </Link>
     <button type="button" className="drawer-close" onClick={()=>setDrawerOpen(false)} aria-label="Close menu"><Icons.close/></button>
    </div>
