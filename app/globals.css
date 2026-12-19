@@ -525,7 +525,7 @@ html[data-lang="si"] .fb-title{line-height:1.45;padding-top:4px}
 }
 @media(prefers-reduced-motion:reduce){.fb-item,.fb-stars button{transition:none}}
 /* Admin blue tick + premium rotating blue ring (transform-only, lag-free) */
-.fb-blue-tick{width:17px;height:17px;flex:none;vertical-align:-3px;filter:drop-shadow(0 1px 3px rgba(29,155,240,.45))}
+.fb-tick{width:17px;height:17px;flex:none;vertical-align:-3px}.fb-blue-tick{filter:drop-shadow(0 1px 3px rgba(29,155,240,.45))}.fb-creator-tick{width:18px;height:18px;filter:drop-shadow(0 1px 4px rgba(255,23,68,.65))}
 .fb-name-inline{display:inline-flex;align-items:center;gap:5px;min-width:0}
 .fb-name-inline .fb-name-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fb-avatar-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;align-self:flex-start;width:48px;height:48px;aspect-ratio:1/1;border-radius:50%;padding:5px;isolation:isolate;line-height:0}
@@ -534,3 +534,6 @@ html[data-lang="si"] .fb-title{line-height:1.45;padding-top:4px}
 .fb-reply .fb-avatar-wrap{align-self:flex-start;width:40px;height:40px;padding:5px}
 @keyframes fb-ring-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.fb-avatar-wrap::before{animation:none}}
+
+/* Creator red premium ring (matches N-TECH logo), school stays blue */
+.fb-creator-ring::before{background:conic-gradient(from 0deg,#fff 0deg,#ffb199 30deg,#ff1744 75deg,#fff 120deg,#ff3d00 170deg,#8f001d 225deg,#ffd9d2 275deg,#e4002b 320deg,#fff 360deg)}
