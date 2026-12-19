@@ -205,7 +205,7 @@ export default { async fetch(req,env,ctx){
   // HTML is revalidated on every refresh (no-cache): it is theme-personalised
   // from the cookie, and serving a cached copy painted the wrong mode after
   // toggling dark. Assets/data stay long-cached; hashed assets immutable.
-  if(isHtml){headers.set("Cache-Control","private, no-store");headers.set("Vary","Cookie")}
+  if(isHtml){headers.set("Cache-Control","private, no-store, no-cache, must-revalidate, max-age=0");headers.set("CDN-Cache-Control","no-store");headers.set("Cloudflare-CDN-Cache-Control","no-store");headers.set("Pragma","no-cache");headers.set("Expires","0");headers.set("Vary","Cookie")}
   else if(ext==="txt")headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=604800, stale-if-error=604800");
   else if(url.pathname.startsWith("/data/"))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
   else if(url.pathname.startsWith("/_next/static/")||url.pathname==="/pdf.worker.min.mjs")headers.set("Cache-Control","public, max-age=31536000, immutable");
@@ -222,7 +222,7 @@ export default { async fetch(req,env,ctx){
    // + color-scheme + inline background + a tiny script that re-checks
    // localStorage/cookie. Without this the browser painted its default
    // white/light canvas on refresh, then flipped dark (FOUC).
-   const crit=`<meta name="theme-color" content="${bg}"><meta name="color-scheme" content="${th}"><style>html,body{background:${bg}}</style><script>try{var d=document.documentElement,t=null;try{t=(localStorage.getItem('school-theme')||'').split(':')[0]}catch(e){}if(t!=='dark'&&t!=='light'){var c=document.cookie.match(/(?:^|; )school-theme=(dark|light)/);t=c?c[1]:d.dataset.theme}if(t==='dark'||t==='light'){d.dataset.theme=t;d.style.background=t==='dark'?'#0a1626':'#f4f9ff';d.style.colorScheme=t}}catch(e){}<\/script>`;
+   const crit=`<meta name="theme-color" content="${bg}"><meta name="color-scheme" content="${th}"><style>html{background:${bg}!important;color-scheme:${th}}html[data-theme="dark"],html[data-theme="dark"] body{background:#0a1626!important;color-scheme:dark}html[data-theme="light"],html[data-theme="light"] body{background:#f4f9ff!important;color-scheme:light}body{background:${bg}!important}</style><script>try{var d=document.documentElement;function P(v){var m=/^(dark|light)(?::(\\d+))?$/.exec(v||'');return m?{t:m[1],ts:+m[2]||0}:null}var a=null,b=null;try{a=P(localStorage.getItem('school-theme'))}catch(e){}var c=document.cookie.match(/(?:^|; )school-theme=([^;]+)/);if(c)b=P(decodeURIComponent(c[1]));var w=a&&b?(a.ts===b.ts?(a.t==='dark'?a:b):(a.ts>b.ts?a:b)):(a||b);var t=w?w.t:d.dataset.theme;if(t==='dark'||t==='light'){d.dataset.theme=t;d.style.setProperty('background',t==='dark'?'#0a1626':'#f4f9ff','important');d.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#0a1626':'#f4f9ff'}}catch(e){}<\/script>`;
    const html=(await res.text()).replace('<html lang="en">',`<html lang="en" data-theme="${th}" style="background:${bg};color-scheme:${th}">`).replace("<head>","<head>"+crit);
    headers.delete("Content-Length");
    return new Response(html,{status:res.status,statusText:res.statusText,headers});
