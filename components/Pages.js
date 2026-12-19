@@ -2,7 +2,7 @@
 import {useLang} from './Shell';
 import Link from 'next/link';
 import {Icons} from './icons';
-import {aboutContent} from '../lib/content';
+import {aboutContent,academicsContent} from '../lib/content';
 const imgs=['hero','classroom','sports','library'];
 const src=n=>`/images/${n}.webp`;
 const srcSet=n=>`/images/${n}-640.webp 640w, /images/${n}.webp 1200w`;
@@ -26,7 +26,14 @@ export function AboutPage(){const{d,lang}=useLang();const a=aboutContent[lang]||
 <section><h2>{a.valuesTitle}</h2><div className="grid">{a.values.map(([t,x],i)=>{const I=vIcons[i];return <article className="card" key={t}><span className="icon-badge large"><I/></span><h3>{t}</h3><p>{x}</p></article>})}</div></section>
 </>)}
 export function NewsPage(){const{d}=useLang();return(<><Banner img="sports" title={d.news}/><section><NewsCards d={d} withImg/></section></>)}
-export function AcademicsPage(){const{d}=useLang();const B=Icons.book;return(<><Banner img="library" title={d.academics}/><section><p className="lead">{d.academicsText}</p><div className="grid">{[...d.subjects,...d.subjectsExtra].map(s=><div className="card subject" key={s}><span className="icon-badge"><B/></span>{s}</div>)}</div><Img n="library" className="wide-img" sizes="100vw"/></section></>)}
+export function AcademicsPage(){const{d,lang}=useLang();const a=academicsContent[lang]||academicsContent.en;const sIcons=[Icons.book,Icons.globe,Icons.cap,Icons.trophy];return(<><Banner img="library" title={d.academics} sub={d.motto}/>
+<section className="about-intro"><div className="split"><div><p className="about-kicker">{a.kicker}</p><h2>{a.title}</h2><p className="lead">{a.intro}</p><p>{a.intro2}</p></div><div className="about-photo"><Img n="classroom" className="round-img"/><span className="about-badge">1–11</span></div></div>
+<div className="grid about-stats">{a.stats.map(([n,l])=><div className="card stat" key={l}><strong>{n}</strong><span>{l}</span></div>)}</div></section>
+<section className="band"><h2>{a.sectionsTitle}</h2><div className="grid vm-grid">{a.sections.map(([t,g,x])=><article className="card vm-card" key={t}><span className="icon-badge large"><Icons.cap/></span><h3>{t}</h3><p className="card-meta">{g}</p><p>{x}</p></article>)}</div></section>
+<section><h2>{a.subjectsTitle}</h2><div className="grid">{a.subjectGroups.map(([g,list],i)=>{const I=sIcons[i];return <article className="card" key={g}><span className="icon-badge large"><I/></span><h3>{g}</h3><div className="chip-row">{list.map(x=><span className="chip" key={x}>{x}</span>)}</div></article>})}</div></section>
+<section className="band"><div className="split"><div><h2>{a.olTitle}</h2><p className="lead">{a.olText}</p><Link className="btn btn-blue" href="/pass-papers">{a.olBtn}</Link></div><Img n="library" className="round-img"/></div></section>
+<section><h2>{a.supportTitle}</h2><div className="grid">{a.support.map(([t,x])=><article className="card" key={t}><span className="icon-badge large"><Icons.award/></span><h3>{t}</h3><p>{x}</p></article>)}</div></section>
+</>)}
 export function AdmissionsPage(){const{d}=useLang();return(<><Banner img="hero" title={d.admissions}/><section><p className="lead">{d.admissionsText}</p><div className="grid">{d.steps.map((s,i)=><div className="card step" key={s}><span>{i+1}</span><p>{s}</p></div>)}</div></section></>)}
 export function StaffPage(){const{d}=useLang();const U=Icons.users;return(<><Banner img="classroom" title={d.staff}/><section><p className="lead">{d.staffText}</p><div className="grid">{d.staffCards.map(([a,b])=><div className="card staff-card" key={a}><div className="avatar"><U/></div><h3>{a}</h3><p>{b}</p></div>)}</div></section></>)}
 export function GalleryPage(){const{d}=useLang();return(<><Banner img="sports" title={d.gallery}/><section><p className="lead">{d.galleryText}</p><div className="grid gallery-grid">{imgs.map((n,i)=><figure className="photo" key={n}><Img n={n} sizes="(max-width:700px) 100vw, 50vw"/><figcaption>{d.galleryCaptions[i]}</figcaption></figure>)}</div></section></>)}
