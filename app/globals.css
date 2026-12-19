@@ -36,6 +36,7 @@ a{-webkit-tap-highlight-color:transparent}
 .d-item:hover,.nav-item:hover{background:#e3f0ff}
 .d-item.active,.nav-item.active{background:linear-gradient(90deg,#d6ebff,#eaf6ff);color:var(--navy)!important;font-weight:700;box-shadow:inset 3px 0 0 var(--blue)}
 .d-ico,.ni-ico{width:20px;display:inline-flex;justify-content:center;color:var(--blue)}
+.d-ico svg,.ni-ico svg{width:18px;height:18px;flex:none}
 .d-label,.ni-label{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d-arrow{display:inline-flex;color:#9dbfdd;opacity:0}.d-item:hover .d-arrow,.d-item.active .d-arrow{opacity:1}
 .d-badge,.ni-badge{font-size:8.5px;font-weight:800;padding:3px 7px;border-radius:6px;background:#d6ebff;color:var(--navy);border:1px solid #b9dcff}
@@ -655,7 +656,6 @@ html.drawer-locked,html.drawer-locked body{overscroll-behavior:none}
 .ad-body strong{color:var(--navy);font-size:15.5px;line-height:1.4}
 .ad-body span{color:var(--muted);font-size:13px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){.ads-track{animation:none}.ads-viewport{overflow-x:auto}}
-.d-admin{display:flex;align-items:center;justify-content:center;height:30px;border-radius:9px;background:var(--grad);color:#fff;font-size:12.5px;font-weight:800;text-decoration:none}
 .admin-wrap{max-width:980px}
 .admin-wrap h1{font-size:clamp(24px,5vw,34px);color:var(--navy);margin:0 0 8px;line-height:1.3}
 .admin-gate{max-width:560px;margin:24px auto;text-align:center;padding:28px 24px}
