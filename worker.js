@@ -1,20 +1,69 @@
 const TYPES={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"text/javascript; charset=utf-8",mjs:"text/javascript; charset=utf-8",json:"application/json",txt:"text/plain; charset=utf-8",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",svg:"image/svg+xml",ico:"image/x-icon",woff2:"font/woff2"};
 const ALLOWED=new Set(["api.papermaster.lk","www.paceinstitute.lk","paceinstitute.lk"]);
-async function paperProxy(url){
+const PAPER_CACHE="public, max-age=604800, stale-while-revalidate=86400";
+function paperHeaders(src,download){
+  const h=new Headers();
+  h.set("Content-Type","application/pdf");
+  h.set("Cache-Control",PAPER_CACHE);
+  h.set("Accept-Ranges","bytes");
+  for(const k of ["content-length","content-range","etag","last-modified"]){const v=src&&src.get(k);if(v)h.set(k,v)}
+  h.set("Content-Disposition",download?'attachment; filename="paper.pdf"':"inline");
+  return h;
+}
+async function fetchOrigin(target,range){
+  const headers={"User-Agent":"Mozilla/5.0 (compatible; JanapadaSchool/1.0)","Accept":"application/pdf,*/*"};
+  if(range)headers["Range"]=range;
+  return fetch(target,{headers,redirect:"follow",cf:{cacheEverything:true,cacheTtl:604800}});
+}
+async function paperProxy(req,url,ctx){
   const target=url.searchParams.get("u")||"";
   let t; try{t=new URL(target)}catch(e){return new Response("Bad request",{status:400})}
   if(t.protocol!=="https:"||!ALLOWED.has(t.hostname))return new Response("Forbidden",{status:403});
-  const res=await fetch(t.toString(),{headers:{"User-Agent":"Mozilla/5.0 (compatible; JanapadaSchool/1.0)","Accept":"application/pdf,*/*"},redirect:"follow"});
-  if(!res.ok)return new Response("Paper unavailable",{status:502});
-  const headers=new Headers();
-  headers.set("Content-Type","application/pdf");
-  headers.set("Cache-Control","public, max-age=86400");
-  headers.set("Content-Disposition",url.searchParams.get("download")?'attachment; filename="janapada-school-paper.pdf"':"inline");
-  return new Response(res.body,{status:200,headers});
+  const download=!!url.searchParams.get("download");
+  const range=req.headers.get("range");
+  const cache=caches.default;
+  const cacheKey=new Request(url.origin+"/api/paper?u="+encodeURIComponent(target));
+  // Full copy already at the edge: answer range requests by slicing it (fast, no origin).
+  const cached=await cache.match(cacheKey).catch(()=>null);
+  if(cached){
+    if(range){
+      const m=/bytes=(\d*)-(\d*)/.exec(range);
+      const buf=await cached.arrayBuffer();const total=buf.byteLength;
+      let start=m&&m[1]?parseInt(m[1],10):0;
+      let end=m&&m[2]?parseInt(m[2],10):total-1;
+      if(m&&!m[1]&&m[2]){start=Math.max(0,total-parseInt(m[2],10));end=total-1}
+      end=Math.min(end,total-1);
+      if(start>end)return new Response("Range not satisfiable",{status:416,headers:{"Content-Range":`bytes */${total}`}});
+      const h=paperHeaders(null,download);
+      h.set("Content-Range",`bytes ${start}-${end}/${total}`);
+      h.set("Content-Length",String(end-start+1));
+      h.set("X-Paper-Cache","HIT");
+      return new Response(buf.slice(start,end+1),{status:206,headers:h});
+    }
+    const h=paperHeaders(cached.headers,download);h.set("X-Paper-Cache","HIT");
+    return new Response(cached.body,{status:200,headers:h});
+  }
+  const res=await fetchOrigin(t.toString(),range);
+  if(!res.ok&&res.status!==206)return new Response("Paper unavailable",{status:502});
+  if(range&&res.status===206){
+    // Warm the edge cache with the full file in the background for next time.
+    if(ctx&&ctx.waitUntil)ctx.waitUntil((async()=>{
+      try{const full=await fetchOrigin(t.toString(),null);
+        if(full.ok)await cache.put(cacheKey,new Response(full.body,{status:200,headers:paperHeaders(full.headers,false)}));
+      }catch(e){}
+    })());
+    const h=paperHeaders(res.headers,download);h.set("X-Paper-Cache","MISS-RANGE");
+    return new Response(res.body,{status:206,headers:h});
+  }
+  // Full response (no range, or origin ignored range): cache a copy at the edge.
+  const h=paperHeaders(res.headers,download);h.set("X-Paper-Cache","MISS");
+  const out=new Response(res.body,{status:200,headers:h});
+  if(ctx&&ctx.waitUntil)ctx.waitUntil(cache.put(cacheKey,out.clone()).catch(()=>{}));
+  return out;
 }
-export default { async fetch(req,env){
+export default { async fetch(req,env,ctx){
   const url=new URL(req.url);
-  if(url.pathname==="/api/paper")return paperProxy(url);
+  if(url.pathname==="/api/paper")return paperProxy(req,url,ctx);
   const res=await env.ASSETS.fetch(req);
   const ext=(url.pathname.split(".").pop()||"").toLowerCase();
   const isHtml=url.pathname.endsWith("/")||!url.pathname.includes(".")||ext==="html";
@@ -22,6 +71,6 @@ export default { async fetch(req,env){
   headers.set("Content-Type",isHtml?TYPES.html:(TYPES[ext]||headers.get("content-type")||"application/octet-stream"));
   headers.delete("Content-Disposition");
   if(isHtml)headers.set("Cache-Control","no-cache, must-revalidate");
-  else if(url.pathname.startsWith("/_next/static/"))headers.set("Cache-Control","public, max-age=31536000, immutable");
+  else if(url.pathname.startsWith("/_next/static/")||url.pathname==="/pdf.worker.min.mjs")headers.set("Cache-Control","public, max-age=31536000, immutable");
   return new Response(res.body,{status:res.status,statusText:res.statusText,headers});
 }};
