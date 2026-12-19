@@ -218,3 +218,50 @@ section p,li{font-size:14.5px;line-height:1.68}
  .lead{font-size:15px}
 }
 
+
+/* Header motto auto-fit + professional hero title (CSS only, no animation/flash) */
+/* Brand block takes the space the buttons leave; motto words spread across
+   exactly that width and the type scales with the viewport, so
+   Knowledge | Discipline | Service is never cut in half. */
+.header-content{gap:clamp(6px,2vw,10px);padding:0 clamp(12px,4vw,16px)}
+.logo-box{flex:1 1 auto;min-width:0}
+.logo-text{font-size:clamp(13.5px,4.3vw,16px);letter-spacing:clamp(.7px,.42vw,1.6px)}
+.logo-subtitle{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;
+ font-size:clamp(6.4px,1.92vw,9.5px);letter-spacing:clamp(.4px,.3vw,1.8px);
+ white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.25}
+.logo-subtitle>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.logo-subtitle i{width:3px;height:3px;border-radius:50%;background:var(--sky);flex:none}
+.mobile-actions{gap:clamp(5px,1.8vw,8px);flex:none}
+@media(max-width:360px){
+ .hamburger-btn,.lang-mobile-btn,.theme-toggle{width:37px;height:37px;border-radius:11px}
+ .logo-text{letter-spacing:.6px}
+}
+/* Drawer / desktop sidebar motto: same auto-fit, no ellipsis */
+.drawer-brand>span,.sb-text{min-width:0}
+.drawer-sub,.sb-sub{max-width:none;overflow:visible;text-overflow:clip;
+ font-size:clamp(6.8px,.62vw,8.5px);letter-spacing:clamp(.5px,.09vw,1.6px)}
+.drawer-name,.sb-name{font-size:clamp(12.5px,3.8vw,14px);letter-spacing:clamp(.6px,.35vw,1.5px)}
+/* Hero title set: small place line, large school name with gradient accent,
+   ornament rule. Type scales with viewport and always fits the screen. */
+.hero-shade{background:linear-gradient(180deg,rgba(10,38,80,.34),rgba(10,38,80,.30) 42%,rgba(10,38,80,.66))}
+.hero-in{max-width:880px}
+.hero-logo{box-shadow:0 0 0 5px rgba(255,255,255,.22),0 16px 40px rgba(0,0,0,.28)}
+.eyebrow{display:flex;justify-content:center;margin:16px 0 0}
+.eyebrow>span{display:inline-block;max-width:100%;padding:7px clamp(12px,3.4vw,18px);border:1px solid rgba(255,255,255,.38);
+ border-radius:999px;background:rgba(10,38,80,.34);color:#eaf4ff;
+ font-size:clamp(8.5px,2.5vw,11px);letter-spacing:clamp(1.4px,.55vw,3px);line-height:1.35;white-space:nowrap}
+.hero-title{margin:14px 0 0;text-shadow:0 3px 22px rgba(4,24,54,.55)}
+.hero-title-top{display:block;font-size:clamp(13px,3.9vw,19px);font-weight:700;letter-spacing:clamp(2.5px,1.1vw,6px);
+ text-transform:uppercase;color:#cfe8ff;line-height:1.35}
+.hero-title-main{display:block;margin-top:4px;font-size:clamp(33px,9.2vw,58px);font-weight:850;
+ letter-spacing:-.015em;line-height:1.14;text-wrap:balance}
+.hero-title-main em{font-style:normal;background:linear-gradient(92deg,#bfe3ff,#7cc4ff 55%,#eaf6ff);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 3px 14px rgba(4,24,54,.45))}
+.hero-rule{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px auto 2px;width:min(240px,58vw)}
+.hero-rule::before,.hero-rule::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,rgba(191,227,255,.9))}
+.hero-rule::after{background:linear-gradient(90deg,rgba(191,227,255,.9),transparent)}
+.hero-rule span{width:7px;height:7px;flex:none;transform:rotate(45deg);background:#bfe3ff;border-radius:1.5px}
+.hero h2{margin-top:12px;font-weight:750;text-shadow:0 2px 16px rgba(4,24,54,.5)}
+.hero-sub{text-shadow:0 2px 14px rgba(4,24,54,.55);text-wrap:balance}
+@media(max-width:380px){.hero-title-main{font-size:31px}.eyebrow>span{letter-spacing:1.2px}}
