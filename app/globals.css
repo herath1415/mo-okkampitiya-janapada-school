@@ -345,20 +345,34 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 .pp-count{font-weight:700;color:var(--blue)}
 @media(max-width:560px){.pp-dl span{display:none}.pp-grades{grid-template-columns:repeat(2,1fr)}}
 .pp-paper button{font-family:inherit;cursor:pointer}.pp-dl-main{background:var(--grad);color:#fff;border-color:transparent}.pp-dl:disabled{opacity:.6}
-.pp-viewer{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column}
-.pp-viewer-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.pp-viewer{position:fixed;inset:0;z-index:3000;background:var(--bg);display:flex;flex-direction:column}
+.pp-viewer-bar{position:sticky;top:0;z-index:2;flex:none;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--card);border-bottom:1px solid var(--line)}
 .pp-viewer-bar strong{flex:1;min-width:0;color:var(--navy);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-viewer-btn{display:flex;align-items:center;gap:6px;flex:none;border:1px solid var(--line);background:var(--pale);color:var(--blue);font-weight:700;font-size:13px;padding:8px 12px;border-radius:999px;cursor:pointer;font-family:inherit}
-.pp-pdf-scroll{flex:1;overflow:auto;background:#3f4750;padding:14px 0 28px;-webkit-overflow-scrolling:touch}
-.pp-pdf-pages{display:flex;flex-direction:column;align-items:center;gap:14px}
+.pp-pdf-scroll{flex:1;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;background:#3f4750;padding:14px 0 28px;-webkit-overflow-scrolling:touch}
+.pp-pdf-pages{display:flex;flex-direction:column;align-items:center;gap:14px;width:max-content;min-width:100%;margin:0 auto}
 .pp-pdf-page{display:block;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.35);border-radius:2px;max-width:calc(100vw - 24px)}
 .pp-pdf-msg{display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-weight:600;padding:34px 18px;text-align:center}
 .pp-spinner{width:22px;height:22px;flex:none;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:ppspin .8s linear infinite}
 @keyframes ppspin{to{transform:rotate(360deg)}}
 .pp-viewer-pages{flex:none;color:var(--muted);font-size:12px;font-weight:700}
 @media(max-width:560px){.pp-paper{flex-wrap:wrap}.pp-viewer-btn span{display:none}}
-.pp-pdf-holder{position:relative;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.35);border-radius:2px;max-width:calc(100vw - 24px);overflow:hidden;flex:none}
+.pp-pdf-holder{margin-inline:auto;position:relative;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.35);border-radius:2px;max-width:calc(100vw - 24px);overflow:hidden;flex:none}
 .pp-pdf-holder .pp-pdf-page{box-shadow:none;max-width:100%}
 .pp-pdf-pageno{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9db4cc;font-weight:800;font-size:22px}
 .pp-viewer-back span:last-child{display:inline!important}
 @media(max-width:560px){.pp-viewer-bar{gap:6px;padding:8px}.pp-viewer-btn{padding:8px 10px}}
+
+.pp-viewer-back{background:var(--grad)!important;color:#fff!important;border-color:transparent!important;font-size:14px;padding:9px 14px}
+.pp-zoom{display:flex;flex:none;align-items:center;gap:2px;border:1px solid var(--line);background:var(--pale);border-radius:999px;padding:2px}
+.pp-zoom button{border:0;background:transparent;color:var(--blue);font-weight:800;font-size:14px;min-width:34px;height:32px;border-radius:999px;cursor:pointer;font-family:inherit}
+.pp-zoom button:nth-child(2){font-size:12px;min-width:48px}
+@media(max-width:560px){.pp-viewer-bar strong{display:none}.pp-viewer-pages{display:none}}
+/* viewer below site header, collapsible toolbar, true pinch zoom */
+.pp-viewer{top:70px;left:0;right:0;bottom:0;inset:auto;position:fixed;z-index:1900}
+@media(min-width:968px){.pp-viewer{left:var(--sb-w)}}
+.pp-tools-tab{position:absolute;top:14px;right:0;z-index:5;width:34px;height:64px;border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;background:var(--grad);color:#fff;font-size:26px;font-weight:900;line-height:1;cursor:pointer;box-shadow:-4px 6px 18px rgba(18,58,122,.28);font-family:inherit}
+.pp-viewer-bar{animation:pptools .18s ease}
+@keyframes pptools{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.pp-pdf-holder,.pp-pdf-page{max-width:none!important}
+.pp-pdf-holder .pp-pdf-page{width:100%;height:100%}
