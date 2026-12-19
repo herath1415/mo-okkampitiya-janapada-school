@@ -2,7 +2,7 @@
 import {useLang} from './Shell';
 import Link from 'next/link';
 import {Icons} from './icons';
-import {aboutContent,academicsContent} from '../lib/content';
+import {aboutContent,academicsContent,legalContent} from '../lib/content';
 import FeedbackSection from './Feedback';
 const imgs=['hero','classroom','sports','library'];
 const src=n=>`/images/${n}.webp`;
@@ -42,3 +42,7 @@ export function GalleryPage(){const{d}=useLang();return(<><Banner img="sports" t
 export function ContactPage(){const{d}=useLang();const P=Icons.pin;return(<><Banner img="hero" title={d.contact}/><section><div className="split"><div className="card"><h3>{d.office}</h3><p className="lead">{d.name}</p><p className="contact-line"><span className="icon-badge"><P/></span>{d.address}</p><p>{d.contactText}</p></div><Img n="hero" className="round-img"/></div></section></>)}
 
 export function FeedbackPage(){const{d}=useLang();return(<><Banner img="library" title={d.feedback||'Feedback'} sub={d.motto}/><FeedbackSection/></>)}
+
+function LegalPage({kind}){const{lang}=useLang();const c=(legalContent[lang]||legalContent.en)[kind];return(<><Banner img="library" title={c.title} sub={c.updated}/><section className="legal"><p className="lead">{c.intro}</p>{c.sections.map(([t,x])=><article key={t}><h3>{t}</h3><p>{x}</p></article>)}</section></>)}
+export function PrivacyPage(){return <LegalPage kind="privacy"/>}
+export function TermsPage(){return <LegalPage kind="terms"/>}
