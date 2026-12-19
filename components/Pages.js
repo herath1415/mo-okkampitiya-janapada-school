@@ -7,7 +7,7 @@ import {aboutContent,academicsContent,legalContent,newsContent,pagesContent} fro
 import FeedbackSection from './Feedback';
 import {AdsRail,NewsRail} from './HomeRails';
 const imgs=['hero','classroom','sports','library'];
-const ver=n=>n==='festival'?'v7':'v6';
+const ver=n=>'v8';
 const src=n=>`/images/${n}-tie-${ver(n)}.webp`;
 const srcSet=n=>`/images/${n}-tie-${ver(n)}-480.webp 480w, /images/${n}-tie-${ver(n)}-640.webp 640w, /images/${n}-tie-${ver(n)}-800.webp 800w, /images/${n}-tie-${ver(n)}.webp 1200w`;
 function Img({n,className='',sizes='(max-width:700px) 100vw, 50vw',eager=false}){return <img className={className} src={src(n)} srcSet={srcSet(n)} sizes={sizes} width="1200" height="800" loading={eager?'eager':'lazy'} decoding="async" fetchPriority={eager?'high':'auto'} alt=""/>}

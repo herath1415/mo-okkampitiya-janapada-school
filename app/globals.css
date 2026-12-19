@@ -850,3 +850,9 @@ html.intro-skip .welcome-intro{display:none!important}
 .header-logo,.sb-logo,.drawer-logo{border:0!important}
 .hero-logo{box-shadow:0 0 0 5px rgba(255,255,255,.22),0 16px 40px rgba(0,0,0,.28)}
 .wi-logo{box-shadow:none!important}
+
+/* Broken-image safety: never show the browser broken icon; gradient stays. */
+img{background:linear-gradient(135deg,#dbeafe,#93c5fd);color:transparent}
+img.img-failed{opacity:0!important;visibility:hidden!important}
+.hero,.page-banner,.fb-hero{background:linear-gradient(160deg,#123a7a,#2f6fb8 55%,#7cc4ff)}
+.news-rail-card,.ad-card,.home-discover-card,.pg-photo,.about-photo{background:linear-gradient(135deg,#dbeafe,#bfdbfe)}
