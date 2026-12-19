@@ -40,28 +40,27 @@ async function downloadWatermarked(paper,subj){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=fileName(paper);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 function PaperViewer({paper,lang,p,onClose}){
- const boxRef=useRef(null);const scrollRef=useRef(null);const[status,setStatus]=useState('loading');const[pages,setPages]=useState(0);const[done,setDone]=useState(0);
+ const boxRef=useRef(null);const scrollRef=useRef(null);const[status,setStatus]=useState('loading');const[pages,setPages]=useState(0);const[done,setDone]=useState(0);const[zoom,setZoom]=useState(1);const zoomRef=useRef(1);const[tools,setTools]=useState(false);const apiRef=useRef(null);const applyZoom=(z,cx,cy)=>{const el=scrollRef.current;const old=zoomRef.current;const v=Math.min(4,Math.max(1,Math.round(z*100)/100));if(v===old)return;let px=null,py=null,fx=0,fy=0,baseW=0;if(el){const r=el.getBoundingClientRect();fx=(cx==null?r.left+r.width/2:cx)-r.left;fy=(cy==null?r.top+r.height/2:cy)-r.top;px=el.scrollLeft+fx;py=el.scrollTop+fy;const h=boxRef.current&&boxRef.current.querySelector('.pp-pdf-holder');baseW=h?Number(h.dataset.baseW)||0:0}zoomRef.current=v;setZoom(v);if(el&&px!==null){const ratio=v/old;const offOld=baseW?Math.max(0,(el.scrollWidth-baseW*old)/2):0;const wNew=baseW?Math.max(el.clientWidth,baseW*v):el.scrollWidth*ratio;const offNew=baseW?Math.max(0,(wNew-baseW*v)/2):0;const nx=offNew+(px-offOld)*ratio-fx;const ny=14+(py-14)*ratio-fy;requestAnimationFrame(()=>requestAnimationFrame(()=>{el.scrollLeft=nx;el.scrollTop=ny}))}};
  const close=()=>{if(window.history.state&&window.history.state.ppViewer)window.history.back();else onClose()};
  useEffect(()=>{if(!paper)return;window.history.pushState({ppViewer:1},'');const pop=()=>onClose();const f=e=>{if(e.key==='Escape')close()};window.addEventListener('popstate',pop);window.addEventListener('keydown',f);document.body.style.overflow='hidden';return()=>{window.removeEventListener('popstate',pop);window.removeEventListener('keydown',f);document.body.style.overflow=''}},[paper,onClose]);
  useEffect(()=>{
-  if(!paper)return;let cancelled=false;let pdf=null;let observer=null;const rendered=new Set();const queue=[];let rendering=false;
-  const renderPage=async(n,holder)=>{
-   if(cancelled||rendered.has(n))return;rendered.add(n);
+  if(!paper)return;let cancelled=false;let pdf=null;let observer=null;const rendered=new Map();const queue=[];let rendering=false;const qualityFor=()=>Math.min(4.5,Math.max(2.6,zoomRef.current*2));
+  const renderPage=async(n,holder,q)=>{const quality=q||qualityFor();if(cancelled||(rendered.get(n)||0)>=quality)return;rendered.set(n,quality);
    try{
     const page=await pdf.getPage(n);if(cancelled)return;
     const cssWidth=Math.min(920,Math.max(280,(boxRef.current?boxRef.current.clientWidth:360)-24));
-    const base=page.getViewport({scale:1});const dpr=Math.min(window.devicePixelRatio||1,1.5);
-    const viewport=page.getViewport({scale:(cssWidth/base.width)*dpr});
+    const base=page.getViewport({scale:1});
+    const viewport=page.getViewport({scale:(cssWidth/base.width)*quality});
     const canvas=document.createElement('canvas');canvas.className='pp-pdf-page';
     canvas.width=Math.floor(viewport.width);canvas.height=Math.floor(viewport.height);
-    canvas.style.width=cssWidth+'px';canvas.style.height=(cssWidth*base.height/base.width)+'px';
-    canvas.setAttribute('aria-label','Page '+n);holder.replaceChildren(canvas);
-    await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport}).promise;
+    canvas.style.width='100%';canvas.style.height='100%';
+    canvas.setAttribute('aria-label','Page '+n);
+    await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport}).promise;if(cancelled)return;holder.replaceChildren(canvas);
     if(!cancelled){setDone(d=>Math.max(d,rendered.size));if(n===1)setStatus('ready')}
    }catch(e){rendered.delete(n);if(n===1&&!cancelled)setStatus('error')}
   };
-  const pump=async()=>{if(rendering)return;rendering=true;while(queue.length&&!cancelled){const job=queue.shift();await renderPage(job.n,job.holder)}rendering=false};
-  const enqueue=(n,holder,front=false)=>{if(rendered.has(n)||queue.some(j=>j.n===n))return;front?queue.unshift({n,holder}):queue.push({n,holder});pump()};
+  const pump=async()=>{if(rendering)return;rendering=true;while(queue.length&&!cancelled){const job=queue.shift();await renderPage(job.n,job.holder,job.q)}rendering=false};
+  const enqueue=(n,holder,front=false,q)=>{const quality=q||qualityFor();if((rendered.get(n)||0)>=quality||queue.some(j=>j.n===n&&j.q>=quality))return;front?queue.unshift({n,holder,q:quality}):queue.push({n,holder,q:quality});pump()};
   (async()=>{
    try{
     setStatus('loading');setDone(0);setPages(0);
@@ -76,28 +75,39 @@ function PaperViewer({paper,lang,p,onClose}){
     const holders=[];
     for(let n=1;n<=pdf.numPages;n++){
      const holder=document.createElement('div');holder.className='pp-pdf-holder';
-     holder.style.width=cssWidth+'px';holder.style.height=ph+'px';holder.dataset.page=n;
+     holder.style.width=(cssWidth*zoomRef.current)+'px';holder.style.height=(ph*zoomRef.current)+'px';holder.dataset.page=n;holder.dataset.baseW=cssWidth;holder.dataset.baseH=ph;
      if(n>1)holder.innerHTML='<span class="pp-pdf-pageno">'+n+'</span>';
      box.appendChild(holder);holders.push(holder);
     }
+    apiRef.current={sharpen:()=>{const el=scrollRef.current;if(!el)return;const r=el.getBoundingClientRect();holders.forEach((h,i)=>{const hr=h.getBoundingClientRect();if(hr.bottom>r.top-300&&hr.top<r.bottom+300)enqueue(i+1,h,false,qualityFor())})}};
     enqueue(1,holders[0],true);
     if(pdf.numPages>1)enqueue(2,holders[1]);
     observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting)enqueue(Number(e.target.dataset.page),e.target)},{root:scrollRef.current,rootMargin:'900px 0px'});
     holders.slice(2).forEach(h=>observer.observe(h));
    }catch(e){console.error(e);if(!cancelled)setStatus('error')}
   })();
-  return()=>{cancelled=true;if(observer)observer.disconnect();if(pdf)pdf.destroy().catch(()=>{})};
+  return()=>{cancelled=true;apiRef.current=null;if(observer)observer.disconnect();if(pdf)pdf.destroy().catch(()=>{})};
  },[paper]);
+ useEffect(()=>{const box=boxRef.current;if(!box)return;box.querySelectorAll('.pp-pdf-holder').forEach(h=>{const bw=Number(h.dataset.baseW),bh=Number(h.dataset.baseH);if(bw){h.style.width=(bw*zoom)+'px';h.style.height=(bh*zoom)+'px'}});const t=setTimeout(()=>{if(apiRef.current)apiRef.current.sharpen()},380);return()=>clearTimeout(t)},[zoom,pages]);
+ useEffect(()=>{const el=scrollRef.current;if(!el||!paper)return;let startDist=0,startZoom=1,lastTap=0;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  const ts=e=>{if(e.touches.length===2){startDist=dist(e.touches);startZoom=zoomRef.current}};
+  const tm=e=>{if(e.touches.length===2&&startDist){e.preventDefault();const mx=(e.touches[0].clientX+e.touches[1].clientX)/2,my=(e.touches[0].clientY+e.touches[1].clientY)/2;applyZoom(startZoom*dist(e.touches)/startDist,mx,my)}};
+  const te=e=>{if(e.touches.length<2)startDist=0};
+  const dbl=e=>{e.preventDefault();applyZoom(zoomRef.current>1.05?1:2,e.clientX,e.clientY)};
+  el.addEventListener('touchstart',ts,{passive:true});el.addEventListener('touchmove',tm,{passive:false});el.addEventListener('touchend',te);el.addEventListener('dblclick',dbl);
+  return()=>{el.removeEventListener('touchstart',ts);el.removeEventListener('touchmove',tm);el.removeEventListener('touchend',te);el.removeEventListener('dblclick',dbl)}},[paper]);
  if(!paper)return null;
  const subj=SUBJECTS[paper.s][lang]||SUBJECTS[paper.s].en;
  const dl=()=>downloadWatermarked(paper,subj).catch(()=>{const a=document.createElement('a');a.href=proxyUrl(paper,true);a.download=fileName(paper);document.body.appendChild(a);a.click();a.remove()});
  return(<div className="pp-viewer" role="dialog" aria-modal="true" aria-label={p.viewTitle}>
-  <div className="pp-viewer-bar">
+  <button type="button" className={"pp-tools-tab"+(tools?" open":"")} onClick={()=>setTools(t=>!t)} aria-expanded={tools} aria-label={lang==='si'?'මෙවලම්':'Tools'}>{tools?'‹':'›'}</button>
+  {tools&&<div className="pp-viewer-bar">
    <button type="button" className="pp-viewer-btn pp-viewer-back" onClick={close} aria-label={lang==='si'?'ආපසු':'Back'}><span aria-hidden="true">←</span><span>{lang==='si'?'ආපසු':'Back'}</span></button>
    <strong>{paper.t}</strong>
    {pages>0&&<span className="pp-viewer-pages">{done}/{pages}</span>}
-   <button type="button" className="pp-viewer-btn" onClick={dl}><Icons.download/><span>{p.download}</span></button>
-   <button type="button" className="pp-viewer-btn" onClick={close} aria-label={p.close}><Icons.close/></button></div>
+   <span className="pp-zoom"><button type="button" aria-label="Zoom out" onClick={()=>applyZoom(zoom/1.25)}>−</button><button type="button" aria-label="Reset zoom" onClick={()=>applyZoom(1)}>{Math.round(zoom*100)}%</button><button type="button" aria-label="Zoom in" onClick={()=>applyZoom(zoom*1.25)}>+</button></span><button type="button" className="pp-viewer-btn" onClick={dl}><Icons.download/><span>{p.download}</span></button>
+   <button type="button" className="pp-viewer-btn" onClick={close} aria-label={p.close}><Icons.close/></button></div>}
   <div className="pp-pdf-scroll" ref={scrollRef}>
    {status==='loading'&&<div className="pp-pdf-msg"><span className="pp-spinner"/>{lang==='si'?'පළමු පිටුව පූරණය වෙමින්…':'Loading first page…'}</div>}
    {status==='error'&&<div className="pp-pdf-msg">{lang==='si'?'පත්‍රය පෙන්වීමට නොහැකි විය. Download ඔබන්න.':'Could not display this paper. Please use Download.'}</div>}
