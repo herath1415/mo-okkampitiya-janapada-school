@@ -602,3 +602,24 @@ html.drawer-locked,html.drawer-locked body{overscroll-behavior:none}
 .news-update-body{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1}
 .news-update-body p{flex:1}
 @media(max-width:800px){.news-intro .round-img{height:220px}.news-stats{gap:10px;margin-top:14px}.news-stats .stat{padding:12px 8px}.news-stats .stat strong{font-size:19px}.news-stats .stat>span:last-child{font-size:12px}.news-feature-img img{height:210px}.news-update-img{height:150px}}
+
+/* Admissions/Staff/Gallery/Contact compact pages */
+.pg-cards{grid-template-columns:repeat(2,1fr);gap:14px}
+.pg-cards-3{grid-template-columns:repeat(3,1fr)}
+.pg-card{padding:16px 18px}
+.pg-card h3{margin:8px 0 4px}
+.pg-card p{margin:0;font-size:14px;line-height:1.55}
+.pg-steps{grid-template-columns:repeat(4,1fr);gap:14px}
+.pg-step{padding:16px}
+.pg-step-num{display:inline-flex;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+.pg-step h3{margin:10px 0 4px}
+.pg-step p{margin:0;font-size:14px;line-height:1.55}
+.pg-gallery{grid-template-columns:repeat(2,1fr);gap:14px}
+.pg-photo img{height:210px}
+.pg-photo figcaption{display:grid;gap:2px;padding:11px 14px}
+.pg-photo figcaption strong{font-size:14.5px}
+.pg-photo figcaption span{font-size:12.5px;font-weight:500;color:var(--muted)}
+.pg-mail{color:var(--blue);font-weight:800;text-decoration:none;word-break:break-all}
+.pg-contact-btns{margin-top:22px}
+@media(max-width:800px){.pg-cards,.pg-cards-3,.pg-gallery{grid-template-columns:1fr}.pg-steps{grid-template-columns:1fr 1fr}.pg-photo img{height:190px}}
+@media(max-width:420px){.pg-steps{grid-template-columns:1fr}}
