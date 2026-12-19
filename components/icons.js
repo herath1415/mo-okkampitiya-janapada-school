@@ -19,10 +19,12 @@ export const Icons={
  pin:()=>(<Svg size={20}><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></Svg>),
  calendar:()=>(<Svg size={20}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></Svg>),
  trophy:()=>(<Svg size={20}><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H4a4 4 0 0 0 4 4M16 5h4a4 4 0 0 1-4 4M12 13v4M8 21h8M10 17h4l.5 4h-5z"/></Svg>),
+ download:()=>(<Svg size={18}><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></Svg>),
+ search:()=>(<Svg size={18}><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></Svg>),
  check:()=>(<Svg size={14}><polyline points="4 12.5 9.5 18 20 6"/></Svg>),
 };
 export function navSections(d){return[
  {title:d.mainMenu,items:[{href:'/',label:d.home,icon:'home'},{href:'/about',label:d.about,icon:'info'},{href:'/news',label:d.news,icon:'news',badge:d.newBadge}]},
- {title:d.schoolLife,items:[{href:'/academics',label:d.academics,icon:'book'},{href:'/admissions',label:d.admissions,icon:'cap'},{href:'/staff',label:d.staff,icon:'users'},{href:'/gallery',label:d.gallery,icon:'image'}]},
+ {title:d.schoolLife,items:[{href:'/academics',label:d.academics,icon:'book'},{href:'/pass-papers',label:d.passPapers||'Pass Papers',icon:'news',badge:d.newBadge},{href:'/admissions',label:d.admissions,icon:'cap'},{href:'/staff',label:d.staff,icon:'users'},{href:'/gallery',label:d.gallery,icon:'image'}]},
  {title:d.support,items:[{href:'/contact',label:d.contact,icon:'mail'}]},
 ];}
