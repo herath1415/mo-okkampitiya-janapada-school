@@ -21,10 +21,10 @@ export default function WelcomeIntro(){
    <div className="wi-orbit">
     <span className="wi-ring wi-ring-a"/><span className="wi-ring wi-ring-b"/><span className="wi-ring wi-ring-c"/>
     {PARTICLES.map(a=><span key={a} className="wi-particle" style={{'--a':`${a}deg`,animationDelay:`${a/360*0.5}s`}}><i/></span>)}
-    <span className="wi-logo-wrap"><img className="wi-logo" src="/logo-intro.webp" alt="" width="512" height="512" fetchPriority="high"/><span className="wi-shine"/></span>
+    <span className="wi-logo-wrap"><img className="wi-logo" src="/logo-intro-v2.webp" alt="" width="512" height="512" fetchPriority="high"/><span className="wi-shine"/></span>
    </div>
    <div className="wi-name">
-    <span className="wi-en"><Letters text="MO / OKKAMPITIYA" base={1.15}/><br/><em><Letters text="JANAPADA SCHOOL" base={1.85}/></em></span>
+    <span className="wi-en"><Letters text="MO / OKKAMPITIYA" base={0.55}/><br/><em><Letters text="JANAPADA SCHOOL" base={0.9}/></em></span>
     <span className="wi-si">මො / ඔක්කම්පිටිය<br/><em>ජනපද විද්‍යාලය</em></span>
    </div>
    <div className="wi-divider"><span/></div>

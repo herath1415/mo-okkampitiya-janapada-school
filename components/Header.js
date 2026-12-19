@@ -24,7 +24,7 @@ export default function Header({d,lang,setLang,drawerOpen,setDrawerOpen,collapse
   <div className={`premium-header${scrolled?' scrolled':''}`}>
    <div className="header-content">
     <Link href="/" className="logo-box" onClick={()=>setDrawerOpen(false)}>
-     <img src="/logo.webp" alt={d.name} width="38" height="38" className="header-logo"/>
+     <img src="/logo-v2.webp" alt={d.name} width="38" height="38" className="header-logo"/>
      <span className="logo-copy">
       <span className={`logo-text${lang==='si'?' si':''}`}><span className="text-white">{d.nameMain[0]}&nbsp;</span><span className="text-accent">{d.nameMain[1]}</span></span>
       <span className="logo-subtitle">{d.motto}</span>

@@ -107,7 +107,7 @@ const safeReturn=v=>(typeof v==="string"&&v.startsWith("/")&&!v.startsWith("//")
 async function authRoutes(req,env,url){
  const json=o=>new Response(JSON.stringify(o),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
  if(url.pathname==="/api/auth/config")return json({ok:true,google:googleConfigured(env)});
- if(url.pathname==="/api/auth/me"){const u=await readSession(req,env);return json({ok:true,user:u?{name:u.name,email:u.email,picture:roleForEmail(u.email)==="school"?"/logo.webp":u.picture,isAdmin:isAdminEmail(u.email),role:roleForEmail(u.email)}:null,google:googleConfigured(env)})}
+ if(url.pathname==="/api/auth/me"){const u=await readSession(req,env);return json({ok:true,user:u?{name:u.name,email:u.email,picture:roleForEmail(u.email)==="school"?"/logo-v2.webp":u.picture,isAdmin:isAdminEmail(u.email),role:roleForEmail(u.email)}:null,google:googleConfigured(env)})}
  if(url.pathname==="/api/auth/logout"){const to=safeReturn(url.searchParams.get("return_to"));
   return new Response(null,{status:302,headers:{Location:to,"Set-Cookie":"janapada_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"}})}
  if(url.pathname==="/api/auth/google/login"){
@@ -144,7 +144,7 @@ async function feedbackApiInner(req,env){
  const session=await readSession(req,env);
  let name,hash,picture="",email="",isAdmin=false,role=null;
  if(session){name=session.name;hash=await fbHash("google:"+session.sub);picture=session.picture||"";email=session.email||"";
-  isAdmin=isAdminEmail(email);role=roleForEmail(email);if(role==="school")picture="/logo.webp";}
+  isAdmin=isAdminEmail(email);role=roleForEmail(email);if(role==="school")picture="/logo-v2.webp";}
  else if(googleConfigured(env)){name="";hash="";}
  else{name=fbClean(body.name,60);const device=fbClean(body.deviceId,100);hash=device?await fbHash(device):"";}
  const loggedIn=!!(hash&&name.length>=2);
@@ -299,8 +299,8 @@ export class FeedbackStore{
    if(hash)for(const r of this.sql.exec(`SELECT feedback_id,emoji FROM reactions WHERE user_hash=? AND feedback_id IN (${ph})`,hash,...ids).toArray())mine[r.feedback_id]=r.emoji;
    const replies={};
    for(const r of this.sql.exec(`SELECT r.*,COUNT(l.user_hash) AS like_count,MAX(CASE WHEN l.user_hash=? THEN 1 ELSE 0 END) AS liked FROM replies r LEFT JOIN reply_likes l ON l.reply_id=r.id WHERE r.feedback_id IN (${ph}) GROUP BY r.id ORDER BY r.created_at ASC`,hash||"",...ids).toArray())
-    (replies[r.feedback_id]=replies[r.feedback_id]||[]).push({id:r.id,name:r.name,picture:r.author_role==='school'?'/logo.webp':(r.picture||''),text:r.text,createdAt:r.created_at,likeCount:r.like_count,likedByMe:!!r.liked,canDelete:!!hash&&(this._admin||(r.author_hash===hash&&Date.now()-r.created_at<=6*3600*1000)),canEdit:!!hash&&(this._admin||(r.author_hash===hash&&Date.now()-r.created_at<=6*3600*1000)),authorAdmin:!!r.is_admin,authorRole:r.author_role||(r.is_admin?'creator':null)});
-   items=page.map(f=>({id:f.id,name:f.name,picture:f.author_role==='school'?'/logo.webp':(f.picture||''),rating:f.rating||0,message:f.message,createdAt:f.created_at,pinned:!!f.pinned,
+    (replies[r.feedback_id]=replies[r.feedback_id]||[]).push({id:r.id,name:r.name,picture:r.author_role==='school'?'/logo-v2.webp':(r.picture||''),text:r.text,createdAt:r.created_at,likeCount:r.like_count,likedByMe:!!r.liked,canDelete:!!hash&&(this._admin||(r.author_hash===hash&&Date.now()-r.created_at<=6*3600*1000)),canEdit:!!hash&&(this._admin||(r.author_hash===hash&&Date.now()-r.created_at<=6*3600*1000)),authorAdmin:!!r.is_admin,authorRole:r.author_role||(r.is_admin?'creator':null)});
+   items=page.map(f=>({id:f.id,name:f.name,picture:f.author_role==='school'?'/logo-v2.webp':(f.picture||''),rating:f.rating||0,message:f.message,createdAt:f.created_at,pinned:!!f.pinned,
     reactionCounts:counts[f.id]||{},reactionTotal:f.reaction_total,myReaction:mine[f.id]||null,
     replies:replies[f.id]||[],authorAdmin:!!f.is_admin,authorRole:f.author_role||(f.is_admin?'creator':null),canDelete:!!hash&&(this._admin||(f.author_hash===hash&&Date.now()-f.created_at<=6*3600*1000)),canEdit:!!hash&&(this._admin||(f.author_hash===hash&&Date.now()-f.created_at<=6*3600*1000))}));
   }
@@ -331,7 +331,7 @@ export class FeedbackStore{
   const{hash,name,loggedIn}=body;this._admin=!!body.isAdmin;
   const viewer={loggedIn:!!loggedIn,name:loggedIn?name:"",picture:loggedIn?(body.picture||""):"",email:loggedIn?(body.email||""):"",isAdmin:!!body.isAdmin,role:body.role||null,google:!!body.google,postCount:loggedIn?this.sql.exec("SELECT COUNT(*) AS c FROM feedbacks WHERE author_hash=?",hash).one().c:0};
   const a=body.action;
-  if(a==="list"){if(body.isAdmin&&hash){this.sql.exec("UPDATE feedbacks SET is_admin=1,author_role=?,picture=CASE WHEN ?='school' THEN '/logo.webp' ELSE picture END WHERE author_hash=?",body.role||"",body.role||"",hash);this.sql.exec("UPDATE replies SET is_admin=1,author_role=?,picture=CASE WHEN ?='school' THEN '/logo.webp' ELSE picture END WHERE author_hash=?",body.role||"",body.role||"",hash)}return json(this.list(body,hash,viewer))}
+  if(a==="list"){if(body.isAdmin&&hash){this.sql.exec("UPDATE feedbacks SET is_admin=1,author_role=?,picture=CASE WHEN ?='school' THEN '/logo-v2.webp' ELSE picture END WHERE author_hash=?",body.role||"",body.role||"",hash);this.sql.exec("UPDATE replies SET is_admin=1,author_role=?,picture=CASE WHEN ?='school' THEN '/logo-v2.webp' ELSE picture END WHERE author_hash=?",body.role||"",body.role||"",hash)}return json(this.list(body,hash,viewer))}
   if(!loggedIn)return json({ok:false,error:"Please sign in first."});
   if(a==="post"){const m=String(body.message||"");if(m.length<2)return json({ok:false});
    this.sql.exec("INSERT INTO feedbacks(id,author_hash,name,rating,message,created_at,pinned,reaction_total,picture,is_admin,author_role) VALUES(?,?,?,?,?,?,0,0,?,?,?)",

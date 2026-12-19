@@ -5,7 +5,7 @@ export default function Footer({d}){
    <div aria-hidden="true" className="footer-glow"/>
    <div className="footer-in">
     <Link href="/" className="footer-brand" aria-label={`${d.name} — ${d.home}`}>
-     <img src="/logo.webp" alt="" width="38" height="38" className="footer-logo"/>
+     <img src="/logo-v2.webp" alt="" width="38" height="38" className="footer-logo"/>
      <h2 className="footer-brand-title">JANAPADA<span>SCHOOL</span></h2>
     </Link>
     <p className="footer-desc">{d.footerDescription}</p>
