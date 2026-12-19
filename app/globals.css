@@ -286,3 +286,10 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 .logo-text.si,.sb-name.si,.drawer-name.si{letter-spacing:0}
 .logo-text.si{font-size:clamp(14px,4.4vw,18px)}
 .sb-name.si,.drawer-name.si{font-size:clamp(14px,4.2vw,16px)}
+
+/* Brand caps (English) + Sinhala ascenders not clipped */
+.logo-text:not(.si),.sb-name:not(.si),.drawer-name:not(.si){text-transform:uppercase}
+.logo-copy,.drawer-brand>span,.sb-text{overflow:visible}
+.logo-text.si{line-height:1.5;padding-top:3px;overflow:visible}
+.sb-name.si,.drawer-name.si{display:block;line-height:1.5;padding-top:3px;overflow:visible}
+.logo-subtitle,.drawer-sub,.sb-sub{line-height:1.45;padding-bottom:1px;overflow:visible}
