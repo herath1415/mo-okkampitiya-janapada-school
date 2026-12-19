@@ -13,6 +13,12 @@ export const Icons={
  arrow:()=>(<Svg size={14}><polyline points="9 6 15 12 9 18"/></Svg>),
  close:()=>(<Svg size={16}><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></Svg>),
  globe:()=>(<Svg size={16}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></Svg>),
+ sun:()=>(<Svg size={26}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></Svg>),
+ shield:()=>(<Svg size={26}><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><polyline points="9 12 11 14 15 10"/></Svg>),
+ award:()=>(<Svg size={26}><circle cx="12" cy="9" r="6"/><path d="m8.5 14-2 7 5.5-3 5.5 3-2-7"/></Svg>),
+ pin:()=>(<Svg size={20}><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></Svg>),
+ calendar:()=>(<Svg size={20}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></Svg>),
+ trophy:()=>(<Svg size={20}><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H4a4 4 0 0 0 4 4M16 5h4a4 4 0 0 1-4 4M12 13v4M8 21h8M10 17h4l.5 4h-5z"/></Svg>),
  check:()=>(<Svg size={14}><polyline points="4 12.5 9.5 18 20 6"/></Svg>),
 };
 export function navSections(d){return[
