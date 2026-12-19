@@ -524,3 +524,13 @@ html[data-lang="si"] .fb-title{line-height:1.45;padding-top:4px}
  .fb-sort button{padding:8px 13px}
 }
 @media(prefers-reduced-motion:reduce){.fb-item,.fb-stars button{transition:none}}
+/* Admin blue tick + premium rotating blue ring (transform-only, lag-free) */
+.fb-blue-tick{width:17px;height:17px;flex:none;vertical-align:-3px;filter:drop-shadow(0 1px 3px rgba(29,155,240,.45))}
+.fb-name-inline{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.fb-name-inline .fb-name-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-avatar-wrap{position:relative;display:inline-flex;flex:none;border-radius:50%;padding:2.5px;isolation:isolate}
+.fb-avatar-wrap::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#1d9bf0,#7dd3fc,#2563eb,#38bdf8,#1d9bf0);z-index:-1;animation:fb-ring-spin 3.2s linear infinite;will-change:transform}
+.fb-avatar-wrap::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(from 180deg,transparent 0 55%,rgba(56,189,248,.55) 72%,transparent 88%);z-index:-2;animation:fb-ring-spin 3.2s linear infinite;will-change:transform;filter:blur(2px)}
+.fb-avatar-wrap .fb-avatar{box-shadow:0 0 0 2px var(--card,#fff)}
+@keyframes fb-ring-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.fb-avatar-wrap::before,.fb-avatar-wrap::after{animation:none}}
