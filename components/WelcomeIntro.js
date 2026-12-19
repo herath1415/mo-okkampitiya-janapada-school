@@ -2,13 +2,13 @@
 import {useEffect,useState} from 'react';
 // Premium open intro (like N TECH): server-rendered in the layout so it is
 // the first thing painted on load/refresh (covering any theme flash),
-// pure CSS transform/opacity animation, removed from the DOM after ~1.6s.
+// pure CSS transform/opacity animation, removed from the DOM after ~2.4s.
 // Layout persists across SPA navigation, so it never replays in-app.
 export default function WelcomeIntro(){
  const [gone,setGone]=useState(false);
  useEffect(()=>{
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){setGone(true);return}
-  const t=setTimeout(()=>setGone(true),1650);
+  const t=setTimeout(()=>setGone(true),2450);
   return()=>clearTimeout(t);
  },[]);
  if(gone)return null;
