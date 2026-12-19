@@ -5,16 +5,16 @@ import Link from 'next/link';
 import {Icons,navSections} from './icons';
 export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collapsed,setCollapsed}){
  const pathname=usePathname()||'/'; const active=pathname.length>1?pathname.replace(/\/$/,''):pathname; const setActive=()=>{};
- const sections=navSections(d);
+ const sections=navSections(d); const isActive=href=>href==='/'?active==='/':active===href||active.startsWith(href+'/');
  useEffect(()=>{if(!drawerOpen)return;const prev=document.body.style.overflow;document.body.style.overflow='hidden';const key=e=>{if(e.key==='Escape')setDrawerOpen(false)};document.addEventListener('keydown',key);return()=>{document.body.style.overflow=prev;document.removeEventListener('keydown',key)}},[drawerOpen,setDrawerOpen]);
  const toggleCollapsed=()=>{const n=!collapsed;setCollapsed(n);try{localStorage.setItem('school-sb',n?'mini':'full')}catch{}};
  const go=href=>{setActive(href);setDrawerOpen(false)};
  const renderNavItem=it=>{const Ico=Icons[it.icon];return(
-  <Link key={it.href} href={it.href} prefetch className={`nav-item${active===it.href?' active':''}`} title={it.label} onClick={()=>go(it.href)}>
+  <Link key={it.href} href={it.href} prefetch className={`nav-item${isActive(it.href)?' active':''}`} title={it.label} onClick={()=>go(it.href)}>
    <span className="ni-ico"><Ico/></span><span className="ni-label">{it.label}</span>{it.badge&&<span className="ni-badge">{it.badge}</span>}
   </Link>)};
  const renderDrawerItem=it=>{const Ico=Icons[it.icon];return(
-  <Link key={it.href} href={it.href} prefetch className={`d-item${active===it.href?' active':''}`} onClick={()=>go(it.href)}>
+  <Link key={it.href} href={it.href} prefetch className={`d-item${isActive(it.href)?' active':''}`} onClick={()=>go(it.href)}>
    <span className="d-ico"><Ico/></span><span className="d-label">{it.label}</span>{it.badge&&<span className="d-badge">{it.badge}</span>}<span className="d-arrow"><Icons.arrow/></span>
   </Link>)};
  return(<>
