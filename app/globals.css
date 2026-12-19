@@ -161,3 +161,14 @@ html.theme-vt *,html.theme-vt *::before,html.theme-vt *::after{transition:none!i
    no view-transition crossfade (background showed through = blink),
    no opacity, no transform, scroll position untouched. */
 html.lang-pending body{visibility:hidden}
+/* Layout protections (same idea as Website-N-TECH, school-appropriate):
+   no pinch/double-tap zoom jumping the layout, no selection highlight,
+   no long-press callout / image-save popup, no tap flash. Inputs stay selectable. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+::selection{background:transparent}
+::-moz-selection{background:transparent}
+input,textarea,select,[contenteditable]{-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+img,a{-webkit-touch-callout:none;-webkit-user-drag:none}
+img{user-select:none;-webkit-user-select:none}
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
