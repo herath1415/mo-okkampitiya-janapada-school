@@ -116,10 +116,10 @@ function PaperViewer({paper,lang,p,onClose}){
 function PaperRow({paper,lang,p,onView}){
  const subj=SUBJECTS[paper.s][lang]||SUBJECTS[paper.s].en;const[busy,setBusy]=useState(false);
  const dl=async(e)=>{e&&e.stopPropagation();setBusy(true);try{await downloadWatermarked(paper,subj)}catch(e){const a=document.createElement('a');a.href=proxyUrl(paper,true);a.download=fileName(paper);document.body.appendChild(a);a.click();a.remove()}setBusy(false)};
- return(<div className="pp-paper" onPointerEnter={()=>loadPdfjs()} onTouchStart={()=>loadPdfjs()} onClick={()=>onView(paper)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')onView(paper)}}>
+ return(<div className="pp-paper" onPointerEnter={()=>loadPdfjs()} onClick={()=>onView(paper)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')onView(paper)}}>
   <span className="icon-badge"><Icons.news/></span>
   <span className="pp-paper-main"><strong>{paper.t}</strong><small>{p.grade} {paper.g} · {subj} · {paper.y} · {paper.m} · {paper.src}</small></span>
-  <button type="button" className="pp-dl" onClick={()=>onView(paper)}><Icons.book/><span>{p.view}</span></button>
+  <button type="button" className="pp-dl pp-view-btn" onClick={e=>{e.stopPropagation();onView(paper)}}><Icons.book/><span>{p.view}</span></button>
   <button type="button" className="pp-dl pp-dl-main" onClick={dl} disabled={busy}><Icons.download/><span>{busy?p.preparing:p.download}</span></button></div>)}
 function SearchResults({q,grade,subject,lang,p,onView}){
  const tokens=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
