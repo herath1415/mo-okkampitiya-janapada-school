@@ -1,4 +1,5 @@
 'use client';
+import {useEffect} from 'react';
 import {useLang} from './Shell';
 import Link from 'next/link';
 import {Icons} from './icons';
@@ -18,8 +19,31 @@ export function HomePage(){const{d,lang}=useLang();const stats=[[Icons.award,d.y
  <div className="home-stats">{stats.map(([I,a,b])=><div className="card home-stat" key={a}><span className="icon-badge"><I/></span><strong>{a}</strong><span>{b}</span></div>)}</div></section>
  <AdsRail lang={lang}/>
  <NewsRail lang={lang} d={d}/>
+ <HomeDiscover lang={lang}/>
  <FeedbackSection/>
 </>)}
+function HomeDiscover({lang}){const si=lang==='si';
+ const cards=si?[
+  ['classroom','අධ්‍යාපනය','1–11 ශ්‍රේණි · සිංහල මාධ්‍යය','/academics'],
+  ['library','Pass Papers','6–11 ශ්‍රේණි · සා.පෙළ 2015 සිට','/pass-papers'],
+  ['admissions','සිසුන් බඳවා ගැනීම','නව සිසුන් සාදරයෙන් පිළිගනිමු','/admissions'],
+  ['sports','ක්‍රීඩා සහ කලාව','විනය, කණ්ඩායම් වැඩ සහ විශ්වාසය','/gallery']]
+ :[
+  ['classroom','Academics','Grades 1–11 · Sinhala medium','/academics'],
+  ['library','Pass Papers','Grades 6–11 · O/L 2015 to latest','/pass-papers'],
+  ['admissions','Admissions','New students warmly welcome','/admissions'],
+  ['sports','Sports & Arts','Discipline, teamwork and confidence','/gallery']];
+ const facts=si?[['1952','ආරම්භය'],['557','සිසුන්'],['24','ගුරුවරුන්'],['1–11','ශ්‍රේණි']]
+  :[['1952','Founded'],['557','Students'],['24','Teachers'],['1–11','Grades']];
+ return(<>
+ <section className="home-discover"><div className="rail-head"><h2>{si?'ජනපදය සොයා බලන්න':'Discover Janapada'}</h2><Link className="rail-all" href="/about">{si?'අප ගැන':'About us'} →</Link></div>
+  <div className="home-discover-grid">{cards.map(([img,t,x,href])=>(
+   <Link className="home-discover-card" href={href} key={href+t}><Img n={img} sizes="(max-width:700px) 50vw, 25vw"/><span><strong>{t}</strong><small>{x}</small></span></Link>))}
+  </div>
+  <div className="home-facts">{facts.map(([a,b])=><div key={b}><strong>{a}</strong><span>{b}</span></div>)}</div>
+  <div className="home-visit"><div><h3>{si?'අපගේ පාසල් පවුලට එකතු වන්න':'Join our school family'}</h3><p>{si?'ඔක්කම්පිටිය, බුත්තල · පාසල් වේලාවන් තුළ කාර්යාලයට පැමිණෙන්න.':'Okkampitiya, Buttala · Visit the school office during school hours.'}</p></div><Link className="btn btn-blue" href="/contact">{si?'අප අමතන්න':'Contact us'}</Link></div>
+ </section>
+ </>)}
 export function AboutPage(){const{d,lang}=useLang();const a=aboutContent[lang]||aboutContent.en;const vIcons=[Icons.book,Icons.shield,Icons.sun];return(<><Banner img="classroom" title={d.about} sub={d.motto}/>
 <section className="about-intro"><div className="split"><div><p className="about-kicker">{a.kicker}</p><h2>{a.title}</h2><p className="lead">{a.intro}</p><p>{a.intro2}</p></div><div className="about-photo"><Img n="hero" className="round-img"/><span className="about-badge">1952</span></div></div>
 <div className="grid about-stats">{a.stats.map(([n,l])=><div className="card stat" key={l}><strong>{n}</strong><span>{l}</span></div>)}</div></section>
@@ -28,13 +52,17 @@ export function AboutPage(){const{d,lang}=useLang();const a=aboutContent[lang]||
 <section className="band"><div className="split"><div><h2>{a.profileTitle}</h2><dl className="profile-list">{a.profile.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div><Img n="library" className="round-img"/></div></section>
 <section><h2>{a.valuesTitle}</h2><div className="grid">{a.values.map(([t,x],i)=>{const I=vIcons[i];return <article className="card" key={t}><span className="icon-badge large"><I/></span><h3>{t}</h3><p>{x}</p></article>})}</div></section>
 </>)}
-export function NewsPage(){const{d,lang}=useLang();const n=newsContent[lang]||newsContent.en;return(<><Banner img="hero" title={d.news} sub={d.motto}/>
+export function NewsPage(){const{d,lang}=useLang();const n=newsContent[lang]||newsContent.en;
+ useEffect(()=>{const go=()=>{const id=decodeURIComponent((window.location.hash||'').slice(1));if(!id)return;const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'auto',block:'start'})};
+  const t1=setTimeout(go,60),t2=setTimeout(go,350);window.addEventListener('hashchange',go);
+  return()=>{clearTimeout(t1);clearTimeout(t2);window.removeEventListener('hashchange',go)}},[]);
+ return(<><Banner img="hero" title={d.news} sub={d.motto}/>
 <section className="about-intro news-intro"><div className="split"><div><p className="about-kicker">{n.kicker}</p><h2>{n.title}</h2><p className="lead">{n.intro}</p><p>{n.intro2}</p></div><div className="about-photo"><Img n="hero" className="round-img"/></div></div>
 <div className="grid about-stats news-stats">{n.stats.map(([a,b])=><div className="card stat" key={b}><strong>{a}</strong><span>{b}</span></div>)}</div></section>
-<section className="band"><article className="news-feature"><div className="news-feature-img"><Img n="festival" sizes="(max-width:800px) 100vw, 50vw"/><span className="news-date-badge">11–13 · 01 · 2027</span></div><div className="news-feature-body"><p className="news-tag">{n.featuredTag}</p><h2>{n.featuredTitle}</h2><p className="card-meta">{n.featuredDate}</p><p>{n.featuredText}</p><ul className="news-points">{n.featuredPoints.map(x=><li key={x}><Icons.check/>{x}</li>)}</ul><Link className="btn btn-blue" href="/about">{n.featuredBtn}</Link></div></article></section>
-<section><article className="news-feature news-feature-rev"><div className="news-feature-body"><p className="news-tag">{n.rathnaTag}</p><h2>{n.rathnaTitle}</h2><p className="card-meta">{n.rathnaDate}</p><p>{n.rathnaText}</p><Link className="btn btn-blue" href="/about">{n.rathnaBtn}</Link></div><div className="news-feature-img"><Img n="music-evening" sizes="(max-width:800px) 100vw, 50vw"/><span className="news-date-badge">13 · 01 · 2027 · 6.00</span></div></article>
+<section className="band news-anchor" id="festival"><article className="news-feature"><div className="news-feature-img"><Img n="festival" sizes="(max-width:800px) 100vw, 50vw"/><span className="news-date-badge">11–13 · 01 · 2027</span></div><div className="news-feature-body"><p className="news-tag">{n.featuredTag}</p><h2>{n.featuredTitle}</h2><p className="card-meta">{n.featuredDate}</p><p>{n.featuredText}</p><ul className="news-points">{n.featuredPoints.map(x=><li key={x}><Icons.check/>{x}</li>)}</ul><Link className="btn btn-blue" href="/about">{n.featuredBtn}</Link></div></article></section>
+<section className="news-anchor" id="rathna"><article className="news-feature news-feature-rev"><div className="news-feature-body"><p className="news-tag">{n.rathnaTag}</p><h2>{n.rathnaTitle}</h2><p className="card-meta">{n.rathnaDate}</p><p>{n.rathnaText}</p><Link className="btn btn-blue" href="/about">{n.rathnaBtn}</Link></div><div className="news-feature-img"><Img n="music-evening" sizes="(max-width:800px) 100vw, 50vw"/><span className="news-date-badge">13 · 01 · 2027 · 6.00</span></div></article>
 <h2 className="news-h2">{n.daysTitle}</h2><div className="grid news-days">{n.days.map(([date,t,x])=><article className="card news-day" key={date}><span className="news-day-date">{date}</span><h3>{t}</h3><p>{x}</p></article>)}</div></section>
-<section className="band"><h2>{n.updatesTitle}</h2><div className="grid news-updates">{n.updates.map(([icon,t,meta,x,href,btn],i)=>{const I=Icons[icon]||Icons.news;const uimg=['library','community','admissions','classroom'][i];return <article className="card news-update" key={t}><Img n={uimg} className="news-update-img" sizes="(max-width:800px) 100vw, 50vw"/><div className="news-update-body"><span className="icon-badge"><I/></span><h3>{t}</h3><p className="card-meta">{meta}</p><p>{x}</p><Link className="news-link" href={href}>{btn} →</Link></div></article>})}</div>
+<section className="band"><h2>{n.updatesTitle}</h2><div className="grid news-updates">{n.updates.map(([icon,t,meta,x,href,btn],i)=>{const I=Icons[icon]||Icons.news;const uimg=['library','community','admissions','classroom'][i];return <article className="card news-update news-anchor" id={['pass-papers','feedback','admissions','learning'][i]} key={t}><Img n={uimg} className="news-update-img" sizes="(max-width:800px) 100vw, 50vw"/><div className="news-update-body"><span className="icon-badge"><I/></span><h3>{t}</h3><p className="card-meta">{meta}</p><p>{x}</p><Link className="news-link" href={href}>{btn} →</Link></div></article>})}</div>
 </section>
 <section className="news-cta"><img className="news-cta-logo" src="/logo.webp" width="72" height="72" loading="lazy" decoding="async" alt=""/><h2>{n.ctaTitle}</h2><p className="lead">{n.ctaText}</p><div className="news-cta-btns"><Link className="btn btn-blue" href="/contact">{n.ctaBtn}</Link><Link className="btn news-cta-alt" href="/feedback">{n.ctaBtn2}</Link></div></section>
 </>)}
