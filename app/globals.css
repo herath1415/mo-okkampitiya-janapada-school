@@ -543,9 +543,11 @@ html[data-lang="si"] .fb-title{line-height:1.45;padding-top:4px}
 html.drawer-locked,html.drawer-locked body{overscroll-behavior:none}
 .drawer-overlay{touch-action:none}
 .drawer-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;min-height:0}
-.drawer-foot{display:flex;flex-direction:column;gap:10px}
-.d-auth-slot{height:42px}
-.d-login{height:42px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(47,128,237,.28)}
+.drawer-foot{display:flex;flex-direction:column;gap:8px}
+.d-auth-slot{height:36px}
+.d-login{height:36px;border:0;border-radius:10px;background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(47,128,237,.28)}
+.d-lang{gap:5px;padding:3px;border-radius:10px}
+.d-lang button{height:29px;border-radius:8px;font-size:13px}
 .d-login:active{transform:scale(.98)}
 .d-profile{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 6px;border:1px solid var(--line);border-radius:12px;background:var(--pale);min-width:0}
 .d-avatar{width:34px;height:34px;flex:none;border-radius:50%;object-fit:cover;background:#fff}
