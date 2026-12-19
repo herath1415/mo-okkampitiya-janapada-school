@@ -344,3 +344,10 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 .pp-dl{display:flex;align-items:center;gap:6px;flex:none;background:var(--pale);border:1px solid var(--line);color:var(--blue);font-weight:700;font-size:12.5px;padding:8px 12px;border-radius:999px}
 .pp-count{font-weight:700;color:var(--blue)}
 @media(max-width:560px){.pp-dl span{display:none}.pp-grades{grid-template-columns:repeat(2,1fr)}}
+.pp-paper button{font-family:inherit;cursor:pointer}.pp-dl-main{background:var(--grad);color:#fff;border-color:transparent}.pp-dl:disabled{opacity:.6}
+.pp-viewer{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column}
+.pp-viewer-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.pp-viewer-bar strong{flex:1;min-width:0;color:var(--navy);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-viewer-btn{display:flex;align-items:center;gap:6px;flex:none;border:1px solid var(--line);background:var(--pale);color:var(--blue);font-weight:700;font-size:13px;padding:8px 12px;border-radius:999px;cursor:pointer;font-family:inherit}
+.pp-viewer-frame{flex:1;width:100%;border:0;background:#525659}
+@media(max-width:560px){.pp-paper{flex-wrap:wrap}.pp-viewer-btn span{display:none}}
