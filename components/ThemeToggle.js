@@ -1,22 +1,10 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
-import {flushSync} from 'react-dom';
-const KEY='school-theme';
+import {useEffect,useState} from 'react';
 export default function ThemeToggle({className=''}){
- const[theme,setTheme]=useState('light'); const ref=useRef(null);
+ const[theme,setTheme]=useState('light');
  useEffect(()=>{setTheme(document.documentElement.dataset.theme==='dark'?'dark':'light')},[]);
- function toggle(){
-  const next=theme==='dark'?'light':'dark'; const root=document.documentElement;
-  const apply=()=>{root.dataset.theme=next;try{localStorage.setItem(KEY,next)}catch{} setTheme(next)};
-  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(!document.startViewTransition||reduce||!ref.current){apply();return}
-  const r=ref.current.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-  const radius=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
-  root.style.setProperty('--vx',x+'px');root.style.setProperty('--vy',y+'px');root.style.setProperty('--vr',radius+'px');
-  const tr=document.startViewTransition(()=>{flushSync(apply)});
-  tr.finished.finally(()=>{root.style.removeProperty('--vx');root.style.removeProperty('--vy');root.style.removeProperty('--vr')});
- }
- return(<button ref={ref} type="button" className={`theme-toggle ${className}`} onClick={toggle} aria-label={`Switch to ${theme==='dark'?'light':'dark'} mode`} title="Dark / light mode">
+ function toggle(){const next=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('school-theme',next)}catch{}setTheme(next)}
+ return(<button type="button" className={`theme-toggle ${className}`} onClick={toggle} aria-label={`Switch to ${theme==='dark'?'light':'dark'} mode`} title="Dark / light mode">
   {theme==='dark'
    ?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
    :<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>}
