@@ -72,7 +72,7 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
     {user===undefined
      ?<div className="d-auth-slot" aria-hidden="true"/>
      :user
-      ?<div className="d-profile">{user.picture?<img src={user.picture} alt="" width="34" height="34" className="d-avatar" referrerPolicy="no-referrer"/>:<span className="d-avatar d-avatar-fallback">{(user.name||'?').trim().charAt(0).toUpperCase()}</span>}<span className="d-profile-name">{user.name}</span></div>
+      ?<div className="d-profile">{user.picture?<img src={user.picture} alt="" width="26" height="26" className="d-avatar" referrerPolicy="no-referrer"/>:<span className="d-avatar d-avatar-fallback">{(user.name||'?').trim().charAt(0).toUpperCase()}</span>}<span className="d-profile-name">{user.name}</span></div>
       :<button type="button" className="d-login" onClick={login}>{lang==='si'?'ඇතුළු වන්න (Login)':'Login'}</button>}
     <div className="d-lang" role="group" aria-label={d.language}>
      {[{code:'en',short:'EN'},{code:'si',short:'සිංහල'}].map(o=>(<button key={o.code} type="button" className={lang===o.code?'active':''} onClick={()=>setLang(o.code)}>{o.short}</button>))}
