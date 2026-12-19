@@ -50,7 +50,7 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
    </div>
    <nav className="pane-body">
     {sections.map(s=>(<div className="sec" key={s.title}><div className="sec-title">{s.title}</div>{s.items.map(renderNavItem)}</div>))}
-    {user&&user.isAdmin&&<Link href="/admin" prefetch={false} className={`nav-item${active==='/admin'?' active':''}`} title="Admin" onClick={()=>go('/admin')}><span className="ni-ico"><Icons.shield/></span><span className="ni-label">Admin</span></Link>}
+    {user&&user.isAdmin&&<div className="sec"><div className="sec-title">ADMIN ACCESS</div><Link href="/admin" prefetch={false} className={`nav-item${active==='/admin'?' active':''}`} title="Admin" onClick={()=>go('/admin')}><span className="ni-ico"><Icons.shield/></span><span className="ni-label">Admin</span></Link></div>}
    </nav>
    <div className="pane-foot">
     <button type="button" className="sb-collapse" onClick={toggleCollapsed} title={d.collapse}><span className="chev"><Icons.chevLeft/></span><span className="sb-text">{d.collapse}</span></button>
@@ -68,7 +68,7 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
    </div>
    <div className="drawer-body">
     {sections.map(s=>(<div className="d-section" key={s.title}><div className="d-sec-title">{s.title}</div>{s.items.map(renderDrawerItem)}</div>))}
-    {user&&user.isAdmin&&<Link href="/admin" prefetch={false} className={`d-item${active==='/admin'?' active':''}`} onClick={()=>go('/admin')}><span className="d-ico"><Icons.shield/></span><span className="d-label">Admin</span><span className="d-arrow"><Icons.arrow/></span></Link>}
+    {user&&user.isAdmin&&<div className="d-section"><div className="d-sec-title">ADMIN ACCESS</div><Link href="/admin" prefetch={false} className={`d-item${active==='/admin'?' active':''}`} onClick={()=>go('/admin')}><span className="d-ico"><Icons.shield/></span><span className="d-label">Admin</span><span className="d-arrow"><Icons.arrow/></span></Link></div>}
    </div>
    <div className="drawer-foot">
     {user===undefined
