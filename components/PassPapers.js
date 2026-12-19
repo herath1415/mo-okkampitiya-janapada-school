@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useLang} from './Shell';
 import {Icons} from './icons';
@@ -39,17 +39,56 @@ async function downloadWatermarked(paper,subj){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=fileName(paper,subj);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 function PaperViewer({paper,lang,p,onClose}){
+ const boxRef=useRef(null);const[status,setStatus]=useState('loading');const[pages,setPages]=useState(0);const[done,setDone]=useState(0);
  useEffect(()=>{const f=e=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',f);document.body.style.overflow='hidden';return()=>{window.removeEventListener('keydown',f);document.body.style.overflow=''}},[onClose]);
+ useEffect(()=>{
+  if(!paper)return;let cancelled=false;let pdf=null;
+  (async()=>{
+   try{
+    setStatus('loading');setDone(0);setPages(0);
+    const [pdfjs,res]=await Promise.all([import('pdfjs-dist'),fetch(proxyUrl(paper))]);
+    if(!res.ok)throw new Error('fetch '+res.status);
+    const data=await res.arrayBuffer();
+    pdfjs.GlobalWorkerOptions.workerSrc='/pdf.worker.min.mjs';
+    pdf=await pdfjs.getDocument({data}).promise;
+    if(cancelled)return;setPages(pdf.numPages);
+    const box=boxRef.current;if(!box)return;box.innerHTML='';
+    const cssWidth=Math.min(920,Math.max(280,box.clientWidth-24));
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    for(let n=1;n<=pdf.numPages;n++){
+     if(cancelled)return;
+     const page=await pdf.getPage(n);
+     const base=page.getViewport({scale:1});
+     const viewport=page.getViewport({scale:(cssWidth/base.width)*dpr});
+     const canvas=document.createElement('canvas');
+     canvas.className='pp-pdf-page';canvas.width=Math.floor(viewport.width);canvas.height=Math.floor(viewport.height);
+     canvas.style.width=cssWidth+'px';canvas.style.height=(cssWidth*base.height/base.width)+'px';
+     canvas.setAttribute('aria-label','Page '+n);
+     box.appendChild(canvas);
+     await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+     if(!cancelled){setDone(n);if(n===1)setStatus('ready')}
+    }
+    if(!cancelled)setStatus('ready');
+   }catch(e){console.error(e);if(!cancelled)setStatus('error')}
+  })();
+  return()=>{cancelled=true;if(pdf)pdf.destroy().catch(()=>{})};
+ },[paper]);
  if(!paper)return null;
  const subj=SUBJECTS[paper.s][lang]||SUBJECTS[paper.s].en;
+ const dl=()=>downloadWatermarked(paper,subj).catch(()=>{const a=document.createElement('a');a.href=proxyUrl(paper,true);a.download=fileName(paper,subj);document.body.appendChild(a);a.click();a.remove()});
  return(<div className="pp-viewer" role="dialog" aria-modal="true" aria-label={p.viewTitle}>
   <div className="pp-viewer-bar"><strong>{paper.t}</strong>
-   <button type="button" className="pp-viewer-btn" onClick={()=>downloadWatermarked(paper,subj).catch(()=>window.open(proxyUrl(paper,true),'_blank'))}><Icons.download/><span>{p.download}</span></button>
+   {pages>0&&<span className="pp-viewer-pages">{done}/{pages}</span>}
+   <button type="button" className="pp-viewer-btn" onClick={dl}><Icons.download/><span>{p.download}</span></button>
    <button type="button" className="pp-viewer-btn" onClick={onClose} aria-label={p.close}><Icons.close/></button></div>
-  <iframe className="pp-viewer-frame" src={proxyUrl(paper)} title={paper.t}/></div>)}
+  <div className="pp-pdf-scroll">
+   {status==='loading'&&<div className="pp-pdf-msg"><span className="pp-spinner"/>{lang==='si'?'පත්‍රය පූරණය වෙමින්…':'Loading paper…'}</div>}
+   {status==='error'&&<div className="pp-pdf-msg">{lang==='si'?'පත්‍රය පෙන්වීමට නොහැකි විය. Download ඔබන්න.':'Could not display this paper. Please use Download.'}</div>}
+   <div ref={boxRef} className="pp-pdf-pages"/>
+  </div></div>)}
 function PaperRow({paper,lang,p,onView}){
  const subj=SUBJECTS[paper.s][lang]||SUBJECTS[paper.s].en;const[busy,setBusy]=useState(false);
- const dl=async(e)=>{e&&e.stopPropagation();setBusy(true);try{await downloadWatermarked(paper,subj)}catch(e){window.open(proxyUrl(paper,true),'_blank')}setBusy(false)};
+ const dl=async(e)=>{e&&e.stopPropagation();setBusy(true);try{await downloadWatermarked(paper,subj)}catch(e){const a=document.createElement('a');a.href=proxyUrl(paper,true);a.download=fileName(paper,subj);document.body.appendChild(a);a.click();a.remove()}setBusy(false)};
  return(<div className="pp-paper" onClick={()=>onView(paper)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')onView(paper)}}>
   <span className="icon-badge"><Icons.news/></span>
   <span className="pp-paper-main"><strong>{paper.t}</strong><small>{p.grade} {paper.g} · {subj} · {paper.y} · {paper.m} · {paper.src}</small></span>
@@ -68,7 +107,7 @@ function SearchResults({q,grade,subject,lang,p,onView}){
  },[q,grade,subject]);
  if(!tokens.length)return null;
  return(<div className="pp-results"><p className="pp-count">{results.length} {p.results}</p>
-  {results.length?results.map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={setViewing}/>):<p className="lead">{p.noResults}</p>}</div>)}
+  {results.length?results.map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={onView}/>):<p className="lead">{p.noResults}</p>}</div>)}
 export function PassPapersHome(){
  const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);
  return(<><Banner title={p.title} sub={p.sub}/><section>
