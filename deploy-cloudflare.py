@@ -45,6 +45,10 @@ boundary="----"+uuid.uuid4().hex
 worker=(pathlib.Path.home()/"workspace/school-website/worker.js").read_bytes()
 # assets binding name default ASSETS? In metadata assets binding? add bindings
 metadata["bindings"]=[{"type":"assets","name":"ASSETS"}]
+if NAME=="janapada-school":
+ metadata["bindings"].append({"type":"durable_object_namespace","name":"FEEDBACK_DO","class_name":"FeedbackStore"})
+ if os.environ.get("DO_MIGRATE"):
+  metadata["migrations"]={"old_tag":"","new_tag":"v1","new_sqlite_classes":["FeedbackStore"]}
 body=b""
 body+=f"--{boundary}\r\nContent-Disposition: form-data; name=\"metadata\"; filename=\"metadata.json\"\r\nContent-Type: application/json\r\n\r\n".encode()+json.dumps(metadata).encode()+b"\r\n"
 body+=f"--{boundary}\r\nContent-Disposition: form-data; name=\"worker.js\"; filename=\"worker.js\"\r\nContent-Type: application/javascript+module\r\n\r\n".encode()+worker+b"\r\n"
