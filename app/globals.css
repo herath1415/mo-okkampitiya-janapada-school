@@ -1,5 +1,5 @@
 /* Light blue school design: white / sky / soft navy. Sidebar/Header/Footer structure kept. */
-*{box-sizing:border-box}html{scroll-behavior:smooth}
+*{box-sizing:border-box}html{scroll-behavior:auto;scrollbar-gutter:stable;background:#f4f9ff;overflow-x:clip}:root[data-theme="dark"]{background:#0a1626}body{overflow-x:clip}
 :root{--sb-w:0px;--navy:#123a7a;--blue:#2f80ed;--sky:#7cc4ff;--pale:#eaf4ff;--bg:#f4f9ff;--card:#fff;--line:#d7e9fb;--text:#17365e;--muted:#5b7396;--grad:linear-gradient(90deg,var(--navy),var(--blue),var(--sky))}
 body{margin:0;padding-top:70px;font-family:Inter,Arial,'Noto Sans Sinhala',sans-serif;color:var(--text);background:linear-gradient(180deg,#eaf4ff,#f8fbff 40%,#eef7ff);min-height:100vh}
 a{-webkit-tap-highlight-color:transparent}
@@ -15,12 +15,12 @@ a{-webkit-tap-highlight-color:transparent}
 .hamburger-btn,.lang-mobile-btn{display:flex;flex-direction:column;justify-content:center;align-items:center;width:40px;height:40px;background:var(--pale);border:1px solid var(--line);border-radius:12px;cursor:pointer;color:var(--blue);padding:0}
 .line{width:20px;height:2px;background:var(--grad);margin:2px 0;transition:.3s;border-radius:2px}
 .hamburger-btn.open .line:nth-child(1){transform:translateY(6px) rotate(45deg)}.hamburger-btn.open .line:nth-child(2){opacity:0}.hamburger-btn.open .line:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
-.mobile-lang-card{position:absolute;top:56px;right:0;width:170px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px;opacity:0;transform:translateY(-10px);pointer-events:none;transition:.25s;box-shadow:0 20px 40px rgba(18,58,122,.15);z-index:2001}
-.mobile-lang-card.open{opacity:1;transform:none;pointer-events:auto}
+.mobile-lang-card{position:absolute;top:56px;right:0;width:170px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px;opacity:0;pointer-events:none;transition:opacity .15s;box-shadow:0 20px 40px rgba(18,58,122,.15);z-index:2001}
+.mobile-lang-card.open{opacity:1;pointer-events:auto}
 .mobile-lang-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;color:var(--text);font-size:13px;font-weight:600;cursor:pointer;margin-bottom:6px}
 .mobile-lang-item.active{background:var(--pale);color:var(--navy)}
 /* drawer */
-.drawer-overlay{position:fixed;inset:0;z-index:2090;background:rgba(18,58,122,.35);opacity:0;visibility:hidden;transition:.28s}
+.drawer-overlay{position:fixed;inset:0;z-index:2090;background:rgba(18,58,122,.35);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 .drawer-overlay.open{opacity:1;visibility:visible}
 .drawer{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);height:100dvh;display:flex;flex-direction:column;background:linear-gradient(180deg,#fff,#eaf4ff);border-right:1px solid var(--line);box-shadow:8px 0 24px rgba(18,58,122,.16);z-index:2100;transform:translateX(-102%);visibility:hidden;transition:transform .22s ease,visibility .22s}
 .drawer.open{transform:none;visibility:visible}
@@ -97,7 +97,7 @@ section p,li{color:var(--muted);line-height:1.75}
 .photo img{width:100%;height:230px;object-fit:cover;display:block}
 .photo figcaption{padding:14px 16px;font-weight:700;color:var(--navy)}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
-.round-img,.wide-img{width:100%;border-radius:24px;object-fit:cover;box-shadow:0 6px 18px rgba(47,128,237,.12)}
+.round-img,.wide-img{display:block;width:100%;border-radius:24px;object-fit:cover;box-shadow:0 6px 18px rgba(47,128,237,.12)}
 .round-img{height:360px}.wide-img{height:340px;margin-top:28px}
 .news-card{padding:0;overflow:hidden}.news-card>img{width:100%;height:180px;object-fit:cover;display:block}.card-body{padding:20px}.card-meta{font-weight:700;color:var(--blue)!important;margin:4px 0}
 .subject{font-weight:700;color:var(--navy);font-size:17px;display:flex;align-items:center;gap:12px}
@@ -124,15 +124,14 @@ section p,li{color:var(--muted);line-height:1.75}
 /* NovaStore-style circular reveal, lag-free: only the new snapshot is
    clip-path animated (GPU-composited), old snapshot stays static underneath.
    No fades, no blur, no per-element color transitions during it. */
-::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation:none}
-::view-transition-old(root){z-index:1}
-::view-transition-new(root){z-index:2;animation:schoolRipple .55s cubic-bezier(.22,.61,.36,1) both;will-change:clip-path}
+html.theme-vt::view-transition-old(root),html.theme-vt::view-transition-new(root){mix-blend-mode:normal;animation:none}
+html.theme-vt::view-transition-old(root){z-index:1}
+html.theme-vt::view-transition-new(root){z-index:2;animation:schoolRipple .55s cubic-bezier(.22,.61,.36,1) both;will-change:clip-path}
 @keyframes schoolRipple{from{clip-path:circle(0px at var(--vx,50%) var(--vy,50%))}to{clip-path:circle(var(--vr,150vmax) at var(--vx,50%) var(--vy,50%))}}
 /* while revealing, kill every element transition so nothing repaints under the snapshot */
 html.theme-vt *,html.theme-vt *::before,html.theme-vt *::after{transition:none!important}
-/* light page enter: transform/opacity only */
-.page-enter{animation:pageEnter .3s cubic-bezier(.22,.61,.36,1) both}
-@keyframes pageEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* page switch: NO enter animation. Opacity-from-0 = light blink,
+   translateY = page shake. Content swaps instantly in place. */
 :root[data-theme="dark"]{color-scheme:dark;--navy:#bfe0ff;--blue:#5ea8ff;--sky:#7cc4ff;--pale:#16294a;--bg:#0a1626;--card:#101f36;--line:#1e3a5f;--text:#e6f1ff;--muted:#a9c2e0;--grad:linear-gradient(90deg,#7cc4ff,#2f80ed,#bfe0ff)}
 :root[data-theme="dark"] body{background:linear-gradient(180deg,#0a1626,#0d1d33 40%,#0a1626)}
 :root[data-theme="dark"] .premium-header,:root[data-theme="dark"] .hb{background:#0d1d33;box-shadow:0 4px 20px rgba(0,0,0,.35)}
@@ -157,11 +156,8 @@ html.theme-vt *,html.theme-vt *::before,html.theme-vt *::after{transition:none!i
 /* no global background/color transitions: they repaint the whole page on theme switch (lag on old phones); the circular reveal covers the change */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* language: saved language applied before reveal; switch crossfades, no shake */
-body{transition:opacity .18s ease}
-html.lang-pending body{opacity:0}
-html.lang-vt::view-transition-old(root){animation:langOut .28s ease both}
-html.lang-vt::view-transition-new(root){animation:langIn .28s ease both}
-@keyframes langOut{to{opacity:0}}
-@keyframes langIn{from{opacity:0}}
-html.lang-vt *,html.lang-vt *::before,html.lang-vt *::after{transition:none!important;animation:none!important}
+/* language: saved language applied before first reveal (visibility, no fade).
+   Switching language is an instant in-place text swap in Shell.js:
+   no view-transition crossfade (background showed through = blink),
+   no opacity, no transform, scroll position untouched. */
+html.lang-pending body{visibility:hidden}
