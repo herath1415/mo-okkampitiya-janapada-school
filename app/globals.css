@@ -454,3 +454,4 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 /* Legal pages (Privacy / Terms) */
 .legal{max-width:860px}.legal article{margin-top:22px}.legal h3{color:var(--navy);font-size:17px;margin:0 0 6px}.legal p{margin:0}
 .footer-legal a{color:#dbeeff;text-decoration:underline;text-underline-offset:3px}.footer-legal a:hover{color:#fff}
+.fb-edit-form{margin-top:10px}.fb-edit-form textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:12px;font:inherit;resize:vertical;user-select:text}.fb-edit-btns{display:flex;gap:8px}
