@@ -3,6 +3,7 @@ import {useLang} from './Shell';
 import Link from 'next/link';
 import {Icons} from './icons';
 import {aboutContent,academicsContent} from '../lib/content';
+import FeedbackSection from './Feedback';
 const imgs=['hero','classroom','sports','library'];
 const src=n=>`/images/${n}.webp`;
 const srcSet=n=>`/images/${n}-640.webp 640w, /images/${n}.webp 1200w`;
@@ -16,6 +17,7 @@ export function HomePage(){const{d}=useLang();const stats=[[Icons.award,d.years,
  <div className="grid stats">{stats.map(([I,a,b])=><div className="card stat" key={a}><span className="icon-badge large"><I/></span><strong>{a}</strong><span>{b}</span></div>)}</div>
  <div className="grid">{imgs.slice(1).map((n,i)=><figure className="photo" key={n}><Img n={n} sizes="(max-width:700px) 100vw, 33vw"/><figcaption>{d.galleryCaptions[i+1]}</figcaption></figure>)}</div></section>
  <section className="band"><h2>{d.news}</h2><NewsCards d={d}/></section>
+ <FeedbackSection/>
 </>)}
 export function AboutPage(){const{d,lang}=useLang();const a=aboutContent[lang]||aboutContent.en;const vIcons=[Icons.book,Icons.shield,Icons.sun];return(<><Banner img="classroom" title={d.about} sub={d.motto}/>
 <section className="about-intro"><div className="split"><div><p className="about-kicker">{a.kicker}</p><h2>{a.title}</h2><p className="lead">{a.intro}</p><p>{a.intro2}</p></div><div className="about-photo"><Img n="hero" className="round-img"/><span className="about-badge">1952</span></div></div>
@@ -38,3 +40,5 @@ export function AdmissionsPage(){const{d}=useLang();return(<><Banner img="hero" 
 export function StaffPage(){const{d}=useLang();const U=Icons.users;return(<><Banner img="classroom" title={d.staff}/><section><p className="lead">{d.staffText}</p><div className="grid">{d.staffCards.map(([a,b])=><div className="card staff-card" key={a}><div className="avatar"><U/></div><h3>{a}</h3><p>{b}</p></div>)}</div></section></>)}
 export function GalleryPage(){const{d}=useLang();return(<><Banner img="sports" title={d.gallery}/><section><p className="lead">{d.galleryText}</p><div className="grid gallery-grid">{imgs.map((n,i)=><figure className="photo" key={n}><Img n={n} sizes="(max-width:700px) 100vw, 50vw"/><figcaption>{d.galleryCaptions[i]}</figcaption></figure>)}</div></section></>)}
 export function ContactPage(){const{d}=useLang();const P=Icons.pin;return(<><Banner img="hero" title={d.contact}/><section><div className="split"><div className="card"><h3>{d.office}</h3><p className="lead">{d.name}</p><p className="contact-line"><span className="icon-badge"><P/></span>{d.address}</p><p>{d.contactText}</p></div><Img n="hero" className="round-img"/></div></section></>)}
+
+export function FeedbackPage(){const{d}=useLang();return(<><Banner img="library" title={d.feedback||'Feedback'} sub={d.motto}/><FeedbackSection/></>)}
