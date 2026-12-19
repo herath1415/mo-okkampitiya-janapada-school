@@ -52,6 +52,7 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
     {sections.map(s=>(<div className="sec" key={s.title}><div className="sec-title">{s.title}</div>{s.items.map(renderNavItem)}</div>))}
    </nav>
    <div className="pane-foot">
+    {user&&user.isAdmin&&<Link href="/admin" prefetch={false} className={`nav-item${active==='/admin'?' active':''}`} title="Admin" onClick={()=>go('/admin')}><span className="ni-ico"><Icons.shield/></span><span className="ni-label">Admin</span></Link>}
     <button type="button" className="sb-collapse" onClick={toggleCollapsed} title={d.collapse}><span className="chev"><Icons.chevLeft/></span><span className="sb-text">{d.collapse}</span></button>
    </div>
   </aside>
@@ -69,6 +70,7 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
     {sections.map(s=>(<div className="d-section" key={s.title}><div className="d-sec-title">{s.title}</div>{s.items.map(renderDrawerItem)}</div>))}
    </div>
    <div className="drawer-foot">
+    {user&&user.isAdmin&&<Link href="/admin" prefetch={false} className="d-admin" onClick={()=>go('/admin')}>Admin · Ads</Link>}
     {user===undefined
      ?<div className="d-auth-slot" aria-hidden="true"/>
      :user

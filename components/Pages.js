@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {Icons} from './icons';
 import {aboutContent,academicsContent,legalContent,newsContent,pagesContent} from '../lib/content';
 import FeedbackSection from './Feedback';
+import {AdsRail,NewsRail} from './HomeRails';
 const imgs=['hero','classroom','sports','library'];
 const src=n=>`/images/${n}-tie-v4.webp`;
 const srcSet=n=>`/images/${n}-tie-v4-640.webp 640w, /images/${n}-tie-v4.webp 1200w`;
@@ -11,12 +12,12 @@ function Img({n,className='',sizes='(max-width:700px) 100vw, 50vw',eager=false})
 function Banner({img,title,sub}){return(<div className="page-banner"><Img n={img} className="banner-img" sizes="100vw" eager/><div className="banner-shade"/><div className="banner-in"><h1>{title}</h1>{sub&&<p>{sub}</p>}</div></div>)}
 const newsIcons=['calendar','cap','trophy'];
 function NewsCards({d,withImg=false}){return <div className="grid">{d.newsItems.map(([a,b],i)=>{const I=Icons[newsIcons[i]];return <article className="card news-card" key={a}>{withImg&&<Img n={imgs[i%4]} sizes="(max-width:700px) 100vw, 33vw"/>}<div className="card-body"><span className="icon-badge"><I/></span><h3>{a}</h3><p className="card-meta">{b}</p><p>{d.newsDetail[i]}</p></div></article>})}</div>}
-export function HomePage(){const{d}=useLang();const stats=[[Icons.award,d.years,d.yearsDetail],[Icons.sun,d.students,d.studentsText],[Icons.shield,d.values,d.valuesText]];return(<>
+export function HomePage(){const{d,lang}=useLang();const stats=[[Icons.award,d.years,d.yearsDetail],[Icons.sun,d.students,d.studentsText],[Icons.shield,d.values,d.valuesText]];return(<>
  <div className="hero"><Img n="hero" className="hero-img" sizes="100vw" eager/><div className="hero-shade"/><div className="hero-in"><img className="hero-logo" src="/logo.webp" width="92" height="92" alt=""/><p className="eyebrow"><span>{d.motto}</span></p><h1 className="hero-title" aria-label={d.name}><span className="hero-title-top">{d.nameTop}</span><span className="hero-title-main">{d.nameMain[0]} <em>{d.nameMain[1]}</em></span></h1><div className="hero-rule" aria-hidden="true"><span/></div><h2>{d.hero}</h2><p className="hero-sub">{d.sub}</p><Link className="btn" href="/about">{d.explore}</Link></div></div>
- <section className="welcome-section"><h2>{d.welcome}</h2><p className="lead">{d.welcomeText}</p>
- <div className="grid stats">{stats.map(([I,a,b])=><div className="card stat" key={a}><span className="icon-badge large"><I/></span><strong>{a}</strong><span>{b}</span></div>)}</div>
- <div className="grid">{imgs.slice(1).map((n,i)=><figure className="photo" key={n}><Img n={n} sizes="(max-width:700px) 100vw, 33vw"/><figcaption>{d.galleryCaptions[i+1]}</figcaption></figure>)}</div></section>
- <section className="band"><h2>{d.news}</h2><NewsCards d={d}/></section>
+ <section className="welcome-section home-welcome"><h2>{d.welcome}</h2><p className="lead">{d.welcomeText}</p>
+ <div className="home-stats">{stats.map(([I,a,b])=><div className="card home-stat" key={a}><span className="icon-badge"><I/></span><strong>{a}</strong><span>{b}</span></div>)}</div></section>
+ <AdsRail lang={lang}/>
+ <NewsRail lang={lang} d={d}/>
  <FeedbackSection/>
 </>)}
 export function AboutPage(){const{d,lang}=useLang();const a=aboutContent[lang]||aboutContent.en;const vIcons=[Icons.book,Icons.shield,Icons.sun];return(<><Banner img="classroom" title={d.about} sub={d.motto}/>

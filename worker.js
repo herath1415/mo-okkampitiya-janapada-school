@@ -107,7 +107,7 @@ const safeReturn=v=>(typeof v==="string"&&v.startsWith("/")&&!v.startsWith("//")
 async function authRoutes(req,env,url){
  const json=o=>new Response(JSON.stringify(o),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
  if(url.pathname==="/api/auth/config")return json({ok:true,google:googleConfigured(env)});
- if(url.pathname==="/api/auth/me"){const u=await readSession(req,env);return json({ok:true,user:u?{name:u.name,email:u.email,picture:roleForEmail(u.email)==="school"?"/logo.webp":u.picture}:null,google:googleConfigured(env)})}
+ if(url.pathname==="/api/auth/me"){const u=await readSession(req,env);return json({ok:true,user:u?{name:u.name,email:u.email,picture:roleForEmail(u.email)==="school"?"/logo.webp":u.picture,isAdmin:isAdminEmail(u.email),role:roleForEmail(u.email)}:null,google:googleConfigured(env)})}
  if(url.pathname==="/api/auth/logout"){const to=safeReturn(url.searchParams.get("return_to"));
   return new Response(null,{status:302,headers:{Location:to,"Set-Cookie":"janapada_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"}})}
  if(url.pathname==="/api/auth/google/login"){
@@ -155,11 +155,46 @@ async function feedbackApiInner(req,env){
   sort:body.sort==="top"?"top":"newest",limit:body.limit,cursor:typeof body.cursor==="string"?body.cursor.slice(0,500):null,
   name,hash,loggedIn,picture,email,isAdmin,role,google:googleConfigured(env)})});
 }
+
+// Announcements / ads shown in the home horizontal rail. Managed only by
+// admin mails (lib list) from /admin; stored in the same Durable Object
+// SQLite database so both workers share one list.
+const adUrl=v=>{v=fbClean(v,600);return (/^https?:\/\//i.test(v)||(v.startsWith("/")&&!v.startsWith("//")))?v:""};
+function cleanAd(a){a=a&&typeof a==="object"?a:{};
+ return{id:fbClean(a.id,80),titleEn:fbClean(a.titleEn,140),titleSi:fbClean(a.titleSi,140),
+ textEn:fbClean(a.textEn,500),textSi:fbClean(a.textSi,500),imageUrl:adUrl(a.imageUrl),linkUrl:adUrl(a.linkUrl),
+ active:a.active?1:0,sortOrder:Math.max(-9999,Math.min(9999,Math.floor(Number(a.sortOrder))||0))}}
+async function adsApi(req,env,url){
+ const json=(o,st=200)=>new Response(JSON.stringify(o),{status:st,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ const admin=url.pathname==="/api/admin/ads";
+ if(!env.FEEDBACK_DO){
+  const b=req.method==="POST"?await req.text():undefined;
+  return env.FEEDBACK_SVC.fetch("https://janapada-school"+url.pathname,{method:req.method,headers:{"Content-Type":"application/json",Cookie:req.headers.get("cookie")||""},body:b});
+ }
+ if(admin){
+  const u=await readSession(req,env);
+  if(!u)return json({ok:false,error:"Please sign in with an admin account."},401);
+  if(!isAdminEmail(u.email))return json({ok:false,error:"Access denied. This account is not an admin."},403);
+ }
+ let payload={kind:"ads",action:admin?"adminList":"public"};
+ if(admin&&req.method==="POST"){
+  let body={};try{body=await req.json()}catch(e){}
+  const action=String(body.action||"");
+  if(!["create","update","delete"].includes(action))return json({ok:false,error:"Unknown action."},400);
+  const ad=cleanAd(body.ad);
+  if(action!=="delete"&&!ad.titleEn&&!ad.titleSi)return json({ok:false,error:"A title is required (English or Sinhala)."},400);
+  if(action!=="create"&&!ad.id&&!fbClean(body.id,80))return json({ok:false,error:"Missing announcement id."},400);
+  payload={kind:"ads",action,ad,id:ad.id||fbClean(body.id,80)};
+ }else if(req.method!=="GET")return json({ok:false,error:"Method not allowed."},405);
+ const stub=env.FEEDBACK_DO.get(env.FEEDBACK_DO.idFromName("main"));
+ return stub.fetch("https://do/ads",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+}
 export default { async fetch(req,env,ctx){
   const url=new URL(req.url);
   if(url.pathname==="/api/theme"){const t=url.searchParams.get("t")==="dark"?"dark":"light";return new Response(null,{status:204,headers:{"Set-Cookie":`school-theme=${t}:${Date.now()}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`,"Cache-Control":"no-store"}})}
   if(url.pathname==="/api/paper")return paperProxy(req,url,ctx);
   if(url.pathname.startsWith("/api/auth/")){const r=await authRoutes(req,env,url);if(r)return r}
+  if(url.pathname==="/api/ads"||url.pathname==="/api/admin/ads")return adsApi(req,env,url);
   if(url.pathname==="/api/feedback"){if(!env.FEEDBACK_DO){const b=req.method==="POST"?await req.text():undefined;return env.FEEDBACK_SVC.fetch("https://janapada-school/api/feedback",{method:req.method,headers:{"Content-Type":"application/json",Cookie:req.headers.get("cookie")||""},body:b})}return feedbackApi(req,env)}
   const res=await env.ASSETS.fetch(req);
   const ext=(url.pathname.split(".").pop()||"").toLowerCase();
@@ -200,11 +235,23 @@ export class FeedbackStore{
    CREATE TABLE IF NOT EXISTS replies(id TEXT PRIMARY KEY,feedback_id TEXT NOT NULL,author_hash TEXT NOT NULL,name TEXT NOT NULL,text TEXT NOT NULL,created_at INTEGER NOT NULL);
    CREATE INDEX IF NOT EXISTS idx_replies_fb ON replies(feedback_id,created_at ASC);
    CREATE TABLE IF NOT EXISTS reply_likes(reply_id TEXT NOT NULL,user_hash TEXT NOT NULL,PRIMARY KEY(reply_id,user_hash));
-   CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT)`);
+   CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT);
+   CREATE TABLE IF NOT EXISTS ads(id TEXT PRIMARY KEY,title_en TEXT NOT NULL DEFAULT '',title_si TEXT NOT NULL DEFAULT '',text_en TEXT NOT NULL DEFAULT '',text_si TEXT NOT NULL DEFAULT '',image_url TEXT NOT NULL DEFAULT '',link_url TEXT NOT NULL DEFAULT '',active INTEGER NOT NULL DEFAULT 1,sort_order INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
+   CREATE INDEX IF NOT EXISTS idx_ads_home ON ads(active,sort_order,created_at)`);
   for(const t of ["feedbacks","replies"]){const cols=this.sql.exec(`PRAGMA table_info(${t})`).toArray().map(r=>r.name);
    if(!cols.includes("picture"))this.sql.exec(`ALTER TABLE ${t} ADD COLUMN picture TEXT NOT NULL DEFAULT ''`);
    if(!cols.includes("is_admin"))this.sql.exec(`ALTER TABLE ${t} ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0`);
    if(!cols.includes("author_role"))this.sql.exec(`ALTER TABLE ${t} ADD COLUMN author_role TEXT NOT NULL DEFAULT ''`)}
+
+  if(!this.sql.exec("SELECT v FROM meta WHERE k='ads_seeded_v1'").toArray().length){
+   const now=Date.now();
+   const seed=[
+    ["seed-festival","Janapada Prathibha Arts Festival 2027","ජනපද ප්‍රතිභා කලා මංගල්‍යය 2027","11–13 January 2027 · Celebrating 75 years","2027 ජනවාරි 11–13 · වසර 75ක සැමරුම","/images/festival-tie-v4-640.webp","/news",1],
+    ["seed-admissions","Admissions — new students welcome","නව සිසුන් බඳවා ගැනීම","Visit the school office during school hours","පාසල් වේලාවන් තුළ පාසල් කාර්යාලයට පැමිණෙන්න","/images/admissions-tie-v4-640.webp","/admissions",2],
+    ["seed-papers","Pass Papers for revision","පුනරීක්ෂණයට Pass Papers","Grades 6–11 · O/L 2015 to latest","6–11 ශ්‍රේණි · සා.පෙළ 2015 සිට","/images/library-tie-v4-640.webp","/pass-papers",3]];
+   for(const a of seed)this.sql.exec("INSERT OR IGNORE INTO ads(id,title_en,title_si,text_en,text_si,image_url,link_url,active,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,1,?,?,?)",a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7],now,now);
+   this.sql.exec("INSERT OR REPLACE INTO meta(k,v) VALUES('ads_seeded_v1','1')");
+  }
   const done=this.sql.exec("SELECT v FROM meta WHERE k='migrated_v2'").toArray().length;
   if(!done){
    // One-time migration from the old single-JSON-list value (was capped at
@@ -265,6 +312,23 @@ export class FeedbackStore{
   await this.ready;
   const json=o=>new Response(JSON.stringify(o),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
   let body={};try{body=await req.json()}catch(e){}
+
+  if(body.kind==="ads"){
+   const row=r=>({id:r.id,titleEn:r.title_en,titleSi:r.title_si,textEn:r.text_en,textSi:r.text_si,imageUrl:r.image_url,linkUrl:r.link_url,active:!!r.active,sortOrder:r.sort_order,createdAt:r.created_at,updatedAt:r.updated_at});
+   if(body.action==="public")return json({ok:true,ads:this.sql.exec("SELECT * FROM ads WHERE active=1 ORDER BY sort_order ASC,created_at ASC LIMIT 30").toArray().map(row)});
+   if(body.action==="adminList")return json({ok:true,ads:this.sql.exec("SELECT * FROM ads ORDER BY sort_order ASC,created_at ASC LIMIT 100").toArray().map(row)});
+   const ad=body.ad||{},now=Date.now();
+   if(body.action==="create"){
+    this.sql.exec("INSERT INTO ads(id,title_en,title_si,text_en,text_si,image_url,link_url,active,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+     crypto.randomUUID(),ad.titleEn||"",ad.titleSi||"",ad.textEn||"",ad.textSi||"",ad.imageUrl||"",ad.linkUrl||"",ad.active?1:0,Number(ad.sortOrder)||0,now,now);
+    return json({ok:true});}
+   if(body.action==="update"){
+    const r=this.sql.exec("UPDATE ads SET title_en=?,title_si=?,text_en=?,text_si=?,image_url=?,link_url=?,active=?,sort_order=?,updated_at=? WHERE id=?",
+     ad.titleEn||"",ad.titleSi||"",ad.textEn||"",ad.textSi||"",ad.imageUrl||"",ad.linkUrl||"",ad.active?1:0,Number(ad.sortOrder)||0,now,String(body.id||ad.id||""));
+    return json({ok:true});}
+   if(body.action==="delete"){this.sql.exec("DELETE FROM ads WHERE id=?",String(body.id||""));return json({ok:true});}
+   return json({ok:false});
+  }
   const{hash,name,loggedIn}=body;this._admin=!!body.isAdmin;
   const viewer={loggedIn:!!loggedIn,name:loggedIn?name:"",picture:loggedIn?(body.picture||""):"",email:loggedIn?(body.email||""):"",isAdmin:!!body.isAdmin,role:body.role||null,google:!!body.google,postCount:loggedIn?this.sql.exec("SELECT COUNT(*) AS c FROM feedbacks WHERE author_hash=?",hash).one().c:0};
   const a=body.action;
