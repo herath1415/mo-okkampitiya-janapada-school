@@ -32,8 +32,11 @@ export default function Header({d,lang,setLang,drawerOpen,setDrawerOpen,collapse
   <div className={`premium-header${scrolled?' scrolled':''}`}>
    <div className="header-content">
     <Link href="/" className="logo-box" onClick={()=>setDrawerOpen(false)}>
-     <span className="logo-text"><span className="text-white">JANAPADA&nbsp;</span><span className="text-accent">SCHOOL</span></span>
-     <span className="logo-subtitle">{d.motto}</span>
+     <img src="/logo.webp" alt={d.name} width="38" height="38" className="header-logo"/>
+     <span className="logo-copy">
+      <span className="logo-text"><span className="text-white">JANAPADA&nbsp;</span><span className="text-accent">SCHOOL</span></span>
+      <span className="logo-subtitle">{d.motto}</span>
+     </span>
     </Link>
     <div className="mobile-actions" ref={mLangRef}><ThemeToggle/>
      <button type="button" className={`lang-mobile-btn${langOpen?' open':''}`} onClick={()=>{setLangOpen(v=>!v);setDrawerOpen(false)}} aria-label={d.language}><Icons.globe/></button>
