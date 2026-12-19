@@ -15,6 +15,11 @@ export default function Shell({children}){
   // reveal only after the saved language is applied: no English flash, no jump
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.remove('lang-pending')));
   // prefetch every page in idle time so navigation is instant, no refresh, no lag
+  // Long-press image save / drag guard (like Website-N-TECH, images only so
+  // normal links and text behaviour elsewhere stay school-friendly).
+  const guard=e=>{if(e.target&&e.target.closest&&e.target.closest('img'))e.preventDefault()};
+  document.addEventListener('contextmenu',guard);
+  document.addEventListener('dragstart',guard);
   const pre=()=>ROUTES.forEach(r=>{try{router.prefetch(r)}catch{}});
   if('requestIdleCallback' in window){const id=requestIdleCallback(pre,{timeout:2000});return()=>cancelIdleCallback(id)}
   const id=setTimeout(pre,600);return()=>clearTimeout(id);
