@@ -33,7 +33,7 @@ export default function Header({d,lang,setLang,drawerOpen,setDrawerOpen,collapse
    <div className="header-content">
     <Link href="/" className="logo-box" onClick={()=>setDrawerOpen(false)}>
      <span className="logo-text"><span className="text-white">JANAPADA&nbsp;</span><span className="text-accent">SCHOOL</span></span>
-     <span className="logo-subtitle">{d.motto}</span>
+     <span className="logo-subtitle" aria-label={d.motto}>{d.motto.split("|").map((w,i)=>(<span key={w}>{i>0&&<i aria-hidden="true"/>}{w.trim()}</span>))}</span>
     </Link>
     <div className="mobile-actions" ref={mLangRef}><ThemeToggle/>
      <button type="button" className={`lang-mobile-btn${langOpen?' open':''}`} onClick={()=>{setLangOpen(v=>!v);setDrawerOpen(false)}} aria-label={d.language}><Icons.globe/></button>
