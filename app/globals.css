@@ -357,3 +357,8 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 @keyframes ppspin{to{transform:rotate(360deg)}}
 .pp-viewer-pages{flex:none;color:var(--muted);font-size:12px;font-weight:700}
 @media(max-width:560px){.pp-paper{flex-wrap:wrap}.pp-viewer-btn span{display:none}}
+.pp-pdf-holder{position:relative;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.35);border-radius:2px;max-width:calc(100vw - 24px);overflow:hidden;flex:none}
+.pp-pdf-holder .pp-pdf-page{box-shadow:none;max-width:100%}
+.pp-pdf-pageno{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9db4cc;font-weight:800;font-size:22px}
+.pp-viewer-back span:last-child{display:inline!important}
+@media(max-width:560px){.pp-viewer-bar{gap:6px;padding:8px}.pp-viewer-btn{padding:8px 10px}}
