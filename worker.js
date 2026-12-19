@@ -1,3 +1,4 @@
+import {GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET,AUTH_SECRET,isAdminEmail} from "./lib/auth-config.js";
 const TYPES={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"text/javascript; charset=utf-8",mjs:"text/javascript; charset=utf-8",json:"application/json",txt:"text/plain; charset=utf-8",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",svg:"image/svg+xml",ico:"image/x-icon",woff2:"font/woff2"};
 const ALLOWED=new Set(["api.papermaster.lk","www.paceinstitute.lk","paceinstitute.lk"]);
 const PAPER_CACHE="public, max-age=2592000, stale-while-revalidate=604800, stale-if-error=604800";
@@ -86,25 +87,79 @@ async function paperProxy(req,url,ctx){
 const FB_EMOJI=["👍","❤️","🙏","😲","😢","😡"];
 async function fbHash(x){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("janapada-feedback:"+x));return[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join("")}
 const fbClean=(v,max)=>typeof v==="string"?v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").trim().slice(0,max):"";
+
+// Google login (NextAuth-style OAuth code flow, implemented in the Worker
+// because this site is a static export + Worker, so NextAuth server routes
+// cannot run here). Client id/secret, session secret and the admin list
+// come from lib/auth-config.js (not Worker env); redirect URI per domain:
+//   https://<domain>/api/auth/callback/google
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const b64uEnc=o=>b64u(new TextEncoder().encode(JSON.stringify(o)));
+function b64uDec(x){try{return JSON.parse(atob(String(x).replace(/-/g,"+").replace(/_/g,"/")))}catch(e){return null}}
+async function hmac(secret,data){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64u(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(data)))}
+function cookies(req){const o={};for(const part of (req.headers.get("cookie")||"").split(";")){const i=part.indexOf("=");if(i>0)o[part.slice(0,i).trim()]=decodeURIComponent(part.slice(i+1).trim())}return o}
+const googleConfigured=()=>!!(GOOGLE_CLIENT_ID&&GOOGLE_CLIENT_SECRET&&AUTH_SECRET);
+async function makeSession(env,user){const payload=b64uEnc({...user,exp:Date.now()+30*24*3600*1000});return payload+"."+await hmac(AUTH_SECRET,payload)}
+async function readSession(req,env){if(!AUTH_SECRET)return null;const v=cookies(req).janapada_session;if(!v)return null;const[payload,sig]=v.split(".");if(!payload||!sig)return null;
+ const expect=await hmac(AUTH_SECRET,payload);if(expect.length!==sig.length)return null;let diff=0;for(let i=0;i<sig.length;i++)diff|=expect.charCodeAt(i)^sig.charCodeAt(i);if(diff)return null;
+ const u=b64uDec(payload);return u&&u.sub&&u.exp>Date.now()?u:null}
+const safeReturn=v=>(typeof v==="string"&&v.startsWith("/")&&!v.startsWith("//"))?v.slice(0,200):"/feedback";
+async function authRoutes(req,env,url){
+ const json=o=>new Response(JSON.stringify(o),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ if(url.pathname==="/api/auth/config")return json({ok:true,google:googleConfigured(env)});
+ if(url.pathname==="/api/auth/me"){const u=await readSession(req,env);return json({ok:true,user:u?{name:u.name,email:u.email,picture:u.picture}:null,google:googleConfigured(env)})}
+ if(url.pathname==="/api/auth/logout"){const to=safeReturn(url.searchParams.get("return_to"));
+  return new Response(null,{status:302,headers:{Location:to,"Set-Cookie":"janapada_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"}})}
+ if(url.pathname==="/api/auth/google/login"){
+  if(!googleConfigured(env))return new Response("Google login is not configured yet.",{status:503});
+  const state=crypto.randomUUID(),to=safeReturn(url.searchParams.get("return_to"));
+  const q=new URLSearchParams({client_id:GOOGLE_CLIENT_ID,redirect_uri:url.origin+"/api/auth/callback/google",response_type:"code",scope:"openid email profile",prompt:"select_account",state});
+  return new Response(null,{status:302,headers:{Location:"https://accounts.google.com/o/oauth2/v2/auth?"+q,
+   "Set-Cookie":`janapada_oauth=${state}|${encodeURIComponent(to)}; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=600`}})}
+ if(url.pathname==="/api/auth/callback/google"){
+  if(!googleConfigured(env))return new Response("Google login is not configured yet.",{status:503});
+  const saved=cookies(req).janapada_oauth||"",[state,toEnc]=saved.split("|");
+  if(!state||state!==url.searchParams.get("state"))return new Response("Login failed (state). Please try again.",{status:400});
+  const code=url.searchParams.get("code");if(!code)return new Response("Login failed. Please try again.",{status:400});
+  const tr=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+   body:new URLSearchParams({code,client_id:GOOGLE_CLIENT_ID,client_secret:GOOGLE_CLIENT_SECRET,redirect_uri:url.origin+"/api/auth/callback/google",grant_type:"authorization_code"})});
+  const tok=await tr.json().catch(()=>({}));if(!tr.ok||!tok.id_token)return new Response("Login failed. Please try again.",{status:502});
+  const vr=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(tok.id_token));
+  const info=await vr.json().catch(()=>({}));
+  if(!vr.ok||info.aud!==GOOGLE_CLIENT_ID||!info.sub)return new Response("Login failed. Please try again.",{status:502});
+  const user={sub:String(info.sub),name:fbClean(info.name||info.email||"Google user",60),email:fbClean(info.email||"",120),picture:fbClean(info.picture||"",500)};
+  const session=await makeSession(env,user);
+  const headers=new Headers({Location:safeReturn(decodeURIComponent(toEnc||""))});
+  headers.append("Set-Cookie",`janapada_session=${session}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${30*24*3600}`);
+  headers.append("Set-Cookie","janapada_oauth=; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+  return new Response(null,{status:302,headers})}
+ return null;
+}
+
 async function feedbackApi(req,env){try{return await feedbackApiInner(req,env)}catch(e){return new Response(JSON.stringify({ok:false,error:String(e&&e.message||e)}),{status:500,headers:{"Content-Type":"application/json"}})}}
 async function feedbackApiInner(req,env){
  const json=o=>new Response(JSON.stringify(o),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
  if(req.method!=="POST")return json({ok:false,items:[],total:0,nextCursor:null,hasMore:false,viewer:{loggedIn:false,name:"",postCount:0}});
  let body={};try{body=await req.json()}catch(e){}
- const name=fbClean(body.name,60),device=fbClean(body.deviceId,100);
- const hash=device?await fbHash(device):"";
+ const session=await readSession(req,env);
+ let name,hash,picture="",email="",isAdmin=false;
+ if(session){name=session.name;hash=await fbHash("google:"+session.sub);picture=session.picture||"";email=session.email||"";
+  isAdmin=isAdminEmail(email);}
+ else if(googleConfigured(env)){name="";hash="";}
+ else{name=fbClean(body.name,60);const device=fbClean(body.deviceId,100);hash=device?await fbHash(device):"";}
  const loggedIn=!!(hash&&name.length>=2);
  const stub=env.FEEDBACK_DO.get(env.FEEDBACK_DO.idFromName("main"));
  return stub.fetch("https://do/api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
   action:String(body.action||""),id:String(body.id||""),replyId:String(body.replyId||""),
   emoji:String(body.emoji||""),rating:body.rating,message:fbClean(body.message,1000),text:fbClean(body.text,500),
   sort:body.sort==="top"?"top":"newest",limit:body.limit,cursor:typeof body.cursor==="string"?body.cursor.slice(0,500):null,
-  name,hash,loggedIn})});
+  name,hash,loggedIn,picture,email,isAdmin,google:googleConfigured(env)})});
 }
 export default { async fetch(req,env,ctx){
   const url=new URL(req.url);
   if(url.pathname==="/api/paper")return paperProxy(req,url,ctx);
-  if(url.pathname==="/api/feedback"){if(!env.FEEDBACK_DO){const b=req.method==="POST"?await req.text():undefined;return env.FEEDBACK_SVC.fetch("https://janapada-school/api/feedback",{method:req.method,headers:{"Content-Type":"application/json"},body:b})}return feedbackApi(req,env)}
+  if(url.pathname.startsWith("/api/auth/")){const r=await authRoutes(req,env,url);if(r)return r}
+  if(url.pathname==="/api/feedback"){if(!env.FEEDBACK_DO){const b=req.method==="POST"?await req.text():undefined;return env.FEEDBACK_SVC.fetch("https://janapada-school/api/feedback",{method:req.method,headers:{"Content-Type":"application/json",Cookie:req.headers.get("cookie")||""},body:b})}return feedbackApi(req,env)}
   const res=await env.ASSETS.fetch(req);
   const ext=(url.pathname.split(".").pop()||"").toLowerCase();
   const isHtml=url.pathname.endsWith("/")||!url.pathname.includes(".")||ext==="html";
@@ -134,6 +189,8 @@ export class FeedbackStore{
    CREATE INDEX IF NOT EXISTS idx_replies_fb ON replies(feedback_id,created_at ASC);
    CREATE TABLE IF NOT EXISTS reply_likes(reply_id TEXT NOT NULL,user_hash TEXT NOT NULL,PRIMARY KEY(reply_id,user_hash));
    CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT)`);
+  for(const t of ["feedbacks","replies"]){const cols=this.sql.exec(`PRAGMA table_info(${t})`).toArray().map(r=>r.name);
+   if(!cols.includes("picture"))this.sql.exec(`ALTER TABLE ${t} ADD COLUMN picture TEXT NOT NULL DEFAULT ''`)}
   const done=this.sql.exec("SELECT v FROM meta WHERE k='migrated_v2'").toArray().length;
   if(!done){
    // One-time migration from the old single-JSON-list value (was capped at
@@ -182,10 +239,10 @@ export class FeedbackStore{
    if(hash)for(const r of this.sql.exec(`SELECT feedback_id,emoji FROM reactions WHERE user_hash=? AND feedback_id IN (${ph})`,hash,...ids).toArray())mine[r.feedback_id]=r.emoji;
    const replies={};
    for(const r of this.sql.exec(`SELECT r.*,COUNT(l.user_hash) AS like_count,MAX(CASE WHEN l.user_hash=? THEN 1 ELSE 0 END) AS liked FROM replies r LEFT JOIN reply_likes l ON l.reply_id=r.id WHERE r.feedback_id IN (${ph}) GROUP BY r.id ORDER BY r.created_at ASC`,hash||"",...ids).toArray())
-    (replies[r.feedback_id]=replies[r.feedback_id]||[]).push({id:r.id,name:r.name,text:r.text,createdAt:r.created_at,likeCount:r.like_count,likedByMe:!!r.liked,canDelete:!!hash&&r.author_hash===hash});
-   items=page.map(f=>({id:f.id,name:f.name,rating:f.rating||0,message:f.message,createdAt:f.created_at,pinned:!!f.pinned,
+    (replies[r.feedback_id]=replies[r.feedback_id]||[]).push({id:r.id,name:r.name,picture:r.picture||'',text:r.text,createdAt:r.created_at,likeCount:r.like_count,likedByMe:!!r.liked,canDelete:!!hash&&(this._admin||r.author_hash===hash)});
+   items=page.map(f=>({id:f.id,name:f.name,picture:f.picture||'',rating:f.rating||0,message:f.message,createdAt:f.created_at,pinned:!!f.pinned,
     reactionCounts:counts[f.id]||{},reactionTotal:f.reaction_total,myReaction:mine[f.id]||null,
-    replies:replies[f.id]||[],canDelete:!!hash&&f.author_hash===hash&&Date.now()-f.created_at<=12*3600*1000}));
+    replies:replies[f.id]||[],canDelete:!!hash&&(this._admin||(f.author_hash===hash&&Date.now()-f.created_at<=12*3600*1000)),canEdit:!!this._admin}));
   }
   const last=page[page.length-1];
   return{ok:true,items,total,hasMore,nextCursor:hasMore&&last?this.encCursor({p:last.pinned,rt:last.reaction_total,c:last.created_at,id:last.id}):null,viewer};
@@ -194,14 +251,14 @@ export class FeedbackStore{
   await this.ready;
   const json=o=>new Response(JSON.stringify(o),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
   let body={};try{body=await req.json()}catch(e){}
-  const{hash,name,loggedIn}=body;
-  const viewer={loggedIn:!!loggedIn,name:loggedIn?name:"",postCount:loggedIn?this.sql.exec("SELECT COUNT(*) AS c FROM feedbacks WHERE author_hash=?",hash).one().c:0};
+  const{hash,name,loggedIn}=body;this._admin=!!body.isAdmin;
+  const viewer={loggedIn:!!loggedIn,name:loggedIn?name:"",picture:loggedIn?(body.picture||""):"",email:loggedIn?(body.email||""):"",isAdmin:!!body.isAdmin,google:!!body.google,postCount:loggedIn?this.sql.exec("SELECT COUNT(*) AS c FROM feedbacks WHERE author_hash=?",hash).one().c:0};
   const a=body.action;
   if(a==="list")return json(this.list(body,hash,viewer));
   if(!loggedIn)return json({ok:false,error:"Please sign in first."});
   if(a==="post"){const m=String(body.message||"");if(m.length<2)return json({ok:false});
-   this.sql.exec("INSERT INTO feedbacks(id,author_hash,name,rating,message,created_at,pinned,reaction_total) VALUES(?,?,?,?,?,?,0,0)",
-    crypto.randomUUID(),hash,name,Math.min(5,Math.max(0,Math.floor(Number(body.rating)||0))),m,Date.now());
+   this.sql.exec("INSERT INTO feedbacks(id,author_hash,name,rating,message,created_at,pinned,reaction_total,picture) VALUES(?,?,?,?,?,?,0,0,?)",
+    crypto.randomUUID(),hash,name,Math.min(5,Math.max(0,Math.floor(Number(body.rating)||0))),m,Date.now(),String(body.picture||'').slice(0,500));
    return json({ok:true});}
   const doc=this.sql.exec("SELECT * FROM feedbacks WHERE id=?",String(body.id)).toArray()[0];
   if(!doc)return json({ok:false});
@@ -214,14 +271,23 @@ export class FeedbackStore{
     this.sql.exec("UPDATE feedbacks SET reaction_total=(SELECT COUNT(*) FROM reactions WHERE feedback_id=?) WHERE id=?",doc.id,doc.id);});
    return json({ok:true});}
   if(a==="reply"){const t=String(body.text||"");if(!t)return json({ok:false});
-   this.sql.exec("INSERT INTO replies(id,feedback_id,author_hash,name,text,created_at) VALUES(?,?,?,?,?,?)",crypto.randomUUID(),doc.id,hash,name,t,Date.now());
+   this.sql.exec("INSERT INTO replies(id,feedback_id,author_hash,name,text,created_at,picture) VALUES(?,?,?,?,?,?,?)",crypto.randomUUID(),doc.id,hash,name,t,Date.now(),String(body.picture||'').slice(0,500));
    return json({ok:true});}
   if(a==="likeReply"){const r=this.sql.exec("SELECT id FROM replies WHERE id=? AND feedback_id=?",String(body.replyId),doc.id).toArray()[0];if(!r)return json({ok:false});
    const ex=this.sql.exec("SELECT 1 AS x FROM reply_likes WHERE reply_id=? AND user_hash=?",r.id,hash).toArray()[0];
    if(ex)this.sql.exec("DELETE FROM reply_likes WHERE reply_id=? AND user_hash=?",r.id,hash);
    else this.sql.exec("INSERT OR IGNORE INTO reply_likes(reply_id,user_hash) VALUES(?,?)",r.id,hash);
    return json({ok:true});}
-  if(a==="delete"){if(doc.author_hash!==hash||Date.now()-doc.created_at>12*3600*1000)return json({ok:false});
+  if(a==="edit"){if(!body.isAdmin)return json({ok:false});
+   const m=String(body.message||"");if(m.length<2)return json({ok:false});
+   this.sql.exec("UPDATE feedbacks SET message=?,rating=? WHERE id=?",m,Math.min(5,Math.max(0,Math.floor(Number(body.rating)||0))),doc.id);return json({ok:true});}
+  if(a==="editReply"){if(!body.isAdmin)return json({ok:false});
+   const t=String(body.text||"");if(!t)return json({ok:false});
+   const r=this.sql.exec("SELECT id FROM replies WHERE id=? AND feedback_id=?",String(body.replyId),doc.id).toArray()[0];if(!r)return json({ok:false});
+   this.sql.exec("UPDATE replies SET text=? WHERE id=?",t,r.id);return json({ok:true});}
+  if(a==="pin"){if(!body.isAdmin)return json({ok:false});
+   this.sql.exec("UPDATE feedbacks SET pinned=? WHERE id=?",doc.pinned?0:1,doc.id);return json({ok:true});}
+  if(a==="delete"){if(!body.isAdmin&&(doc.author_hash!==hash||Date.now()-doc.created_at>12*3600*1000))return json({ok:false});
    this.state.storage.transactionSync(()=>{
     this.sql.exec("DELETE FROM reply_likes WHERE reply_id IN (SELECT id FROM replies WHERE feedback_id=?)",doc.id);
     this.sql.exec("DELETE FROM replies WHERE feedback_id=?",doc.id);
@@ -229,7 +295,7 @@ export class FeedbackStore{
     this.sql.exec("DELETE FROM feedbacks WHERE id=?",doc.id);});
    return json({ok:true});}
   if(a==="deleteReply"){const r=this.sql.exec("SELECT * FROM replies WHERE id=? AND feedback_id=?",String(body.replyId),doc.id).toArray()[0];
-   if(!r||r.author_hash!==hash)return json({ok:false});
+   if(!r||(!body.isAdmin&&r.author_hash!==hash))return json({ok:false});
    this.state.storage.transactionSync(()=>{
     this.sql.exec("DELETE FROM reply_likes WHERE reply_id=?",r.id);
     this.sql.exec("DELETE FROM replies WHERE id=?",r.id);});
