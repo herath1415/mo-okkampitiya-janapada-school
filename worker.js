@@ -77,40 +77,34 @@ async function paperProxy(req,url,ctx){
   return new Response(buf,{status:200,headers:h});
 }
 
-// Feedback (adapted from Website-N-TECH feedback actions): KV-backed list,
-// rating, reactions, replies, reply likes, own-delete within 12h, pinned first.
+// Feedback (adapted from Website-N-TECH feedback actions): rating,
+// reactions, replies, reply likes, own-delete within 12h, pinned first.
+// Storage is the FeedbackStore Durable Object's SQLite database: one row
+// per feedback/reaction/reply (indexed), so there is no list-size cap and
+// nothing is dropped as posts grow (100k+ rows is fine). Listing is
+// keyset-paginated (cursor), so a page load only reads ~10 rows.
 const FB_EMOJI=["👍","❤️","🙏","😲","😢","😡"];
 async function fbHash(x){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("janapada-feedback:"+x));return[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,"0")).join("")}
 const fbClean=(v,max)=>typeof v==="string"?v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").trim().slice(0,max):"";
 async function feedbackApi(req,env){try{return await feedbackApiInner(req,env)}catch(e){return new Response(JSON.stringify({ok:false,error:String(e&&e.message||e)}),{status:500,headers:{"Content-Type":"application/json"}})}}
 async function feedbackApiInner(req,env){
  const json=o=>new Response(JSON.stringify(o),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
- if(req.method!=="POST")return json({ok:false,items:[],viewer:{loggedIn:false,name:"",postCount:0}});
+ if(req.method!=="POST")return json({ok:false,items:[],total:0,nextCursor:null,hasMore:false,viewer:{loggedIn:false,name:"",postCount:0}});
  let body={};try{body=await req.json()}catch(e){}
  const name=fbClean(body.name,60),device=fbClean(body.deviceId,100);
  const hash=device?await fbHash(device):"";
  const loggedIn=!!(hash&&name.length>=2);
- let docs=[];try{docs=JSON.parse(await (await env.FEEDBACK_DO.get(env.FEEDBACK_DO.idFromName("main")).fetch("https://do/get")).text()||"[]")}catch(e){docs=[]}
- const save=async()=>{docs=docs.slice(0,300);await env.FEEDBACK_DO.get(env.FEEDBACK_DO.idFromName("main")).fetch("https://do/put",{method:"POST",body:JSON.stringify(docs)})};
- const viewer={loggedIn,name:loggedIn?name:"",postCount:loggedIn?docs.filter(d=>d.authorHash===hash).length:0};
- const serR=r=>({id:r.id,name:r.name,text:r.text,createdAt:r.createdAt,likeCount:(r.likes||[]).length,likedByMe:!!hash&&(r.likes||[]).includes(hash),canDelete:!!hash&&r.authorHash===hash});
- const ser=f=>{const counts={};for(const r of f.reactions||[])counts[r.emoji]=(counts[r.emoji]||0)+1;return{id:f.id,name:f.name,rating:f.rating||0,message:f.message,createdAt:f.createdAt,pinned:!!f.pinned,reactionCounts:counts,reactionTotal:(f.reactions||[]).length,myReaction:hash?((f.reactions||[]).find(r=>r.userHash===hash)||{}).emoji||null:null,replies:(f.replies||[]).map(serR),canDelete:!!hash&&f.authorHash===hash&&Date.now()-f.createdAt<=12*3600*1000}};
- const a=body.action;
- if(a==="list")return json({ok:true,items:[...docs].sort((x,y)=>(y.pinned-x.pinned)||y.createdAt-x.createdAt).map(ser),viewer});
- if(!loggedIn)return json({ok:false,error:"Please sign in first."});
- if(a==="post"){const m=fbClean(body.message,1000);if(m.length<2)return json({ok:false});docs.unshift({id:crypto.randomUUID(),authorHash:hash,name,rating:Math.min(5,Math.max(0,Math.floor(Number(body.rating)||0))),message:m,createdAt:Date.now(),pinned:false,reactions:[],replies:[]});await save();return json({ok:true})}
- const doc=docs.find(d=>d.id===String(body.id));if(!doc)return json({ok:false});
- if(a==="react"){if(!FB_EMOJI.includes(body.emoji))return json({ok:false});const ex=(doc.reactions||[]).find(r=>r.userHash===hash);if(ex&&ex.emoji===body.emoji)doc.reactions=doc.reactions.filter(r=>r.userHash!==hash);else if(ex)ex.emoji=body.emoji;else doc.reactions.push({userHash:hash,emoji:body.emoji});await save();return json({ok:true})}
- if(a==="reply"){const t=fbClean(body.text,500);if(!t)return json({ok:false});doc.replies.push({id:crypto.randomUUID(),authorHash:hash,name,text:t,createdAt:Date.now(),likes:[]});await save();return json({ok:true})}
- if(a==="likeReply"){const r=(doc.replies||[]).find(x=>x.id===String(body.replyId));if(!r)return json({ok:false});r.likes=r.likes||[];r.likes=r.likes.includes(hash)?r.likes.filter(x=>x!==hash):[...r.likes,hash];await save();return json({ok:true})}
- if(a==="delete"){if(doc.authorHash!==hash||Date.now()-doc.createdAt>12*3600*1000)return json({ok:false});docs=docs.filter(d=>d.id!==doc.id);await save();return json({ok:true})}
- if(a==="deleteReply"){const r=(doc.replies||[]).find(x=>x.id===String(body.replyId));if(!r||r.authorHash!==hash)return json({ok:false});doc.replies=doc.replies.filter(x=>x.id!==r.id);await save();return json({ok:true})}
- return json({ok:false});
+ const stub=env.FEEDBACK_DO.get(env.FEEDBACK_DO.idFromName("main"));
+ return stub.fetch("https://do/api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+  action:String(body.action||""),id:String(body.id||""),replyId:String(body.replyId||""),
+  emoji:String(body.emoji||""),rating:body.rating,message:fbClean(body.message,1000),text:fbClean(body.text,500),
+  sort:body.sort==="top"?"top":"newest",limit:body.limit,cursor:typeof body.cursor==="string"?body.cursor.slice(0,500):null,
+  name,hash,loggedIn})});
 }
 export default { async fetch(req,env,ctx){
   const url=new URL(req.url);
   if(url.pathname==="/api/paper")return paperProxy(req,url,ctx);
-  if(url.pathname==="/api/feedback"){if(!env.FEEDBACK_DO)return fetch("https://janapada-school.devofc.workers.dev/api/feedback",req);return feedbackApi(req,env)}
+  if(url.pathname==="/api/feedback"){if(!env.FEEDBACK_DO){const b=req.method==="POST"?await req.text():undefined;return env.FEEDBACK_SVC.fetch("https://janapada-school/api/feedback",{method:req.method,headers:{"Content-Type":"application/json"},body:b})}return feedbackApi(req,env)}
   const res=await env.ASSETS.fetch(req);
   const ext=(url.pathname.split(".").pop()||"").toLowerCase();
   const isHtml=url.pathname.endsWith("/")||!url.pathname.includes(".")||ext==="html";
@@ -128,5 +122,118 @@ export default { async fetch(req,env,ctx){
   return new Response(res.body,{status:res.status,statusText:res.statusText,headers});
 }};
 
-export class FeedbackStore{constructor(state){this.state=state}
- async fetch(req){if(req.method==="POST"){await this.state.storage.put("feedbacks",await req.text());return new Response("ok")}return new Response((await this.state.storage.get("feedbacks"))||"[]")}}
+export class FeedbackStore{
+ constructor(state){this.state=state;this.sql=state.storage.sql;this.ready=this.init()}
+ async init(){
+  this.sql.exec(`CREATE TABLE IF NOT EXISTS feedbacks(id TEXT PRIMARY KEY,author_hash TEXT NOT NULL,name TEXT NOT NULL,rating INTEGER NOT NULL DEFAULT 0,message TEXT NOT NULL,created_at INTEGER NOT NULL,pinned INTEGER NOT NULL DEFAULT 0,reaction_total INTEGER NOT NULL DEFAULT 0);
+   CREATE INDEX IF NOT EXISTS idx_fb_newest ON feedbacks(pinned DESC,created_at DESC,id DESC);
+   CREATE INDEX IF NOT EXISTS idx_fb_top ON feedbacks(pinned DESC,reaction_total DESC,created_at DESC,id DESC);
+   CREATE INDEX IF NOT EXISTS idx_fb_author ON feedbacks(author_hash);
+   CREATE TABLE IF NOT EXISTS reactions(feedback_id TEXT NOT NULL,user_hash TEXT NOT NULL,emoji TEXT NOT NULL,PRIMARY KEY(feedback_id,user_hash));
+   CREATE TABLE IF NOT EXISTS replies(id TEXT PRIMARY KEY,feedback_id TEXT NOT NULL,author_hash TEXT NOT NULL,name TEXT NOT NULL,text TEXT NOT NULL,created_at INTEGER NOT NULL);
+   CREATE INDEX IF NOT EXISTS idx_replies_fb ON replies(feedback_id,created_at ASC);
+   CREATE TABLE IF NOT EXISTS reply_likes(reply_id TEXT NOT NULL,user_hash TEXT NOT NULL,PRIMARY KEY(reply_id,user_hash));
+   CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT)`);
+  const done=this.sql.exec("SELECT v FROM meta WHERE k='migrated_v2'").toArray().length;
+  if(!done){
+   // One-time migration from the old single-JSON-list value (was capped at
+   // 300). Rows are INSERT OR IGNOREd and the old value kept as a backup,
+   // so no existing feedback is lost.
+   let docs=[];try{docs=JSON.parse((await this.state.storage.get("feedbacks"))||"[]")}catch(e){docs=[]}
+   if(Array.isArray(docs)&&docs.length){
+    this.state.storage.transactionSync(()=>{
+     for(const d of docs){
+      if(!d||!d.id)continue;
+      this.sql.exec("INSERT OR IGNORE INTO feedbacks(id,author_hash,name,rating,message,created_at,pinned,reaction_total) VALUES(?,?,?,?,?,?,?,?)",
+       String(d.id),String(d.authorHash||""),String(d.name||""),Number(d.rating)||0,String(d.message||""),Number(d.createdAt)||Date.now(),d.pinned?1:0,(d.reactions||[]).length);
+      for(const r of d.reactions||[])this.sql.exec("INSERT OR IGNORE INTO reactions(feedback_id,user_hash,emoji) VALUES(?,?,?)",String(d.id),String(r.userHash||""),String(r.emoji||"👍"));
+      for(const r of d.replies||[]){if(!r||!r.id)continue;
+       this.sql.exec("INSERT OR IGNORE INTO replies(id,feedback_id,author_hash,name,text,created_at) VALUES(?,?,?,?,?,?)",String(r.id),String(d.id),String(r.authorHash||""),String(r.name||""),String(r.text||""),Number(r.createdAt)||Date.now());
+       for(const h of r.likes||[])this.sql.exec("INSERT OR IGNORE INTO reply_likes(reply_id,user_hash) VALUES(?,?)",String(r.id),String(h));}
+     }});
+    await this.state.storage.put("feedbacks_backup_v1",JSON.stringify(docs));
+   }
+   this.sql.exec("INSERT OR REPLACE INTO meta(k,v) VALUES('migrated_v2','1')");
+   await this.state.storage.delete("feedbacks");
+  }
+ }
+ encCursor(o){return btoa(JSON.stringify(o)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+ decCursor(c){try{const o=JSON.parse(atob(String(c).replace(/-/g,"+").replace(/_/g,"/")));if(o&&typeof o.id==="string"&&isFinite(o.c)&&isFinite(o.p))return o}catch(e){}return null}
+ list(body,hash,viewer){
+  const limit=Math.min(50,Math.max(1,Math.floor(Number(body.limit))||10));
+  const top=body.sort==="top",cur=this.decCursor(body.cursor);
+  let where="",args=[];
+  if(cur){
+   if(top){where="WHERE pinned<? OR (pinned=? AND (reaction_total<? OR (reaction_total=? AND (created_at<? OR (created_at=? AND id<?)))))";
+    args=[cur.p,cur.p,cur.rt||0,cur.rt||0,cur.c,cur.c,cur.id];}
+   else{where="WHERE pinned<? OR (pinned=? AND (created_at<? OR (created_at=? AND id<?)))";
+    args=[cur.p,cur.p,cur.c,cur.c,cur.id];}
+  }
+  const order=top?"pinned DESC,reaction_total DESC,created_at DESC,id DESC":"pinned DESC,created_at DESC,id DESC";
+  const rows=this.sql.exec(`SELECT * FROM feedbacks ${where} ORDER BY ${order} LIMIT ?`,...args,limit+1).toArray();
+  const hasMore=rows.length>limit,page=hasMore?rows.slice(0,limit):rows;
+  const total=this.sql.exec("SELECT COUNT(*) AS c FROM feedbacks").one().c;
+  let items=[];
+  if(page.length){
+   const ids=page.map(r=>r.id),ph=ids.map(()=>"?").join(",");
+   const counts={},mine={};
+   for(const r of this.sql.exec(`SELECT feedback_id,emoji,COUNT(*) AS c FROM reactions WHERE feedback_id IN (${ph}) GROUP BY feedback_id,emoji`,...ids).toArray())
+    (counts[r.feedback_id]=counts[r.feedback_id]||{})[r.emoji]=r.c;
+   if(hash)for(const r of this.sql.exec(`SELECT feedback_id,emoji FROM reactions WHERE user_hash=? AND feedback_id IN (${ph})`,hash,...ids).toArray())mine[r.feedback_id]=r.emoji;
+   const replies={};
+   for(const r of this.sql.exec(`SELECT r.*,COUNT(l.user_hash) AS like_count,MAX(CASE WHEN l.user_hash=? THEN 1 ELSE 0 END) AS liked FROM replies r LEFT JOIN reply_likes l ON l.reply_id=r.id WHERE r.feedback_id IN (${ph}) GROUP BY r.id ORDER BY r.created_at ASC`,hash||"",...ids).toArray())
+    (replies[r.feedback_id]=replies[r.feedback_id]||[]).push({id:r.id,name:r.name,text:r.text,createdAt:r.created_at,likeCount:r.like_count,likedByMe:!!r.liked,canDelete:!!hash&&r.author_hash===hash});
+   items=page.map(f=>({id:f.id,name:f.name,rating:f.rating||0,message:f.message,createdAt:f.created_at,pinned:!!f.pinned,
+    reactionCounts:counts[f.id]||{},reactionTotal:f.reaction_total,myReaction:mine[f.id]||null,
+    replies:replies[f.id]||[],canDelete:!!hash&&f.author_hash===hash&&Date.now()-f.created_at<=12*3600*1000}));
+  }
+  const last=page[page.length-1];
+  return{ok:true,items,total,hasMore,nextCursor:hasMore&&last?this.encCursor({p:last.pinned,rt:last.reaction_total,c:last.created_at,id:last.id}):null,viewer};
+ }
+ async fetch(req){
+  await this.ready;
+  const json=o=>new Response(JSON.stringify(o),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+  let body={};try{body=await req.json()}catch(e){}
+  const{hash,name,loggedIn}=body;
+  const viewer={loggedIn:!!loggedIn,name:loggedIn?name:"",postCount:loggedIn?this.sql.exec("SELECT COUNT(*) AS c FROM feedbacks WHERE author_hash=?",hash).one().c:0};
+  const a=body.action;
+  if(a==="list")return json(this.list(body,hash,viewer));
+  if(!loggedIn)return json({ok:false,error:"Please sign in first."});
+  if(a==="post"){const m=String(body.message||"");if(m.length<2)return json({ok:false});
+   this.sql.exec("INSERT INTO feedbacks(id,author_hash,name,rating,message,created_at,pinned,reaction_total) VALUES(?,?,?,?,?,?,0,0)",
+    crypto.randomUUID(),hash,name,Math.min(5,Math.max(0,Math.floor(Number(body.rating)||0))),m,Date.now());
+   return json({ok:true});}
+  const doc=this.sql.exec("SELECT * FROM feedbacks WHERE id=?",String(body.id)).toArray()[0];
+  if(!doc)return json({ok:false});
+  if(a==="react"){if(!FB_EMOJI.includes(body.emoji))return json({ok:false});
+   this.state.storage.transactionSync(()=>{
+    const ex=this.sql.exec("SELECT emoji FROM reactions WHERE feedback_id=? AND user_hash=?",doc.id,hash).toArray()[0];
+    if(ex&&ex.emoji===body.emoji)this.sql.exec("DELETE FROM reactions WHERE feedback_id=? AND user_hash=?",doc.id,hash);
+    else if(ex)this.sql.exec("UPDATE reactions SET emoji=? WHERE feedback_id=? AND user_hash=?",body.emoji,doc.id,hash);
+    else this.sql.exec("INSERT INTO reactions(feedback_id,user_hash,emoji) VALUES(?,?,?)",doc.id,hash,body.emoji);
+    this.sql.exec("UPDATE feedbacks SET reaction_total=(SELECT COUNT(*) FROM reactions WHERE feedback_id=?) WHERE id=?",doc.id,doc.id);});
+   return json({ok:true});}
+  if(a==="reply"){const t=String(body.text||"");if(!t)return json({ok:false});
+   this.sql.exec("INSERT INTO replies(id,feedback_id,author_hash,name,text,created_at) VALUES(?,?,?,?,?,?)",crypto.randomUUID(),doc.id,hash,name,t,Date.now());
+   return json({ok:true});}
+  if(a==="likeReply"){const r=this.sql.exec("SELECT id FROM replies WHERE id=? AND feedback_id=?",String(body.replyId),doc.id).toArray()[0];if(!r)return json({ok:false});
+   const ex=this.sql.exec("SELECT 1 AS x FROM reply_likes WHERE reply_id=? AND user_hash=?",r.id,hash).toArray()[0];
+   if(ex)this.sql.exec("DELETE FROM reply_likes WHERE reply_id=? AND user_hash=?",r.id,hash);
+   else this.sql.exec("INSERT OR IGNORE INTO reply_likes(reply_id,user_hash) VALUES(?,?)",r.id,hash);
+   return json({ok:true});}
+  if(a==="delete"){if(doc.author_hash!==hash||Date.now()-doc.created_at>12*3600*1000)return json({ok:false});
+   this.state.storage.transactionSync(()=>{
+    this.sql.exec("DELETE FROM reply_likes WHERE reply_id IN (SELECT id FROM replies WHERE feedback_id=?)",doc.id);
+    this.sql.exec("DELETE FROM replies WHERE feedback_id=?",doc.id);
+    this.sql.exec("DELETE FROM reactions WHERE feedback_id=?",doc.id);
+    this.sql.exec("DELETE FROM feedbacks WHERE id=?",doc.id);});
+   return json({ok:true});}
+  if(a==="deleteReply"){const r=this.sql.exec("SELECT * FROM replies WHERE id=? AND feedback_id=?",String(body.replyId),doc.id).toArray()[0];
+   if(!r||r.author_hash!==hash)return json({ok:false});
+   this.state.storage.transactionSync(()=>{
+    this.sql.exec("DELETE FROM reply_likes WHERE reply_id=?",r.id);
+    this.sql.exec("DELETE FROM replies WHERE id=?",r.id);});
+   return json({ok:true});}
+  return json({ok:false});
+ }
+}
