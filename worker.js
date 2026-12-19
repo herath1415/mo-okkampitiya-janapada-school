@@ -202,7 +202,8 @@ export class FeedbackStore{
    CREATE TABLE IF NOT EXISTS reply_likes(reply_id TEXT NOT NULL,user_hash TEXT NOT NULL,PRIMARY KEY(reply_id,user_hash));
    CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT)`);
   for(const t of ["feedbacks","replies"]){const cols=this.sql.exec(`PRAGMA table_info(${t})`).toArray().map(r=>r.name);
-   if(!cols.includes("picture"))this.sql.exec(`ALTER TABLE ${t} ADD COLUMN picture TEXT NOT NULL DEFAULT ''`)}
+   if(!cols.includes("picture"))this.sql.exec(`ALTER TABLE ${t} ADD COLUMN picture TEXT NOT NULL DEFAULT ''`);
+   if(!cols.includes("is_admin"))this.sql.exec(`ALTER TABLE ${t} ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0`)}
   const done=this.sql.exec("SELECT v FROM meta WHERE k='migrated_v2'").toArray().length;
   if(!done){
    // One-time migration from the old single-JSON-list value (was capped at
@@ -251,10 +252,10 @@ export class FeedbackStore{
    if(hash)for(const r of this.sql.exec(`SELECT feedback_id,emoji FROM reactions WHERE user_hash=? AND feedback_id IN (${ph})`,hash,...ids).toArray())mine[r.feedback_id]=r.emoji;
    const replies={};
    for(const r of this.sql.exec(`SELECT r.*,COUNT(l.user_hash) AS like_count,MAX(CASE WHEN l.user_hash=? THEN 1 ELSE 0 END) AS liked FROM replies r LEFT JOIN reply_likes l ON l.reply_id=r.id WHERE r.feedback_id IN (${ph}) GROUP BY r.id ORDER BY r.created_at ASC`,hash||"",...ids).toArray())
-    (replies[r.feedback_id]=replies[r.feedback_id]||[]).push({id:r.id,name:r.name,picture:r.picture||'',text:r.text,createdAt:r.created_at,likeCount:r.like_count,likedByMe:!!r.liked,canDelete:!!hash&&(this._admin||r.author_hash===hash)});
+    (replies[r.feedback_id]=replies[r.feedback_id]||[]).push({id:r.id,name:r.name,picture:r.picture||'',text:r.text,createdAt:r.created_at,likeCount:r.like_count,likedByMe:!!r.liked,canDelete:!!hash&&(this._admin||r.author_hash===hash),authorAdmin:!!r.is_admin});
    items=page.map(f=>({id:f.id,name:f.name,picture:f.picture||'',rating:f.rating||0,message:f.message,createdAt:f.created_at,pinned:!!f.pinned,
     reactionCounts:counts[f.id]||{},reactionTotal:f.reaction_total,myReaction:mine[f.id]||null,
-    replies:replies[f.id]||[],canDelete:!!hash&&(this._admin||(f.author_hash===hash&&Date.now()-f.created_at<=12*3600*1000)),canEdit:!!this._admin}));
+    replies:replies[f.id]||[],authorAdmin:!!f.is_admin,canDelete:!!hash&&(this._admin||(f.author_hash===hash&&Date.now()-f.created_at<=12*3600*1000)),canEdit:!!this._admin}));
   }
   const last=page[page.length-1];
   return{ok:true,items,total,hasMore,nextCursor:hasMore&&last?this.encCursor({p:last.pinned,rt:last.reaction_total,c:last.created_at,id:last.id}):null,viewer};
@@ -266,11 +267,11 @@ export class FeedbackStore{
   const{hash,name,loggedIn}=body;this._admin=!!body.isAdmin;
   const viewer={loggedIn:!!loggedIn,name:loggedIn?name:"",picture:loggedIn?(body.picture||""):"",email:loggedIn?(body.email||""):"",isAdmin:!!body.isAdmin,google:!!body.google,postCount:loggedIn?this.sql.exec("SELECT COUNT(*) AS c FROM feedbacks WHERE author_hash=?",hash).one().c:0};
   const a=body.action;
-  if(a==="list")return json(this.list(body,hash,viewer));
+  if(a==="list"){if(body.isAdmin&&hash){this.sql.exec("UPDATE feedbacks SET is_admin=1 WHERE author_hash=? AND is_admin=0",hash);this.sql.exec("UPDATE replies SET is_admin=1 WHERE author_hash=? AND is_admin=0",hash)}return json(this.list(body,hash,viewer))}
   if(!loggedIn)return json({ok:false,error:"Please sign in first."});
   if(a==="post"){const m=String(body.message||"");if(m.length<2)return json({ok:false});
-   this.sql.exec("INSERT INTO feedbacks(id,author_hash,name,rating,message,created_at,pinned,reaction_total,picture) VALUES(?,?,?,?,?,?,0,0,?)",
-    crypto.randomUUID(),hash,name,Math.min(5,Math.max(0,Math.floor(Number(body.rating)||0))),m,Date.now(),String(body.picture||'').slice(0,500));
+   this.sql.exec("INSERT INTO feedbacks(id,author_hash,name,rating,message,created_at,pinned,reaction_total,picture,is_admin) VALUES(?,?,?,?,?,?,0,0,?,?)",
+    crypto.randomUUID(),hash,name,Math.min(5,Math.max(0,Math.floor(Number(body.rating)||0))),m,Date.now(),String(body.picture||'').slice(0,500),body.isAdmin?1:0);
    return json({ok:true});}
   const doc=this.sql.exec("SELECT * FROM feedbacks WHERE id=?",String(body.id)).toArray()[0];
   if(!doc)return json({ok:false});
@@ -283,7 +284,7 @@ export class FeedbackStore{
     this.sql.exec("UPDATE feedbacks SET reaction_total=(SELECT COUNT(*) FROM reactions WHERE feedback_id=?) WHERE id=?",doc.id,doc.id);});
    return json({ok:true});}
   if(a==="reply"){const t=String(body.text||"");if(!t)return json({ok:false});
-   this.sql.exec("INSERT INTO replies(id,feedback_id,author_hash,name,text,created_at,picture) VALUES(?,?,?,?,?,?,?)",crypto.randomUUID(),doc.id,hash,name,t,Date.now(),String(body.picture||'').slice(0,500));
+   this.sql.exec("INSERT INTO replies(id,feedback_id,author_hash,name,text,created_at,picture,is_admin) VALUES(?,?,?,?,?,?,?,?)",crypto.randomUUID(),doc.id,hash,name,t,Date.now(),String(body.picture||'').slice(0,500),body.isAdmin?1:0);
    return json({ok:true});}
   if(a==="likeReply"){const r=this.sql.exec("SELECT id FROM replies WHERE id=? AND feedback_id=?",String(body.replyId),doc.id).toArray()[0];if(!r)return json({ok:false});
    const ex=this.sql.exec("SELECT 1 AS x FROM reply_likes WHERE reply_id=? AND user_hash=?",r.id,hash).toArray()[0];
