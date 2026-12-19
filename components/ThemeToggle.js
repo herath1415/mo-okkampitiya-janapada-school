@@ -4,8 +4,26 @@ import {flushSync} from 'react-dom';
 export default function ThemeToggle({className=''}){
  const[theme,setTheme]=useState('light');
  const busy=useRef(false);
- useEffect(()=>{setTheme(document.documentElement.dataset.theme==='dark'?'dark':'light')},[]);
- function apply(next){const de=document.documentElement;de.dataset.theme=next;de.style.background=next==='dark'?'#0a1626':'#f4f9ff';de.style.colorScheme=next;try{localStorage.setItem('school-theme',next)}catch{}try{document.cookie='school-theme='+next+';path=/;max-age=31536000;SameSite=Lax'}catch{}flushSync(()=>setTheme(next))}
+ // Resolve the saved theme (newest timestamp of localStorage vs cookie,
+ // dark wins a legacy tie) and re-apply it after hydration, so a refresh
+ // can never flip dark -> light even if cached HTML or hydration reset it.
+ function resolve(){const P=v=>{const m=/^(dark|light)(?::(\d+))?$/.exec(v||'');return m?{t:m[1],ts:+m[2]||0}:null};
+  let a=null,b=null;try{a=P(localStorage.getItem('school-theme'))}catch{}
+  const cm=document.cookie.match(/(?:^|; )school-theme=([^;]+)/);if(cm)b=P(decodeURIComponent(cm[1]));
+  const w=a&&b?(a.ts===b.ts?(a.t==='dark'?a:b):(a.ts>b.ts?a:b)):(a||b);
+  return w?w.t:(document.documentElement.dataset.theme==='dark'?'dark':'light')}
+ function paint(next){const de=document.documentElement;de.dataset.theme=next;de.style.background=next==='dark'?'#0a1626':'#f4f9ff';de.style.colorScheme=next}
+ useEffect(()=>{const th=resolve();paint(th);setTheme(th);
+  const on=e=>{if(e.detail==='dark'||e.detail==='light'){paint(e.detail);setTheme(e.detail)}};
+  window.addEventListener('school-theme',on);return()=>window.removeEventListener('school-theme',on)},[]);
+ function apply(next){paint(next);const val=next+':'+Date.now();
+  try{localStorage.setItem('school-theme',val)}catch{}
+  try{document.cookie='school-theme='+val+';path=/;max-age=31536000;SameSite=Lax;Secure'}catch{}
+  // Server-set cookie too: guarantees persistence even if document.cookie
+  // is dropped, so the Worker serves the next refresh already in this mode.
+  try{fetch('/api/theme?t='+next,{keepalive:true,credentials:'same-origin'}).catch(()=>{})}catch{}
+  try{window.dispatchEvent(new CustomEvent('school-theme',{detail:next}))}catch{}
+  flushSync(()=>setTheme(next))}
  function toggle(e){
   if(busy.current)return;
   const next=theme==='dark'?'light':'dark';
