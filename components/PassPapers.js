@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useLang} from './Shell';
 import {Icons} from './icons';
@@ -51,8 +51,8 @@ async function downloadWatermarked(paper,subj){
 }
 function PaperViewer({paper,lang,p,onClose}){
  const boxRef=useRef(null);const scrollRef=useRef(null);const[status,setStatus]=useState('loading');const[pages,setPages]=useState(0);const[done,setDone]=useState(0);const[zoom,setZoom]=useState(1);const zoomRef=useRef(1);const[tools,setTools]=useState(false);const apiRef=useRef(null);const applyZoom=(z,cx,cy)=>{const el=scrollRef.current;const old=zoomRef.current;const v=Math.min(4,Math.max(1,Math.round(z*100)/100));if(v===old)return;let px=null,py=null,fx=0,fy=0,baseW=0;if(el){const r=el.getBoundingClientRect();fx=(cx==null?r.left+r.width/2:cx)-r.left;fy=(cy==null?r.top+r.height/2:cy)-r.top;px=el.scrollLeft+fx;py=el.scrollTop+fy;const h=boxRef.current&&boxRef.current.querySelector('.pp-pdf-holder');baseW=h?Number(h.dataset.baseW)||0:0}zoomRef.current=v;setZoom(v);if(el&&px!==null){const ratio=v/old;const offOld=baseW?Math.max(0,(el.scrollWidth-baseW*old)/2):0;const wNew=baseW?Math.max(el.clientWidth,baseW*v):el.scrollWidth*ratio;const offNew=baseW?Math.max(0,(wNew-baseW*v)/2):0;const nx=offNew+(px-offOld)*ratio-fx;const ny=14+(py-14)*ratio-fy;requestAnimationFrame(()=>requestAnimationFrame(()=>{el.scrollLeft=nx;el.scrollTop=ny}))}};
- const close=()=>{if(window.history.state&&window.history.state.ppViewer)window.history.back();else onClose()};
- useEffect(()=>{if(!paper)return;window.history.pushState({ppViewer:1},'');const pop=()=>onClose();const f=e=>{if(e.key==='Escape')close()};window.addEventListener('popstate',pop);window.addEventListener('keydown',f);document.body.style.overflow='hidden';return()=>{window.removeEventListener('popstate',pop);window.removeEventListener('keydown',f);document.body.style.overflow=''}},[paper,onClose]);
+ const onCloseRef=useRef(onClose);onCloseRef.current=onClose;const close=useCallback(()=>{if(window.history.state&&window.history.state.ppViewer)window.history.back();else onCloseRef.current()},[]);
+ useEffect(()=>{if(!paper)return;setTools(false);setZoom(1);zoomRef.current=1;if(!(window.history.state&&window.history.state.ppViewer))window.history.pushState({...window.history.state,ppViewer:1},'');const pop=()=>onCloseRef.current();const f=e=>{if(e.key==='Escape')close()};window.addEventListener('popstate',pop);window.addEventListener('keydown',f);document.body.style.overflow='hidden';return()=>{window.removeEventListener('popstate',pop);window.removeEventListener('keydown',f);document.body.style.overflow=''}},[paper]);
  useEffect(()=>{
   if(!paper)return;let cancelled=false;let pdf=null;let observer=null;const rendered=new Map();const queue=[];let rendering=false;const qualityFor=()=>Math.min(4.5,Math.max(2.6,zoomRef.current*2));
   const renderPage=async(n,holder,q)=>{const quality=q||qualityFor();if(cancelled||(rendered.get(n)||0)>=quality)return;rendered.set(n,quality);
@@ -126,7 +126,7 @@ function PaperViewer({paper,lang,p,onClose}){
 function PaperRow({paper,lang,p,onView}){
  const subj=SUBJECTS[paper.s][lang]||SUBJECTS[paper.s].en;const[busy,setBusy]=useState(false);
  const dl=async(e)=>{e&&e.stopPropagation();setBusy(true);try{await downloadWatermarked(paper,subj)}catch(e){const a=document.createElement('a');a.href=proxyUrl(paper,true);a.download=fileName(paper);document.body.appendChild(a);a.click();a.remove()}setBusy(false)};
- return(<div className="pp-paper" onPointerEnter={()=>{loadPdfjs();fetch(proxyUrl(paper),{headers:{Range:'bytes=0-262143'}}).then(r=>r.arrayBuffer()).catch(()=>{})}} onClick={()=>onView(paper)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')onView(paper)}}>
+ return(<div className="pp-paper" onClick={()=>onView(paper)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')onView(paper)}}>
   <span className="icon-badge"><Icons.news/></span>
   <span className="pp-paper-main"><strong>{paper.t}</strong><small>{p.grade} {paper.g} · {subj} · {paper.y} · {paper.m} · {paper.src}</small></span>
   <button type="button" className="pp-dl pp-view-btn" onClick={e=>{e.stopPropagation();onView(paper)}}><Icons.book/><span>{p.view}</span></button>
@@ -147,7 +147,7 @@ function SearchResults({q,grade,subject,lang,p,onView}){
  return(<div className="pp-results"><p className="pp-count">{results.length} {p.results}</p>
   {results.length?results.map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={onView}/>):<p className="lead">{p.noResults}</p>}</div>)}
 export function PassPapersHome(){
- const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);
+ const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const closeViewer=useCallback(()=>setViewing(null),[]);
  return(<><Banner title={p.title} sub={p.sub}/><section>
   <SearchBar q={q} setQ={setQ} p={p}/>
   {q.trim()?<SearchResults q={q} lang={lang} p={p} onView={setViewing}/>:<>
@@ -158,9 +158,9 @@ export function PassPapersHome(){
     <strong>{p.grade} {g}{g===11?` · ${p.ol}`:''}</strong>
     <small>{list.length} {p.papers} · {subjectsOf(g).length} {p.subjects}</small>
    </Link>)})}</div></>}
- </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={()=>setViewing(null)}/></>)}
+ </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={closeViewer}/></>)}
 export function PassPapersGrade({grade}){
- const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const g=Number(grade);
+ const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const closeViewer=useCallback(()=>setViewing(null),[]);const g=Number(grade);
  return(<><Banner title={`${p.grade} ${g}${g===11?` · ${p.ol}`:''}`} sub={p.title}/><section>
   <Link className="pp-back" href="/pass-papers">{p.backGrades}</Link>
   <SearchBar q={q} setQ={setQ} p={p}/>
@@ -171,12 +171,12 @@ export function PassPapersGrade({grade}){
     <span className="icon-badge"><Icons.book/></span>
     <span className="pp-paper-main"><strong>{SUBJECTS[s][lang]||SUBJECTS[s].en}</strong><small>{list.length} {p.papers} · {years.length} {p.years}</small></span>
     <Icons.arrow/></Link>)})}</div></>}
- </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={()=>setViewing(null)}/></>)}
+ </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={closeViewer}/></>)}
 export function PassPapersSubject({grade,subject}){
- const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const g=Number(grade);
+ const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const closeViewer=useCallback(()=>setViewing(null),[]);const g=Number(grade);
  const all=usePapers([g]);const list=all.filter(x=>x.s===subject);
  const years=[...new Set(list.map(x=>x.y))].sort((a,b)=>b-a);
- useEffect(()=>{if(!list.length)return;const t=setTimeout(()=>{loadPdfjs();list.slice(0,4).forEach(x=>fetch(proxyUrl(x),{headers:{Range:'bytes=0-131071'}}).then(r=>r.arrayBuffer()).catch(()=>{}))},600);return()=>clearTimeout(t)},[list.length,subject]);
+ useEffect(()=>{const t=setTimeout(()=>{loadPdfjs().catch(()=>{})},2500);return()=>clearTimeout(t)},[]);
  const name=SUBJECTS[subject]?SUBJECTS[subject][lang]||SUBJECTS[subject].en:subject;
  return(<><Banner title={`${p.grade} ${g} · ${name}`} sub={p.title}/><section>
   <Link className="pp-back" href={`/pass-papers/${g}`}>{p.backSubjects}</Link>
@@ -184,4 +184,4 @@ export function PassPapersSubject({grade,subject}){
   {q.trim()?<SearchResults q={q} grade={g} subject={subject} lang={lang} p={p} onView={setViewing}/>:
   years.map(y=>(<div className="pp-year" key={y}><h2 className="pp-year-title">{y}</h2>
    {list.filter(x=>x.y===y).map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={setViewing}/>)}</div>))}
- </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={()=>setViewing(null)}/></>)}
+ </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={closeViewer}/></>)}
