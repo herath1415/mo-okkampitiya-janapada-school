@@ -1,13 +1,13 @@
 const TYPES={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"text/javascript; charset=utf-8",mjs:"text/javascript; charset=utf-8",json:"application/json",txt:"text/plain; charset=utf-8",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",svg:"image/svg+xml",ico:"image/x-icon",woff2:"font/woff2"};
 const ALLOWED=new Set(["api.papermaster.lk","www.paceinstitute.lk","paceinstitute.lk"]);
 const PAPER_CACHE="public, max-age=604800, stale-while-revalidate=86400";
-function paperHeaders(src,download){
+function paperHeaders(src,download,name){
   const h=new Headers();
   h.set("Content-Type","application/pdf");
   h.set("Cache-Control",PAPER_CACHE);
   h.set("Accept-Ranges","bytes");
   for(const k of ["content-length","content-range","etag","last-modified"]){const v=src&&src.get(k);if(v)h.set(k,v)}
-  h.set("Content-Disposition",download?'attachment; filename="paper.pdf"':"inline");
+  if(download){const safe=String(name||"paper.pdf").replace(/[\r\n"\\/]+/g," ").slice(0,180)||"paper.pdf";h.set("Content-Disposition","attachment; filename*=UTF-8''"+encodeURIComponent(safe))}else h.set("Content-Disposition","inline");
   return h;
 }
 async function fetchOrigin(target,range){
@@ -19,7 +19,7 @@ async function paperProxy(req,url,ctx){
   const target=url.searchParams.get("u")||"";
   let t; try{t=new URL(target)}catch(e){return new Response("Bad request",{status:400})}
   if(t.protocol!=="https:"||!ALLOWED.has(t.hostname))return new Response("Forbidden",{status:403});
-  const download=!!url.searchParams.get("download");
+  const download=!!url.searchParams.get("download");const dlName=url.searchParams.get("name")||"";
   const range=req.headers.get("range");
   const cache=caches.default;
   const cacheKey=new Request(url.origin+"/api/paper?u="+encodeURIComponent(target));
@@ -34,13 +34,13 @@ async function paperProxy(req,url,ctx){
       if(m&&!m[1]&&m[2]){start=Math.max(0,total-parseInt(m[2],10));end=total-1}
       end=Math.min(end,total-1);
       if(start>end)return new Response("Range not satisfiable",{status:416,headers:{"Content-Range":`bytes */${total}`}});
-      const h=paperHeaders(null,download);
+      const h=paperHeaders(null,download,dlName);
       h.set("Content-Range",`bytes ${start}-${end}/${total}`);
       h.set("Content-Length",String(end-start+1));
       h.set("X-Paper-Cache","HIT");
       return new Response(buf.slice(start,end+1),{status:206,headers:h});
     }
-    const h=paperHeaders(cached.headers,download);h.set("X-Paper-Cache","HIT");
+    const h=paperHeaders(cached.headers,download,dlName);h.set("X-Paper-Cache","HIT");
     return new Response(cached.body,{status:200,headers:h});
   }
   const res=await fetchOrigin(t.toString(),range);
@@ -52,7 +52,7 @@ async function paperProxy(req,url,ctx){
         if(full.ok)await cache.put(cacheKey,new Response(full.body,{status:200,headers:paperHeaders(full.headers,false)}));
       }catch(e){}
     })());
-    const h=paperHeaders(res.headers,download);h.set("X-Paper-Cache","MISS-RANGE");
+    const h=paperHeaders(res.headers,download,dlName);h.set("X-Paper-Cache","MISS-RANGE");
     return new Response(res.body,{status:206,headers:h});
   }
   // Origin ignored the range and sent the whole file: buffer it, cache the
@@ -67,13 +67,13 @@ async function paperProxy(req,url,ctx){
     if(m&&!m[1]&&m[2]){start=Math.max(0,total-parseInt(m[2],10));end=total-1}
     end=Math.min(end,total-1);
     if(start>end)return new Response("Range not satisfiable",{status:416,headers:{"Content-Range":`bytes */${total}`}});
-    const h=paperHeaders(null,download);
+    const h=paperHeaders(null,download,dlName);
     h.set("Content-Range",`bytes ${start}-${end}/${total}`);
     h.set("Content-Length",String(end-start+1));
     h.set("X-Paper-Cache","MISS-SLICED");
     return new Response(buf.slice(start,end+1),{status:206,headers:h});
   }
-  const h=paperHeaders(null,download);h.set("Content-Length",String(total));h.set("X-Paper-Cache","MISS");
+  const h=paperHeaders(null,download,dlName);h.set("Content-Length",String(total));h.set("X-Paper-Cache","MISS");
   return new Response(buf,{status:200,headers:h});
 }
 export default { async fetch(req,env,ctx){
