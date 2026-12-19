@@ -1,6 +1,6 @@
 const TYPES={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"text/javascript; charset=utf-8",mjs:"text/javascript; charset=utf-8",json:"application/json",txt:"text/plain; charset=utf-8",webp:"image/webp",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",svg:"image/svg+xml",ico:"image/x-icon",woff2:"font/woff2"};
 const ALLOWED=new Set(["api.papermaster.lk","www.paceinstitute.lk","paceinstitute.lk"]);
-const PAPER_CACHE="public, max-age=604800, stale-while-revalidate=86400";
+const PAPER_CACHE="public, max-age=2592000, stale-while-revalidate=604800, stale-if-error=604800";
 function paperHeaders(src,download,name){
   const h=new Headers();
   h.set("Content-Type","application/pdf");
@@ -13,7 +13,7 @@ function paperHeaders(src,download,name){
 async function fetchOrigin(target,range){
   const headers={"User-Agent":"Mozilla/5.0 (compatible; JanapadaSchool/1.0)","Accept":"application/pdf,*/*","Accept-Encoding":"identity"};
   if(range)headers["Range"]=range;
-  return fetch(target,{headers,redirect:"follow",cf:{cacheEverything:true,cacheTtl:604800}});
+  return fetch(target,{headers,redirect:"follow",cf:{cacheEverything:true,cacheTtl:2592000}});
 }
 async function paperProxy(req,url,ctx){
   const target=url.searchParams.get("u")||"";
@@ -85,8 +85,13 @@ export default { async fetch(req,env,ctx){
   const headers=new Headers(res.headers);
   headers.set("Content-Type",isHtml?TYPES.html:(TYPES[ext]||headers.get("content-type")||"application/octet-stream"));
   headers.delete("Content-Disposition");
-  if(isHtml)headers.set("Cache-Control","no-store, must-revalidate");
-  else if(url.pathname.startsWith("/data/"))headers.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
+  // Optimistic caching: refresh paints instantly from cache and revalidates
+  // in the background (stale-while-revalidate), so repeat visits/refreshes
+  // make ~zero blocking requests. Hashed assets are immutable for a year.
+  if(isHtml||ext==="txt")headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=604800, stale-if-error=604800");
+  else if(url.pathname.startsWith("/data/"))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
   else if(url.pathname.startsWith("/_next/static/")||url.pathname==="/pdf.worker.min.mjs")headers.set("Cache-Control","public, max-age=31536000, immutable");
+  else if(["webp","png","jpg","jpeg","svg","ico","woff2"].includes(ext))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
+  else headers.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
   return new Response(res.body,{status:res.status,statusText:res.statusText,headers});
 }};
