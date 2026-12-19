@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {Icons,navSections} from './icons';
 export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collapsed,setCollapsed}){
  const pathname=usePathname()||'/'; const active=pathname.length>1?pathname.replace(/\/$/,''):pathname; const setActive=()=>{};
- const sections=navSections(d); const isActive=href=>href==='/'?active==='/':active===href||active.startsWith(href+'/');
+ const sections=navSections(d); const isActive=href=>href==='/'?active==='/':href==='/pass-papers'?(active===href||(active.startsWith(href+'/')&&!active.startsWith('/pass-papers/ol'))):active===href||active.startsWith(href+'/');
  useEffect(()=>{if(!drawerOpen)return;const prev=document.body.style.overflow;document.body.style.overflow='hidden';const key=e=>{if(e.key==='Escape')setDrawerOpen(false)};document.addEventListener('keydown',key);return()=>{document.body.style.overflow=prev;document.removeEventListener('keydown',key)}},[drawerOpen,setDrawerOpen]);
  const toggleCollapsed=()=>{const n=!collapsed;setCollapsed(n);try{localStorage.setItem('school-sb',n?'mini':'full')}catch{}};
  const go=href=>{setActive(href);setDrawerOpen(false)};
