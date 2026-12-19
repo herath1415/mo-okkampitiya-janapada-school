@@ -385,3 +385,14 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 .pp-dl-main{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;min-height:44px}
 .drawer-overlay{pointer-events:none}
 .drawer-overlay.open{pointer-events:auto}
+
+/* viewer tools always on top */
+.pp-tools-tab{display:none!important}
+.pp-viewer-bar{position:relative;top:auto;flex:none;box-shadow:0 4px 18px rgba(18,58,122,.12)}
+.pp-dl-spinner{width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:ppspin .7s linear infinite}
+.pp-viewer-dl .pp-dl-spinner{border-color:rgba(20,90,200,.3);border-top-color:var(--blue)}
+.pp-dl-main.downloading,.pp-viewer-dl.downloading{position:relative;overflow:hidden;opacity:1!important;pointer-events:none}
+.pp-dl-main.downloading::after,.pp-viewer-dl.downloading::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:45%;border-radius:99px;background:#fff;animation:ppdlbar 1s ease-in-out infinite}
+.pp-viewer-dl.downloading::after{background:var(--blue)}
+@keyframes ppdlbar{0%{transform:translateX(-110%)}100%{transform:translateX(240%)}}
+@media(max-width:560px){.pp-dl-main.downloading span,.pp-viewer-dl span{display:inline!important}.pp-viewer-bar{gap:5px}.pp-viewer-btn{padding:8px 9px}}
