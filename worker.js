@@ -79,7 +79,7 @@ async function paperProxy(req,url,ctx){
 }
 
 // Feedback (adapted from Website-N-TECH feedback actions): rating,
-// reactions, replies, reply likes, own-delete within 12h, pinned first.
+// reactions, replies, reply likes, own edit/delete within 6h, pinned first.
 // Storage is the FeedbackStore Durable Object's SQLite database: one row
 // per feedback/reaction/reply (indexed), so there is no list-size cap and
 // nothing is dropped as posts grow (100k+ rows is fine). Listing is
@@ -253,10 +253,10 @@ export class FeedbackStore{
    if(hash)for(const r of this.sql.exec(`SELECT feedback_id,emoji FROM reactions WHERE user_hash=? AND feedback_id IN (${ph})`,hash,...ids).toArray())mine[r.feedback_id]=r.emoji;
    const replies={};
    for(const r of this.sql.exec(`SELECT r.*,COUNT(l.user_hash) AS like_count,MAX(CASE WHEN l.user_hash=? THEN 1 ELSE 0 END) AS liked FROM replies r LEFT JOIN reply_likes l ON l.reply_id=r.id WHERE r.feedback_id IN (${ph}) GROUP BY r.id ORDER BY r.created_at ASC`,hash||"",...ids).toArray())
-    (replies[r.feedback_id]=replies[r.feedback_id]||[]).push({id:r.id,name:r.name,picture:r.author_role==='school'?'/logo.webp':(r.picture||''),text:r.text,createdAt:r.created_at,likeCount:r.like_count,likedByMe:!!r.liked,canDelete:!!hash&&(this._admin||r.author_hash===hash),authorAdmin:!!r.is_admin,authorRole:r.author_role||(r.is_admin?'creator':null)});
+    (replies[r.feedback_id]=replies[r.feedback_id]||[]).push({id:r.id,name:r.name,picture:r.author_role==='school'?'/logo.webp':(r.picture||''),text:r.text,createdAt:r.created_at,likeCount:r.like_count,likedByMe:!!r.liked,canDelete:!!hash&&(this._admin||(r.author_hash===hash&&Date.now()-r.created_at<=6*3600*1000)),canEdit:!!hash&&(this._admin||(r.author_hash===hash&&Date.now()-r.created_at<=6*3600*1000)),authorAdmin:!!r.is_admin,authorRole:r.author_role||(r.is_admin?'creator':null)});
    items=page.map(f=>({id:f.id,name:f.name,picture:f.author_role==='school'?'/logo.webp':(f.picture||''),rating:f.rating||0,message:f.message,createdAt:f.created_at,pinned:!!f.pinned,
     reactionCounts:counts[f.id]||{},reactionTotal:f.reaction_total,myReaction:mine[f.id]||null,
-    replies:replies[f.id]||[],authorAdmin:!!f.is_admin,authorRole:f.author_role||(f.is_admin?'creator':null),canDelete:!!hash&&(this._admin||(f.author_hash===hash&&Date.now()-f.created_at<=12*3600*1000)),canEdit:!!this._admin}));
+    replies:replies[f.id]||[],authorAdmin:!!f.is_admin,authorRole:f.author_role||(f.is_admin?'creator':null),canDelete:!!hash&&(this._admin||(f.author_hash===hash&&Date.now()-f.created_at<=6*3600*1000)),canEdit:!!hash&&(this._admin||(f.author_hash===hash&&Date.now()-f.created_at<=6*3600*1000))}));
   }
   const last=page[page.length-1];
   return{ok:true,items,total,hasMore,nextCursor:hasMore&&last?this.encCursor({p:last.pinned,rt:last.reaction_total,c:last.created_at,id:last.id}):null,viewer};
@@ -292,16 +292,16 @@ export class FeedbackStore{
    if(ex)this.sql.exec("DELETE FROM reply_likes WHERE reply_id=? AND user_hash=?",r.id,hash);
    else this.sql.exec("INSERT OR IGNORE INTO reply_likes(reply_id,user_hash) VALUES(?,?)",r.id,hash);
    return json({ok:true});}
-  if(a==="edit"){if(!body.isAdmin)return json({ok:false});
+  if(a==="edit"){if(!body.isAdmin&&(doc.author_hash!==hash||Date.now()-doc.created_at>6*3600*1000))return json({ok:false});
    const m=String(body.message||"");if(m.length<2)return json({ok:false});
    this.sql.exec("UPDATE feedbacks SET message=?,rating=? WHERE id=?",m,Math.min(5,Math.max(0,Math.floor(Number(body.rating)||0))),doc.id);return json({ok:true});}
-  if(a==="editReply"){if(!body.isAdmin)return json({ok:false});
-   const t=String(body.text||"");if(!t)return json({ok:false});
-   const r=this.sql.exec("SELECT id FROM replies WHERE id=? AND feedback_id=?",String(body.replyId),doc.id).toArray()[0];if(!r)return json({ok:false});
+  if(a==="editReply"){const t=String(body.text||"");if(!t)return json({ok:false});
+   const r=this.sql.exec("SELECT * FROM replies WHERE id=? AND feedback_id=?",String(body.replyId),doc.id).toArray()[0];
+   if(!r||(!body.isAdmin&&(r.author_hash!==hash||Date.now()-r.created_at>6*3600*1000)))return json({ok:false});
    this.sql.exec("UPDATE replies SET text=? WHERE id=?",t,r.id);return json({ok:true});}
   if(a==="pin"){if(!body.isAdmin)return json({ok:false});
    this.sql.exec("UPDATE feedbacks SET pinned=? WHERE id=?",doc.pinned?0:1,doc.id);return json({ok:true});}
-  if(a==="delete"){if(!body.isAdmin&&(doc.author_hash!==hash||Date.now()-doc.created_at>12*3600*1000))return json({ok:false});
+  if(a==="delete"){if(!body.isAdmin&&(doc.author_hash!==hash||Date.now()-doc.created_at>6*3600*1000))return json({ok:false});
    this.state.storage.transactionSync(()=>{
     this.sql.exec("DELETE FROM reply_likes WHERE reply_id IN (SELECT id FROM replies WHERE feedback_id=?)",doc.id);
     this.sql.exec("DELETE FROM replies WHERE feedback_id=?",doc.id);
@@ -309,7 +309,7 @@ export class FeedbackStore{
     this.sql.exec("DELETE FROM feedbacks WHERE id=?",doc.id);});
    return json({ok:true});}
   if(a==="deleteReply"){const r=this.sql.exec("SELECT * FROM replies WHERE id=? AND feedback_id=?",String(body.replyId),doc.id).toArray()[0];
-   if(!r||(!body.isAdmin&&r.author_hash!==hash))return json({ok:false});
+   if(!r||(!body.isAdmin&&(r.author_hash!==hash||Date.now()-r.created_at>6*3600*1000)))return json({ok:false});
    this.state.storage.transactionSync(()=>{
     this.sql.exec("DELETE FROM reply_likes WHERE reply_id=?",r.id);
     this.sql.exec("DELETE FROM replies WHERE id=?",r.id);});
