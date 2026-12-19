@@ -766,3 +766,40 @@ html.drawer-locked,html.drawer-locked body{overscroll-behavior:none}
 img{background:linear-gradient(135deg,#dbeafe,#eff6ff)}
 :root[data-theme="dark"] img{background:linear-gradient(135deg,#12263f,#0d1d33)}
 .header-logo,.footer-logo,.sb-logo,.drawer-logo,.hero-logo,.news-cta-logo,.fb-avatar-img,.d-avatar{background:none}
+
+/* Welcome intro — premium open animation, transform/opacity only (lag-free).
+   Background follows html[data-theme] (set from localStorage before paint),
+   so dark/light both open with no flash. ~1.6s, then removed from DOM. */
+.welcome-intro{position:fixed;inset:0;z-index:4000;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(640px 420px at 50% 38%,#ffffff,#eaf4ff 55%,#dbeafe);animation:wiOut .38s ease 1.24s both;will-change:opacity,transform}
+:root[data-theme="dark"] .welcome-intro{background:radial-gradient(640px 420px at 50% 38%,#14305c,#0d1d33 55%,#0a1626)}
+.wi-glow{position:absolute;width:min(78vw,430px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(47,128,237,.34),rgba(124,196,255,.12) 55%,transparent 70%);animation:wiGlow 1.5s ease both}
+.wi-center{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px;animation:wiCenter .38s ease 1.24s both}
+.wi-orbit{position:relative;width:172px;height:172px;display:flex;align-items:center;justify-content:center;animation:wiPop .72s cubic-bezier(.2,1.35,.3,1) both}
+.wi-ring{position:absolute;border-radius:50%;border:2px solid transparent}
+.wi-ring-a{inset:0;border-top-color:#2f80ed;border-right-color:rgba(124,196,255,.75);animation:wiSpin 1.6s linear both}
+.wi-ring-b{inset:13px;border-bottom-color:#7cc4ff;border-left-color:rgba(47,128,237,.55);animation:wiSpinR 1.6s linear both}
+.wi-dot{position:absolute;width:9px;height:9px;border-radius:50%;background:#2f80ed;box-shadow:0 0 14px rgba(47,128,237,.8)}
+.wi-dot-a{top:8px;right:26px;animation:wiDot 1.5s ease both}
+.wi-dot-b{bottom:12px;left:20px;background:#7cc4ff;animation:wiDot 1.5s ease .12s both}
+.wi-logo{width:104px;height:104px;object-fit:contain;background:#fff;border-radius:30px;padding:7px;box-shadow:0 22px 48px rgba(18,58,122,.28)}
+.wi-name{margin-top:22px;font-size:clamp(21px,6vw,32px);font-weight:900;line-height:1.28;letter-spacing:.14em;color:#123a7a;animation:wiRise .62s cubic-bezier(.2,.9,.3,1) .18s both}
+.wi-name em{font-style:normal;background:linear-gradient(90deg,#123a7a,#2f80ed,#7cc4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-theme="dark"] .wi-name{color:#e6f1ff}
+:root[data-theme="dark"] .wi-name em{background:linear-gradient(90deg,#7cc4ff,#2f80ed,#bfe0ff);-webkit-background-clip:text;background-clip:text}
+.wi-motto{margin-top:12px;font-size:clamp(10px,2.8vw,12.5px);font-weight:800;letter-spacing:.34em;color:#5b7396;animation:wiRise .62s cubic-bezier(.2,.9,.3,1) .34s both}
+:root[data-theme="dark"] .wi-motto{color:#a9c2e0}
+.wi-bar{margin-top:24px;width:min(54vw,220px);height:4px;border-radius:99px;background:rgba(47,128,237,.18);overflow:hidden;animation:wiRise .5s ease .42s both}
+.wi-bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#123a7a,#2f80ed,#7cc4ff);transform-origin:left;animation:wiBar 1.05s cubic-bezier(.3,.8,.3,1) .2s both}
+.wi-si{display:none}
+:root[data-lang="si"] .wi-si{display:inline}
+:root[data-lang="si"] .wi-en{display:none}
+@keyframes wiPop{0%{opacity:0;transform:scale(.72) translateY(14px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes wiRise{0%{opacity:0;transform:translateY(18px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes wiSpin{from{transform:rotate(-70deg)}to{transform:rotate(290deg)}}
+@keyframes wiSpinR{from{transform:rotate(60deg)}to{transform:rotate(-240deg)}}
+@keyframes wiGlow{0%{opacity:0;transform:scale(.7)}45%{opacity:1}100%{opacity:.85;transform:scale(1.12)}}
+@keyframes wiDot{0%{opacity:0;transform:scale(.3)}40%{opacity:1;transform:scale(1.25)}100%{opacity:.9;transform:scale(1)}}
+@keyframes wiBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes wiCenter{to{opacity:0;transform:translateY(-16px) scale(.985)}}
+@keyframes wiOut{to{opacity:0;visibility:hidden;pointer-events:none;transform:scale(1.015)}}
+@media(prefers-reduced-motion:reduce){.welcome-intro{display:none}}
