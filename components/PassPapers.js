@@ -49,8 +49,8 @@ function PaperViewer({paper,lang,p,onClose}){
   <iframe className="pp-viewer-frame" src={proxyUrl(paper)} title={paper.t}/></div>)}
 function PaperRow({paper,lang,p,onView}){
  const subj=SUBJECTS[paper.s][lang]||SUBJECTS[paper.s].en;const[busy,setBusy]=useState(false);
- const dl=async()=>{setBusy(true);try{await downloadWatermarked(paper,subj)}catch(e){window.open(proxyUrl(paper,true),'_blank')}setBusy(false)};
- return(<div className="pp-paper">
+ const dl=async(e)=>{e&&e.stopPropagation();setBusy(true);try{await downloadWatermarked(paper,subj)}catch(e){window.open(proxyUrl(paper,true),'_blank')}setBusy(false)};
+ return(<div className="pp-paper" onClick={()=>onView(paper)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')onView(paper)}}>
   <span className="icon-badge"><Icons.news/></span>
   <span className="pp-paper-main"><strong>{paper.t}</strong><small>{p.grade} {paper.g} · {subj} · {paper.y} · {paper.m} · {paper.src}</small></span>
   <button type="button" className="pp-dl" onClick={()=>onView(paper)}><Icons.book/><span>{p.view}</span></button>
@@ -68,7 +68,7 @@ function SearchResults({q,grade,subject,lang,p,onView}){
  },[q,grade,subject]);
  if(!tokens.length)return null;
  return(<div className="pp-results"><p className="pp-count">{results.length} {p.results}</p>
-  {results.length?results.map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={onView}/>):<p className="lead">{p.noResults}</p>}</div>)}
+  {results.length?results.map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={setViewing}/>):<p className="lead">{p.noResults}</p>}</div>)}
 export function PassPapersHome(){
  const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);
  return(<><Banner title={p.title} sub={p.sub}/><section>
@@ -105,5 +105,5 @@ export function PassPapersSubject({grade,subject}){
   <SearchBar q={q} setQ={setQ} p={p}/>
   {q.trim()?<SearchResults q={q} grade={g} subject={subject} lang={lang} p={p} onView={setViewing}/>:
   years.map(y=>(<div className="pp-year" key={y}><h2 className="pp-year-title">{y}</h2>
-   {list.filter(x=>x.y===y).map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={onView}/>)}</div>))}
+   {list.filter(x=>x.y===y).map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={setViewing}/>)}</div>))}
  </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={()=>setViewing(null)}/></>)}
