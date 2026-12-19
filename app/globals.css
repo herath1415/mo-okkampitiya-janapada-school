@@ -588,3 +588,17 @@ html.drawer-locked,html.drawer-locked body{overscroll-behavior:none}
 .news-cta-alt{border:1.5px solid var(--line)}
 :root[data-theme="dark"] .news-cta-alt{background:#101f36;color:#e6f1ff}
 @media(max-width:800px){.news-feature{grid-template-columns:1fr;gap:18px}.news-feature-img img{height:230px}.news-feature-rev .news-feature-img{order:-1}.news-days,.news-updates{grid-template-columns:1fr}}
+
+/* News compact stats + relevant section images (2026-12-19 screenshot fix) */
+.news-intro .round-img{height:300px}
+.news-stats{gap:12px;margin-top:18px}
+.news-stats .stat{padding:14px 10px;border-radius:16px}
+.news-stats .stat strong{font-size:22px;line-height:1.2;margin:0 0 3px;white-space:nowrap;letter-spacing:-.01em}
+.news-stats .stat>span:last-child{font-size:12.5px;line-height:1.45}
+.news-feature-img img{height:300px}
+.news-day{padding:16px}
+.news-update{padding:0;overflow:hidden}
+.news-update-img{width:100%;height:160px;object-fit:cover;display:block}
+.news-update-body{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1}
+.news-update-body p{flex:1}
+@media(max-width:800px){.news-intro .round-img{height:220px}.news-stats{gap:10px;margin-top:14px}.news-stats .stat{padding:12px 8px}.news-stats .stat strong{font-size:19px}.news-stats .stat>span:last-child{font-size:12px}.news-feature-img img{height:210px}.news-update-img{height:150px}}
