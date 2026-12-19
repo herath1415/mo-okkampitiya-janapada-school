@@ -1,16 +1,17 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import {useLang} from './Shell';
+import Toast,{Notice} from './Toast';
 
 const empty={id:'',titleEn:'',titleSi:'',textEn:'',textSi:'',imageUrl:'',linkUrl:'',active:true,sortOrder:0};
 export default function AdminPage(){
  const{lang}=useLang();const si=lang==='si';
  const[user,setUser]=useState(undefined);const[ads,setAds]=useState([]);const[form,setForm]=useState(empty);
- const[msg,setMsg]=useState('');const[busy,setBusy]=useState(false);
+ const[msg,setMsg]=useState(null);const[busy,setBusy]=useState(false);
  const load=useCallback(async()=>{
   const r=await fetch('/api/admin/ads',{credentials:'same-origin',cache:'no-store'});
   const j=await r.json().catch(()=>({}));
-  if(r.ok&&Array.isArray(j.ads))setAds(j.ads);else setMsg(j.error||'Could not load ads.');
+  if(r.ok&&Array.isArray(j.ads))setAds(j.ads);else setMsg({text:j.error||'Could not load ads.',type:'error'});
  },[]);
  useEffect(()=>{let live=true;
   fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
@@ -20,13 +21,13 @@ export default function AdminPage(){
   return()=>{live=false}},[load]);
  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
  async function act(body,okText){
-  setBusy(true);setMsg('');
+  setBusy(true);setMsg(null);
   try{
    const r=await fetch('/api/admin/ads',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
    const j=await r.json().catch(()=>({}));
    if(!r.ok||!j.ok)throw new Error(j.error||'Request failed.');
-   setMsg(okText);await load();return true;
-  }catch(e){setMsg(e.message||'Request failed.');return false}
+   setMsg({text:okText,type:'success'});await load();return true;
+  }catch(e){setMsg({text:e.message||'Request failed.',type:'error'});return false}
   finally{setBusy(false)}
  }
  async function save(e){e.preventDefault();
@@ -34,15 +35,15 @@ export default function AdminPage(){
  }
  if(user===undefined)return <section className="admin-wrap"><p className="lead">{si?'පරීක්ෂා කරමින්…':'Checking…'}</p></section>;
  if(!user)return(<section className="admin-wrap"><div className="card admin-gate"><h1>Admin</h1>
-  <p>{si?'මෙම පිටුව පාසල් admin ගිණුම් සඳහා පමණි. කරුණාකර admin Google ගිණුමෙන් ඇතුළු වන්න.':'This page is only for school admin accounts. Please sign in with an admin Google account.'}</p>
+  <Notice type="info">{si?'මෙම පිටුව පාසල් admin ගිණුම් සඳහා පමණි. කරුණාකර admin Google ගිණුමෙන් ඇතුළු වන්න.':'This page is only for school admin accounts. Please sign in with an admin Google account.'}</Notice>
   <a className="btn btn-blue" href="/api/auth/google/login?return_to=/admin">{si?'Google එකෙන් ඇතුළු වන්න':'Sign in with Google'}</a></div></section>);
  if(!user.isAdmin)return(<section className="admin-wrap"><div className="card admin-gate"><h1>{si?'ප්‍රවේශය නැත':'Access denied'}</h1>
-  <p>{si?`${user.email} යනු admin ගිණුමක් නොවේ.`:`${user.email} is not an admin account.`}</p>
+  <Notice type="warning">{si?`${user.email} යනු admin ගිණුමක් නොවේ.`:`${user.email} is not an admin account.`}</Notice>
   <a className="btn btn-blue" href="/api/auth/logout?return_to=/admin">{si?'වෙනත් ගිණුමකින් ඇතුළු වන්න':'Sign in with another account'}</a></div></section>);
  return(<section className="admin-wrap">
   <div className="admin-head"><div><h1>Admin · {si?'නිවේදන / Ads':'Announcements / Ads'}</h1><p>{user.email}</p></div>
   <a className="btn admin-logout" href="/api/auth/logout?return_to=/admin">Logout</a></div>
-  {msg&&<p className="admin-msg" role="status">{msg}</p>}
+  <Toast notice={msg} onClose={()=>setMsg(null)}/>
   <form className="card admin-form" onSubmit={save}>
    <h2>{form.id?(si?'නිවේදනය සංස්කරණය කරන්න':'Edit announcement'):(si?'අලුත් නිවේදනයක් දාන්න':'Add announcement')}</h2>
    <div className="admin-grid">
