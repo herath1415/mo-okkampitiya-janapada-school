@@ -16,7 +16,7 @@ export const Icons={
  check:()=>(<Svg size={14}><polyline points="4 12.5 9.5 18 20 6"/></Svg>),
 };
 export function navSections(d){return[
- {title:d.mainMenu,items:[{href:'#home',label:d.home,icon:'home'},{href:'#about',label:d.about,icon:'info'},{href:'#news',label:d.news,icon:'news',badge:d.newBadge}]},
- {title:d.schoolLife,items:[{href:'#academics',label:d.academics,icon:'book'},{href:'#admissions',label:d.admissions,icon:'cap'},{href:'#staff',label:d.staff,icon:'users'},{href:'#gallery',label:d.gallery,icon:'image'}]},
- {title:d.support,items:[{href:'#contact',label:d.contact,icon:'mail'}]},
+ {title:d.mainMenu,items:[{href:'/',label:d.home,icon:'home'},{href:'/about',label:d.about,icon:'info'},{href:'/news',label:d.news,icon:'news',badge:d.newBadge}]},
+ {title:d.schoolLife,items:[{href:'/academics',label:d.academics,icon:'book'},{href:'/admissions',label:d.admissions,icon:'cap'},{href:'/staff',label:d.staff,icon:'users'},{href:'/gallery',label:d.gallery,icon:'image'}]},
+ {title:d.support,items:[{href:'/contact',label:d.contact,icon:'mail'}]},
 ];}

@@ -29,7 +29,7 @@ export default function Header({d,lang,setLang,drawerOpen,setDrawerOpen,collapse
   {/* Mobile header — same structure as Website-N-TECH (.premium-header) */}
   <div className={`premium-header${scrolled?' scrolled':''}`}>
    <div className="header-content">
-    <a href="#home" className="logo-box" onClick={()=>setDrawerOpen(false)}>
+    <a href="/" className="logo-box" onClick={()=>setDrawerOpen(false)}>
      <span className="logo-text"><span className="text-white">JANAPADA&nbsp;</span><span className="text-accent">SCHOOL</span></span>
      <span className="logo-subtitle">{d.motto}</span>
     </a>

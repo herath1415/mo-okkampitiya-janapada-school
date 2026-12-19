@@ -1,7 +1,9 @@
 'use client';
 import {useEffect} from 'react';
+import {usePathname} from 'next/navigation';
 import {Icons,navSections} from './icons';
-export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collapsed,setCollapsed,active,setActive}){
+export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collapsed,setCollapsed}){
+ const pathname=usePathname()||'/'; const active=pathname.length>1?pathname.replace(/\/$/,''):pathname; const setActive=()=>{};
  const sections=navSections(d);
  useEffect(()=>{if(!drawerOpen)return;const prev=document.body.style.overflow;document.body.style.overflow='hidden';const key=e=>{if(e.key==='Escape')setDrawerOpen(false)};document.addEventListener('keydown',key);return()=>{document.body.style.overflow=prev;document.removeEventListener('keydown',key)}},[drawerOpen,setDrawerOpen]);
  const toggleCollapsed=()=>{const n=!collapsed;setCollapsed(n);try{localStorage.setItem('school-sb',n?'mini':'full')}catch{}};
@@ -18,7 +20,7 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
   {/* Desktop sidebar — same structure as Website-N-TECH (.sb / pane-head / pane-body / pane-foot) */}
   <aside className="sb" aria-label="Navigation">
    <div className="pane-head">
-    <a href="#home" className="sb-brand" onClick={()=>go('#home')}>
+    <a href="/" className="sb-brand" onClick={()=>go('/')}>
      <img src="/logo.webp" alt={d.name} width="34" height="34" className="sb-logo"/>
      <span className="sb-text"><span className="sb-name">JANAPADA <em>SCHOOL</em></span><span className="sb-sub">{d.motto}</span></span>
     </a>
@@ -34,7 +36,7 @@ export default function Sidebar({d,lang,setLang,drawerOpen,setDrawerOpen,collaps
   <div className={`drawer-overlay${drawerOpen?' open':''}`} onClick={()=>setDrawerOpen(false)} aria-hidden="true"/>
   <aside className={`drawer${drawerOpen?' open':''}`} aria-label="Navigation">
    <div className="drawer-head">
-    <a href="#home" className="drawer-brand" onClick={()=>go('#home')}>
+    <a href="/" className="drawer-brand" onClick={()=>go('/')}>
      <img src="/logo.webp" alt={d.name} width="34" height="34" className="drawer-logo"/>
      <span><span className="drawer-name">JANAPADA <em>SCHOOL</em></span><span className="drawer-sub">{d.motto}</span></span>
     </a>

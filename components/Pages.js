@@ -1,0 +1,18 @@
+'use client';
+import {useLang} from './Shell';
+const imgs=['/images/hero.webp','/images/classroom.webp','/images/sports.webp','/images/library.webp'];
+function Banner({img,title,sub}){return(<div className="page-banner" style={{backgroundImage:`linear-gradient(90deg,rgba(18,58,122,.82),rgba(47,128,237,.45)),url(${img})`}}><h1>{title}</h1>{sub&&<p>{sub}</p>}</div>)}
+export function HomePage(){const{d}=useLang();return(<>
+ <div className="hero"><img className="hero-img" src="/images/hero.webp" alt=""/><div className="hero-shade"/><div className="hero-in"><img className="hero-logo" src="/logo.webp" alt=""/><p className="eyebrow">{d.motto}</p><h1>{d.name}</h1><h2>{d.hero}</h2><p className="hero-sub">{d.sub}</p><a className="btn" href="/about">{d.explore}</a></div></div>
+ <section><h2>{d.welcome}</h2><p className="lead">{d.welcomeText}</p>
+ <div className="grid stats"><div className="card stat"><strong>{d.years}</strong><span>{d.yearsText}</span></div><div className="card stat"><strong>☀️</strong><span>{d.students}</span></div><div className="card stat"><strong>💙</strong><span>{d.values}</span></div></div>
+ <div className="grid">{imgs.slice(1).map((src,i)=><figure className="photo" key={src}><img src={src} alt=""/><figcaption>{d.galleryCaptions[i+1]}</figcaption></figure>)}</div></section>
+ <section className="band"><h2>{d.news}</h2><div className="grid">{d.newsItems.map(([a,b])=><div className="card" key={a}><h3>{a}</h3><p>{b}</p></div>)}</div></section>
+</>)}
+export function AboutPage(){const{d}=useLang();return(<><Banner img={imgs[1]} title={d.about} sub={d.motto}/><section><div className="split"><div><h2>{d.name}</h2><p className="lead">{d.aboutText}</p><p>{d.aboutMore}</p></div><img className="round-img" src="/images/classroom.webp" alt=""/></div></section></>)}
+export function NewsPage(){const{d}=useLang();return(<><Banner img={imgs[2]} title={d.news}/><section><div className="grid">{d.newsItems.map(([a,b],i)=><article className="card news-card" key={a}><img src={imgs[i%imgs.length]} alt=""/><h3>{a}</h3><p>{b}</p></article>)}</div></section></>)}
+export function AcademicsPage(){const{d}=useLang();return(<><Banner img={imgs[3]} title={d.academics}/><section><p className="lead">{d.academicsText}</p><div className="grid">{[...d.subjects,...d.subjectsExtra].map(s=><div className="card subject" key={s}>📘 {s}</div>)}</div><img className="wide-img" src="/images/library.webp" alt=""/></section></>)}
+export function AdmissionsPage(){const{d}=useLang();return(<><Banner img={imgs[0]} title={d.admissions}/><section><p className="lead">{d.admissionsText}</p><div className="grid">{d.steps.map((s,i)=><div className="card step" key={s}><span>{i+1}</span><p>{s}</p></div>)}</div></section></>)}
+export function StaffPage(){const{d}=useLang();return(<><Banner img={imgs[1]} title={d.staff}/><section><p className="lead">{d.staffText}</p><div className="grid">{d.staffCards.map(([a,b])=><div className="card staff-card" key={a}><div className="avatar">🎓</div><h3>{a}</h3><p>{b}</p></div>)}</div></section></>)}
+export function GalleryPage(){const{d}=useLang();return(<><Banner img={imgs[2]} title={d.gallery}/><section><p className="lead">{d.galleryText}</p><div className="grid gallery-grid">{imgs.map((src,i)=><figure className="photo" key={src}><img src={src} alt=""/><figcaption>{d.galleryCaptions[i]}</figcaption></figure>)}</div></section></>)}
+export function ContactPage(){const{d}=useLang();return(<><Banner img={imgs[0]} title={d.contact}/><section><div className="split"><div className="card"><h3>{d.office}</h3><p className="lead">{d.name}</p><p>📍 {d.address}</p><p>{d.contactText}</p></div><img className="round-img" src="/images/hero.webp" alt=""/></div></section></>)}
