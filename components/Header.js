@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {Icons} from './icons';
+import Link from 'next/link';
 import ThemeToggle from './ThemeToggle';
 const LANGS=[{code:'en',label:'English',short:'EN'},{code:'si',label:'සිංහල',short:'සිං'}];
 export default function Header({d,lang,setLang,drawerOpen,setDrawerOpen,collapsed,setCollapsed}){
@@ -30,10 +31,10 @@ export default function Header({d,lang,setLang,drawerOpen,setDrawerOpen,collapse
   {/* Mobile header — same structure as Website-N-TECH (.premium-header) */}
   <div className={`premium-header${scrolled?' scrolled':''}`}>
    <div className="header-content">
-    <a href="/" className="logo-box" onClick={()=>setDrawerOpen(false)}>
+    <Link href="/" className="logo-box" onClick={()=>setDrawerOpen(false)}>
      <span className="logo-text"><span className="text-white">JANAPADA&nbsp;</span><span className="text-accent">SCHOOL</span></span>
      <span className="logo-subtitle">{d.motto}</span>
-    </a>
+    </Link>
     <div className="mobile-actions" ref={mLangRef}><ThemeToggle/>
      <button type="button" className={`lang-mobile-btn${langOpen?' open':''}`} onClick={()=>{setLangOpen(v=>!v);setDrawerOpen(false)}} aria-label={d.language}><Icons.globe/></button>
      <button type="button" className={`hamburger-btn${drawerOpen?' open':''}`} onClick={()=>{setDrawerOpen(v=>!v);setLangOpen(false)}} aria-label={d.toggleSidebar} aria-expanded={drawerOpen}><span className="line"/><span className="line"/><span className="line"/></button>
