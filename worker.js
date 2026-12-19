@@ -11,7 +11,7 @@ function paperHeaders(src,download){
   return h;
 }
 async function fetchOrigin(target,range){
-  const headers={"User-Agent":"Mozilla/5.0 (compatible; JanapadaSchool/1.0)","Accept":"application/pdf,*/*"};
+  const headers={"User-Agent":"Mozilla/5.0 (compatible; JanapadaSchool/1.0)","Accept":"application/pdf,*/*","Accept-Encoding":"identity"};
   if(range)headers["Range"]=range;
   return fetch(target,{headers,redirect:"follow",cf:{cacheEverything:true,cacheTtl:604800}});
 }
@@ -55,11 +55,26 @@ async function paperProxy(req,url,ctx){
     const h=paperHeaders(res.headers,download);h.set("X-Paper-Cache","MISS-RANGE");
     return new Response(res.body,{status:206,headers:h});
   }
-  // Full response (no range, or origin ignored range): cache a copy at the edge.
-  const h=paperHeaders(res.headers,download);h.set("X-Paper-Cache","MISS");
-  const out=new Response(res.body,{status:200,headers:h});
-  if(ctx&&ctx.waitUntil)ctx.waitUntil(cache.put(cacheKey,out.clone()).catch(()=>{}));
-  return out;
+  // Origin ignored the range and sent the whole file: buffer it, cache the
+  // full copy at the edge, and answer with just the requested slice so
+  // pdf.js gets page 1 fast instead of waiting for the entire PDF.
+  const buf=await res.arrayBuffer();const total=buf.byteLength;
+  if(ctx&&ctx.waitUntil)ctx.waitUntil(cache.put(cacheKey,new Response(buf.slice(0),{status:200,headers:paperHeaders(null,false)})).catch(()=>{}));
+  if(range){
+    const m=/bytes=(\d*)-(\d*)/.exec(range);
+    let start=m&&m[1]?parseInt(m[1],10):0;
+    let end=m&&m[2]?parseInt(m[2],10):total-1;
+    if(m&&!m[1]&&m[2]){start=Math.max(0,total-parseInt(m[2],10));end=total-1}
+    end=Math.min(end,total-1);
+    if(start>end)return new Response("Range not satisfiable",{status:416,headers:{"Content-Range":`bytes */${total}`}});
+    const h=paperHeaders(null,download);
+    h.set("Content-Range",`bytes ${start}-${end}/${total}`);
+    h.set("Content-Length",String(end-start+1));
+    h.set("X-Paper-Cache","MISS-SLICED");
+    return new Response(buf.slice(start,end+1),{status:206,headers:h});
+  }
+  const h=paperHeaders(null,download);h.set("Content-Length",String(total));h.set("X-Paper-Cache","MISS");
+  return new Response(buf,{status:200,headers:h});
 }
 export default { async fetch(req,env,ctx){
   const url=new URL(req.url);
@@ -70,7 +85,7 @@ export default { async fetch(req,env,ctx){
   const headers=new Headers(res.headers);
   headers.set("Content-Type",isHtml?TYPES.html:(TYPES[ext]||headers.get("content-type")||"application/octet-stream"));
   headers.delete("Content-Disposition");
-  if(isHtml)headers.set("Cache-Control","no-cache, must-revalidate");
+  if(isHtml)headers.set("Cache-Control","no-store, must-revalidate");
   else if(url.pathname.startsWith("/_next/static/")||url.pathname==="/pdf.worker.min.mjs")headers.set("Cache-Control","public, max-age=31536000, immutable");
   return new Response(res.body,{status:res.status,statusText:res.statusText,headers});
 }};
