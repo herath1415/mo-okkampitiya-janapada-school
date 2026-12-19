@@ -12,7 +12,7 @@ function usePapers(grades){
  const [papers,setPapers]=useState(()=>grades.flatMap(g=>cache[g]||[]));
  useEffect(()=>{let live=true;const missing=grades.filter(g=>!cache[g]);
   if(!missing.length){setPapers(grades.flatMap(g=>cache[g]));return}
-  Promise.all(missing.map(g=>fetch(`/data/pp-${g}.json`).then(r=>r.json()).then(d=>{cache[g]=d}).catch(()=>{cache[g]=[]})))
+  Promise.all(missing.map(g=>fetch(`/data/pp-${g}.json`,{cache:'force-cache'}).then(r=>r.json()).then(d=>{cache[g]=d}).catch(()=>{cache[g]=[]})))
    .then(()=>{if(live)setPapers(grades.flatMap(g=>cache[g]||[]))});
   return()=>{live=false}},[key]);
  return papers;
@@ -28,8 +28,8 @@ let pdfjsPromise=null;const loadPdfjs=()=>{if(!pdfjsPromise)pdfjsPromise=import(
 async function downloadWatermarked(paper,subj){
  const [{PDFDocument,StandardFonts,degrees,rgb},pdfBytes,logoBytes]=await Promise.all([
   import('pdf-lib'),
-  fetch(proxyUrl(paper)).then(r=>{if(!r.ok)throw new Error('pdf');return r.arrayBuffer()}),
-  fetch('/logo-watermark.png').then(r=>r.arrayBuffer()).catch(()=>null)
+  fetch(proxyUrl(paper),{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('pdf');return r.arrayBuffer()}),
+  fetch('/logo-watermark.png',{cache:'force-cache'}).then(r=>r.arrayBuffer()).catch(()=>null)
  ]);
  const doc=await PDFDocument.load(pdfBytes,{ignoreEncryption:true});
  const font=await doc.embedFont(StandardFonts.HelveticaBold);
@@ -50,7 +50,18 @@ async function downloadWatermarked(paper,subj){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=fileName(paper);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
 function PaperViewer({paper,lang,p,onClose}){
- const boxRef=useRef(null);const scrollRef=useRef(null);const[status,setStatus]=useState('loading');const[pages,setPages]=useState(0);const[done,setDone]=useState(0);const[zoom,setZoom]=useState(1);const zoomRef=useRef(1);const[downloading,setDownloading]=useState(false);const apiRef=useRef(null);const applyZoom=(z,cx,cy)=>{const el=scrollRef.current;const old=zoomRef.current;const v=Math.min(4,Math.max(1,Math.round(z*100)/100));if(v===old)return;let px=null,py=null,fx=0,fy=0,baseW=0;if(el){const r=el.getBoundingClientRect();fx=(cx==null?r.left+r.width/2:cx)-r.left;fy=(cy==null?r.top+r.height/2:cy)-r.top;px=el.scrollLeft+fx;py=el.scrollTop+fy;const h=boxRef.current&&boxRef.current.querySelector('.pp-pdf-holder');baseW=h?Number(h.dataset.baseW)||0:0}zoomRef.current=v;setZoom(v);if(el&&px!==null){const ratio=v/old;const offOld=baseW?Math.max(0,(el.scrollWidth-baseW*old)/2):0;const wNew=baseW?Math.max(el.clientWidth,baseW*v):el.scrollWidth*ratio;const offNew=baseW?Math.max(0,(wNew-baseW*v)/2):0;const nx=offNew+(px-offOld)*ratio-fx;const ny=14+(py-14)*ratio-fy;requestAnimationFrame(()=>requestAnimationFrame(()=>{el.scrollLeft=nx;el.scrollTop=ny}))}};
+ const boxRef=useRef(null);const wrapRef=useRef(null);const scrollRef=useRef(null);const[status,setStatus]=useState('loading');const[pages,setPages]=useState(0);const[done,setDone]=useState(0);const[zoom,setZoom]=useState(1);const zoomRef=useRef(1);const[downloading,setDownloading]=useState(false);const apiRef=useRef(null);const geoRef=useRef(null);const zoomLabelRef=useRef(null);const animRef=useRef(0);
+ const setZoomLabel=v=>{if(zoomLabelRef.current)zoomLabelRef.current.textContent=Math.round(v*100)+'%'};
+ // Zoom is transform-only: pages are laid out once at 100% and scaled with a
+ // GPU transform inside a sized wrapper. Pinch never re-renders React, never
+ // resizes page holders and never touches scroll until the gesture ends, so
+ // there is no layout thrash / jitter. Commit (wrap size + scroll + transform)
+ // happens synchronously in one frame, so the picture does not jump.
+ const focalPoint=(v,cx,cy)=>{const el=scrollRef.current;const g=geoRef.current;if(!el||!g)return null;const r=el.getBoundingClientRect();const fx=(cx==null?r.left+r.width/2:cx)-r.left;const fy=(cy==null?r.top+r.height/2:cy)-r.top;const old=zoomRef.current;const xoffOld=Math.max(0,(el.clientWidth-g.w*old)/2);const px=(el.scrollLeft+fx-xoffOld)/old;const py=(el.scrollTop+fy-14)/old;return{el,fx,fy,px,py,xoffOld}};
+ const paintZoom=(v,f,cx,cy)=>{const box=boxRef.current;if(!box||!f)return;const el=f.el;const r=el.getBoundingClientRect();const mx=(cx==null?r.left+r.width/2:cx)-r.left;const my=(cy==null?r.top+r.height/2:cy)-r.top;const tx=el.scrollLeft+mx-f.xoffOld-f.px*v;const ty=el.scrollTop+my-14-f.py*v;box.style.transform=`translate(${tx}px,${ty}px) scale(${v})`;setZoomLabel(v)};
+ const commitZoom=(v,f,cx,cy)=>{const el=scrollRef.current;if(f&&cx!=null&&el){const r=el.getBoundingClientRect();f={...f,fx:cx-r.left,fy:cy-r.top}}const box=boxRef.current;const wrap=wrapRef.current;const g=geoRef.current;zoomRef.current=v;setZoom(v);setZoomLabel(v);if(!el||!box||!wrap||!g)return;wrap.style.width=(g.w*v)+'px';wrap.style.height=(g.h*v)+'px';box.style.transform=`scale(${v})`;if(f){const xoffNew=Math.max(0,(el.clientWidth-g.w*v)/2);el.scrollLeft=xoffNew+f.px*v-f.fx;el.scrollTop=14+f.py*v-f.fy}};
+ const applyZoom=(z,cx,cy)=>{const v=Math.min(4,Math.max(1,z));if(Math.abs(v-zoomRef.current)<0.001)return;const f=focalPoint(v,cx,cy);commitZoom(v,f)};
+ const animateZoom=(z,cx,cy)=>{const target=Math.min(4,Math.max(1,z));const from=zoomRef.current;if(Math.abs(target-from)<0.001)return;cancelAnimationFrame(animRef.current);const f=focalPoint(target,cx,cy);const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/240);const e=1-Math.pow(1-k,3);const v=from+(target-from)*e;if(k<1){paintZoom(v,f,cx,cy);animRef.current=requestAnimationFrame(step)}else commitZoom(target,f)};animRef.current=requestAnimationFrame(step)};
  const onCloseRef=useRef(onClose);onCloseRef.current=onClose;const close=useCallback(()=>{if(window.history.state&&window.history.state.ppViewer)window.history.back();else onCloseRef.current()},[]);
  useEffect(()=>{if(!paper)return;setDownloading(false);setZoom(1);zoomRef.current=1;if(!(window.history.state&&window.history.state.ppViewer))window.history.pushState({...window.history.state,ppViewer:1},'');const pop=()=>onCloseRef.current();const f=e=>{if(e.key==='Escape')close()};window.addEventListener('popstate',pop);window.addEventListener('keydown',f);document.body.style.overflow='hidden';return()=>{window.removeEventListener('popstate',pop);window.removeEventListener('keydown',f);document.body.style.overflow=''}},[paper]);
  useEffect(()=>{
@@ -77,7 +88,7 @@ function PaperViewer({paper,lang,p,onClose}){
     const pdfjs=await loadPdfjs();
     // Range streaming: pdf.js fetches only the bytes needed for page 1 first,
     // instead of downloading the whole PDF before showing anything.
-    pdf=await pdfjs.getDocument({url:proxyUrl(paper),rangeChunkSize:131072,disableAutoFetch:true,disableStream:false}).promise;
+    pdf=await pdfjs.getDocument({url:proxyUrl(paper),rangeChunkSize:262144,disableAutoFetch:true,disableStream:false}).promise;
     if(cancelled)return;setPages(pdf.numPages);
     const box=boxRef.current;if(!box)return;box.innerHTML='';
     const first=await pdf.getPage(1);const fb=first.getViewport({scale:1});
@@ -85,10 +96,11 @@ function PaperViewer({paper,lang,p,onClose}){
     const holders=[];
     for(let n=1;n<=pdf.numPages;n++){
      const holder=document.createElement('div');holder.className='pp-pdf-holder';
-     holder.style.width=(cssWidth*zoomRef.current)+'px';holder.style.height=(ph*zoomRef.current)+'px';holder.dataset.page=n;holder.dataset.baseW=cssWidth;holder.dataset.baseH=ph;
+     holder.style.width=cssWidth+'px';holder.style.height=ph+'px';holder.dataset.page=n;holder.dataset.baseW=cssWidth;holder.dataset.baseH=ph;
      if(n>1)holder.innerHTML='<span class="pp-pdf-pageno">'+n+'</span>';
      box.appendChild(holder);holders.push(holder);
     }
+    geoRef.current={w:cssWidth,h:pdf.numPages*ph+(pdf.numPages-1)*14};if(wrapRef.current){wrapRef.current.style.width=cssWidth+'px';wrapRef.current.style.height=geoRef.current.h+'px'}if(boxRef.current)boxRef.current.style.transform='scale(1)';
     apiRef.current={sharpen:()=>{const el=scrollRef.current;if(!el)return;const r=el.getBoundingClientRect();holders.forEach((h,i)=>{const hr=h.getBoundingClientRect();if(hr.bottom>r.top-300&&hr.top<r.bottom+300)enqueue(i+1,h,false,qualityFor())})}};
     enqueue(1,holders[0],true);
     if(pdf.numPages>1)enqueue(2,holders[1]);
@@ -98,15 +110,18 @@ function PaperViewer({paper,lang,p,onClose}){
   })();
   return()=>{cancelled=true;apiRef.current=null;if(observer)observer.disconnect();if(pdf)pdf.destroy().catch(()=>{})};
  },[paper]);
- useEffect(()=>{const box=boxRef.current;if(!box)return;box.querySelectorAll('.pp-pdf-holder').forEach(h=>{const bw=Number(h.dataset.baseW),bh=Number(h.dataset.baseH);if(bw){h.style.width=(bw*zoom)+'px';h.style.height=(bh*zoom)+'px'}});const t=setTimeout(()=>{if(apiRef.current)apiRef.current.sharpen()},380);return()=>clearTimeout(t)},[zoom,pages]);
- useEffect(()=>{const el=scrollRef.current;if(!el||!paper)return;let startDist=0,startZoom=1,lastTap=0;
+ useEffect(()=>{const t=setTimeout(()=>{if(apiRef.current)apiRef.current.sharpen()},300);return()=>clearTimeout(t)},[zoom,pages]);
+ useEffect(()=>{const el=scrollRef.current;if(!el||!paper)return;let pinch=null;let raf=0;let lastTap=0;let tapX=0,tapY=0;
   const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-  const ts=e=>{if(e.touches.length===2){startDist=dist(e.touches);startZoom=zoomRef.current}};
-  const tm=e=>{if(e.touches.length===2&&startDist){e.preventDefault();const mx=(e.touches[0].clientX+e.touches[1].clientX)/2,my=(e.touches[0].clientY+e.touches[1].clientY)/2;applyZoom(startZoom*dist(e.touches)/startDist,mx,my)}};
-  const te=e=>{if(e.touches.length<2)startDist=0};
-  const dbl=e=>{e.preventDefault();applyZoom(zoomRef.current>1.05?1:2,e.clientX,e.clientY)};
-  el.addEventListener('touchstart',ts,{passive:true});el.addEventListener('touchmove',tm,{passive:false});el.addEventListener('touchend',te);el.addEventListener('dblclick',dbl);
-  return()=>{el.removeEventListener('touchstart',ts);el.removeEventListener('touchmove',tm);el.removeEventListener('touchend',te);el.removeEventListener('dblclick',dbl)}},[paper]);
+  const mid=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2];
+  const ts=e=>{if(e.touches.length===2){cancelAnimationFrame(animRef.current);const[mxx,myy]=mid(e.touches);pinch={d0:dist(e.touches),z0:zoomRef.current,f:focalPoint(zoomRef.current,mxx,myy),v:zoomRef.current,mx:mxx,my:myy};if(boxRef.current)boxRef.current.style.willChange='transform'}};
+  const tm=e=>{if(pinch&&e.touches.length===2){e.preventDefault();const[mxx,myy]=mid(e.touches);pinch.v=Math.min(4,Math.max(1,pinch.z0*dist(e.touches)/pinch.d0));pinch.mx=mxx;pinch.my=myy;if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(pinch)paintZoom(pinch.v,pinch.f,pinch.mx,pinch.my)})}};
+  const te=e=>{if(pinch&&e.touches.length<2){cancelAnimationFrame(raf);raf=0;const donePinch=pinch;pinch=null;commitZoom(donePinch.v,donePinch.f,donePinch.mx,donePinch.my);if(boxRef.current)boxRef.current.style.willChange='';lastTap=0;return}
+   if(e.changedTouches&&e.changedTouches.length===1&&e.touches.length===0){const t=e.changedTouches[0];const now=performance.now();if(now-lastTap<320&&Math.hypot(t.clientX-tapX,t.clientY-tapY)<48){lastTap=0;animateZoom(zoomRef.current>1.05?1:2,t.clientX,t.clientY)}else{lastTap=now;tapX=t.clientX;tapY=t.clientY}}};
+  const dbl=e=>{e.preventDefault();animateZoom(zoomRef.current>1.05?1:2,e.clientX,e.clientY)};
+  const gest=e=>e.preventDefault();
+  el.addEventListener('touchstart',ts,{passive:true});el.addEventListener('touchmove',tm,{passive:false});el.addEventListener('touchend',te);el.addEventListener('touchcancel',te);el.addEventListener('dblclick',dbl);el.addEventListener('gesturestart',gest);
+  return()=>{cancelAnimationFrame(raf);cancelAnimationFrame(animRef.current);el.removeEventListener('touchstart',ts);el.removeEventListener('touchmove',tm);el.removeEventListener('touchend',te);el.removeEventListener('touchcancel',te);el.removeEventListener('dblclick',dbl);el.removeEventListener('gesturestart',gest)}},[paper]);
  if(!paper)return null;
  const subj=SUBJECTS[paper.s][lang]||SUBJECTS[paper.s].en;
  const dl=async()=>{if(downloading)return;setDownloading(true);try{await downloadWatermarked(paper,subj)}catch(e){const a=document.createElement('a');a.href=proxyUrl(paper,true);a.download=fileName(paper);document.body.appendChild(a);a.click();a.remove()}setTimeout(()=>setDownloading(false),1200)};
@@ -115,12 +130,12 @@ function PaperViewer({paper,lang,p,onClose}){
    <button type="button" className="pp-viewer-btn pp-viewer-back" onClick={close} aria-label={lang==='si'?'ආපසු':'Back'}><span aria-hidden="true">←</span><span>{lang==='si'?'ආපසු':'Back'}</span></button>
    <strong>{paper.t}</strong>
    {pages>0&&<span className="pp-viewer-pages">{done}/{pages}</span>}
-   <span className="pp-zoom"><button type="button" aria-label="Zoom out" onClick={()=>applyZoom(zoom/1.25)}>−</button><button type="button" aria-label="Reset zoom" onClick={()=>applyZoom(1)}>{Math.round(zoom*100)}%</button><button type="button" aria-label="Zoom in" onClick={()=>applyZoom(zoom*1.25)}>+</button></span><button type="button" className={"pp-viewer-btn pp-viewer-dl"+(downloading?" downloading":"")} onClick={dl} disabled={downloading} aria-live="polite">{downloading?<span className="pp-dl-spinner"/>:<Icons.download/>}<span>{downloading?(lang==='si'?'බාගනිමින්…':'Downloading…'):p.download}</span></button>
+   <span className="pp-zoom"><button type="button" aria-label="Zoom out" onClick={()=>animateZoom(zoomRef.current/1.25)}>−</button><button type="button" aria-label="Reset zoom" onClick={()=>animateZoom(1)}><span ref={zoomLabelRef}>{Math.round(zoom*100)}%</span></button><button type="button" aria-label="Zoom in" onClick={()=>animateZoom(zoomRef.current*1.25)}>+</button></span><button type="button" className={"pp-viewer-btn pp-viewer-dl"+(downloading?" downloading":"")} onClick={dl} disabled={downloading} aria-live="polite">{downloading?<span className="pp-dl-spinner"/>:<Icons.download/>}<span>{downloading?(lang==='si'?'බාගනිමින්…':'Downloading…'):p.download}</span></button>
    <button type="button" className="pp-viewer-btn" onClick={close} aria-label={p.close}><Icons.close/></button></div>
   <div className="pp-pdf-scroll" ref={scrollRef}>
    {status==='loading'&&<div className="pp-pdf-msg"><span className="pp-spinner"/>{lang==='si'?'පළමු පිටුව පූරණය වෙමින්…':'Loading first page…'}</div>}
    {status==='error'&&<div className="pp-pdf-msg">{lang==='si'?'පත්‍රය පෙන්වීමට නොහැකි විය. Download ඔබන්න.':'Could not display this paper. Please use Download.'}</div>}
-   <div ref={boxRef} className="pp-pdf-pages"/>
+   <div ref={wrapRef} className="pp-pdf-wrap"><div ref={boxRef} className="pp-pdf-pages"/></div>
   </div></div>)}
 function PaperRow({paper,lang,p,onView}){
  const subj=SUBJECTS[paper.s][lang]||SUBJECTS[paper.s].en;const[busy,setBusy]=useState(false);
