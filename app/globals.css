@@ -219,22 +219,17 @@ section p,li{font-size:14.5px;line-height:1.68}
 }
 
 
-/* Header motto auto-fit + professional hero title (CSS only, no animation/flash) */
-/* Brand block takes the space the buttons leave; motto words spread across
-   exactly that width and the type scales with the viewport, so
-   Knowledge | Discipline | Service is never cut in half. */
+/* Header brand: original look kept. Only the subtitle size scales down
+   with the screen so Knowledge | Discipline | Service fits in full,
+   in its normal spacing (not spread apart). */
 .header-content{gap:clamp(6px,2vw,10px);padding:0 clamp(12px,4vw,16px)}
 .logo-box{flex:1 1 auto;min-width:0}
-.logo-text{font-size:clamp(13.5px,4.3vw,16px);letter-spacing:clamp(.7px,.42vw,1.6px)}
-.logo-subtitle{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;
- font-size:clamp(6.4px,1.92vw,9.5px);letter-spacing:clamp(.4px,.3vw,1.8px);
- white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.25}
-.logo-subtitle>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.logo-subtitle i{width:3px;height:3px;border-radius:50%;background:var(--sky);flex:none}
+.logo-subtitle{display:block;font-size:clamp(6.5px,1.95vw,9.5px);
+ letter-spacing:clamp(.35px,.28vw,2px);white-space:nowrap;overflow:visible;
+ text-overflow:clip;line-height:1.25}
 .mobile-actions{gap:clamp(5px,1.8vw,8px);flex:none}
 @media(max-width:360px){
  .hamburger-btn,.lang-mobile-btn,.theme-toggle{width:37px;height:37px;border-radius:11px}
- .logo-text{letter-spacing:.6px}
 }
 /* Drawer / desktop sidebar motto: same auto-fit, no ellipsis */
 .drawer-brand>span,.sb-text{min-width:0}
