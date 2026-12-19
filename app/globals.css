@@ -349,5 +349,11 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 .pp-viewer-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
 .pp-viewer-bar strong{flex:1;min-width:0;color:var(--navy);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-viewer-btn{display:flex;align-items:center;gap:6px;flex:none;border:1px solid var(--line);background:var(--pale);color:var(--blue);font-weight:700;font-size:13px;padding:8px 12px;border-radius:999px;cursor:pointer;font-family:inherit}
-.pp-viewer-frame{flex:1;width:100%;border:0;background:#525659}
+.pp-pdf-scroll{flex:1;overflow:auto;background:#3f4750;padding:14px 0 28px;-webkit-overflow-scrolling:touch}
+.pp-pdf-pages{display:flex;flex-direction:column;align-items:center;gap:14px}
+.pp-pdf-page{display:block;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.35);border-radius:2px;max-width:calc(100vw - 24px)}
+.pp-pdf-msg{display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-weight:600;padding:34px 18px;text-align:center}
+.pp-spinner{width:22px;height:22px;flex:none;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:ppspin .8s linear infinite}
+@keyframes ppspin{to{transform:rotate(360deg)}}
+.pp-viewer-pages{flex:none;color:var(--muted);font-size:12px;font-weight:700}
 @media(max-width:560px){.pp-paper{flex-wrap:wrap}.pp-viewer-btn span{display:none}}
