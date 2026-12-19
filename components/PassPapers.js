@@ -4,11 +4,21 @@ import Link from 'next/link';
 import {useLang} from './Shell';
 import {Icons} from './icons';
 import {papersContent} from '../lib/content';
-import data from '../lib/passpapers.json';
-const PAPERS=data.papers, SUBJECTS=data.subjects;
+import meta from '../lib/passpapers-meta.json';
+const SUBJECTS=meta.subjects;
+const cache={};
+function usePapers(grades){
+ const key=grades.join(',');
+ const [papers,setPapers]=useState(()=>grades.flatMap(g=>cache[g]||[]));
+ useEffect(()=>{let live=true;const missing=grades.filter(g=>!cache[g]);
+  if(!missing.length){setPapers(grades.flatMap(g=>cache[g]));return}
+  Promise.all(missing.map(g=>fetch(`/data/pp-${g}.json`).then(r=>r.json()).then(d=>{cache[g]=d}).catch(()=>{cache[g]=[]})))
+   .then(()=>{if(live)setPapers(grades.flatMap(g=>cache[g]||[]))});
+  return()=>{live=false}},[key]);
+ return papers;
+}
 const GRADES=[6,7,8,9,10,11];
-const byGrade=g=>PAPERS.filter(p=>p.g===g);
-const subjectsOf=g=>[...new Set(byGrade(g).map(p=>p.s))].sort((a,b)=>SUBJECTS[a].en.localeCompare(SUBJECTS[b].en));
+const subjectsOf=g=>[...(meta.grades[g]?.subjects||[])].sort((a,b)=>SUBJECTS[a].en.localeCompare(SUBJECTS[b].en));
 function Banner({title,sub}){return(<div className="page-banner"><img className="banner-img" src="/images/library.webp" srcSet="/images/library-640.webp 640w, /images/library.webp 1200w" sizes="100vw" width="1200" height="800" alt=""/><div className="banner-shade"/><div className="banner-in"><h1>{title}</h1>{sub&&<p>{sub}</p>}</div></div>)}
 function useP(){const{lang}=useLang();return{lang,p:papersContent[lang]||papersContent.en}}
 function SearchBar({q,setQ,p}){return(<div className="pp-search"><Icons.search/><input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder={p.search} aria-label={p.search}/>{q&&<button type="button" onClick={()=>setQ('')} aria-label="Clear"><Icons.close/></button>}</div>)}
@@ -67,7 +77,7 @@ function PaperViewer({paper,lang,p,onClose}){
     const pdfjs=await loadPdfjs();
     // Range streaming: pdf.js fetches only the bytes needed for page 1 first,
     // instead of downloading the whole PDF before showing anything.
-    pdf=await pdfjs.getDocument({url:proxyUrl(paper),rangeChunkSize:65536,disableAutoFetch:true,disableStream:false}).promise;
+    pdf=await pdfjs.getDocument({url:proxyUrl(paper),rangeChunkSize:131072,disableAutoFetch:true,disableStream:false}).promise;
     if(cancelled)return;setPages(pdf.numPages);
     const box=boxRef.current;if(!box)return;box.innerHTML='';
     const first=await pdf.getPage(1);const fb=first.getViewport({scale:1});
@@ -116,12 +126,13 @@ function PaperViewer({paper,lang,p,onClose}){
 function PaperRow({paper,lang,p,onView}){
  const subj=SUBJECTS[paper.s][lang]||SUBJECTS[paper.s].en;const[busy,setBusy]=useState(false);
  const dl=async(e)=>{e&&e.stopPropagation();setBusy(true);try{await downloadWatermarked(paper,subj)}catch(e){const a=document.createElement('a');a.href=proxyUrl(paper,true);a.download=fileName(paper);document.body.appendChild(a);a.click();a.remove()}setBusy(false)};
- return(<div className="pp-paper" onPointerEnter={()=>loadPdfjs()} onClick={()=>onView(paper)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')onView(paper)}}>
+ return(<div className="pp-paper" onPointerEnter={()=>{loadPdfjs();fetch(proxyUrl(paper),{headers:{Range:'bytes=0-262143'}}).then(r=>r.arrayBuffer()).catch(()=>{})}} onClick={()=>onView(paper)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')onView(paper)}}>
   <span className="icon-badge"><Icons.news/></span>
   <span className="pp-paper-main"><strong>{paper.t}</strong><small>{p.grade} {paper.g} · {subj} · {paper.y} · {paper.m} · {paper.src}</small></span>
   <button type="button" className="pp-dl pp-view-btn" onClick={e=>{e.stopPropagation();onView(paper)}}><Icons.book/><span>{p.view}</span></button>
   <button type="button" className="pp-dl pp-dl-main" onClick={dl} disabled={busy}><Icons.download/><span>{busy?p.preparing:p.download}</span></button></div>)}
 function SearchResults({q,grade,subject,lang,p,onView}){
+ const PAPERS=usePapers(grade?[grade]:GRADES);
  const tokens=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
  const results=useMemo(()=>{
   if(!tokens.length)return[];
@@ -141,7 +152,7 @@ export function PassPapersHome(){
   <SearchBar q={q} setQ={setQ} p={p}/>
   {q.trim()?<SearchResults q={q} lang={lang} p={p} onView={setViewing}/>:<>
   <p className="lead">{p.intro}</p><h2>{p.chooseGrade}</h2>
-  <div className="pp-grades">{GRADES.map(g=>{const list=byGrade(g);return(
+  <div className="pp-grades">{GRADES.map(g=>{const list={length:meta.grades[g]?.count||0};return(
    <Link key={g} href={`/pass-papers/${g}`} className="pp-grade card">
     <span className="pp-grade-num">{g}</span>
     <strong>{p.grade} {g}{g===11?` · ${p.ol}`:''}</strong>
@@ -155,7 +166,7 @@ export function PassPapersGrade({grade}){
   <SearchBar q={q} setQ={setQ} p={p}/>
   {q.trim()?<SearchResults q={q} grade={g} lang={lang} p={p} onView={setViewing}/>:<>
   <h2>{p.chooseSubject}</h2>
-  <div className="pp-subjects">{subjectsOf(g).map(s=>{const list=byGrade(g).filter(x=>x.s===s);const years=[...new Set(list.map(x=>x.y))];
+  <div className="pp-subjects">{subjectsOf(g).map(s=>{const list={length:meta.grades[g]?.subjectCounts?.[s]||0};const years={length:meta.grades[g]?.subjectYears?.[s]||0};
    return(<Link key={s} href={`/pass-papers/${g}/${s}`} className="pp-subject card">
     <span className="icon-badge"><Icons.book/></span>
     <span className="pp-paper-main"><strong>{SUBJECTS[s][lang]||SUBJECTS[s].en}</strong><small>{list.length} {p.papers} · {years.length} {p.years}</small></span>
@@ -163,8 +174,9 @@ export function PassPapersGrade({grade}){
  </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={()=>setViewing(null)}/></>)}
 export function PassPapersSubject({grade,subject}){
  const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const g=Number(grade);
- const list=byGrade(g).filter(x=>x.s===subject);
+ const all=usePapers([g]);const list=all.filter(x=>x.s===subject);
  const years=[...new Set(list.map(x=>x.y))].sort((a,b)=>b-a);
+ useEffect(()=>{if(!list.length)return;const t=setTimeout(()=>{loadPdfjs();list.slice(0,4).forEach(x=>fetch(proxyUrl(x),{headers:{Range:'bytes=0-131071'}}).then(r=>r.arrayBuffer()).catch(()=>{}))},600);return()=>clearTimeout(t)},[list.length,subject]);
  const name=SUBJECTS[subject]?SUBJECTS[subject][lang]||SUBJECTS[subject].en:subject;
  return(<><Banner title={`${p.grade} ${g} · ${name}`} sub={p.title}/><section>
   <Link className="pp-back" href={`/pass-papers/${g}`}>{p.backSubjects}</Link>
