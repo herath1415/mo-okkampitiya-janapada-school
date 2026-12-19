@@ -20,7 +20,7 @@ function usePapers(grades){
 }
 const GRADES=[6,7,8,9,10,11];
 const subjectsOf=g=>[...(meta.grades[g]?.subjects||[])].sort((a,b)=>SUBJECTS[a].en.localeCompare(SUBJECTS[b].en));
-function Banner({title,sub}){return(<div className="page-banner"><img className="banner-img" src="/images/library-tie-v4-480.webp" srcSet="/images/library-tie-v4-480.webp 480w, /images/library-tie-v4-640.webp 640w, /images/library-tie-v4.webp 1200w" sizes="100vw" width="1200" height="900" decoding="async" fetchPriority="low" alt=""/><div className="banner-shade"/><div className="banner-in"><h1>{title}</h1>{sub&&<p>{sub}</p>}</div></div>)}
+function Banner({title,sub}){return(<div className="page-banner"><img className="banner-img" src="/images/library-tie-v5-480.webp" srcSet="/images/library-tie-v5-480.webp 480w, /images/library-tie-v5-640.webp 640w, /images/library-tie-v5.webp 1200w" sizes="100vw" width="1200" height="900" decoding="async" fetchPriority="low" alt=""/><div className="banner-shade"/><div className="banner-in"><h1>{title}</h1>{sub&&<p>{sub}</p>}</div></div>)}
 function useP(){const{lang}=useLang();return{lang,p:papersContent[lang]||papersContent.en}}
 function SearchBar({q,setQ,p}){return(<div className="pp-search"><Icons.search/><input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder={p.search} aria-label={p.search}/>{q&&<button type="button" onClick={()=>setQ('')} aria-label="Clear"><Icons.close/></button>}</div>)}
 const fileName=(paper)=>{const original=(paper.t||'Paper').replace(/[\\/:*?"<>|]+/g,' ').replace(/[—–·]+/g,'-').replace(/\s+/g,' ').trim();const domain=(typeof window!=='undefined'&&window.location.hostname)||'janapada-school.devofc.workers.dev';return `${original} - ${domain}.pdf`};

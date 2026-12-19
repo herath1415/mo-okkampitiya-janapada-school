@@ -51,7 +51,7 @@ export default function AdminPage(){
     <label>මාතෘකාව (සිංහල)<input value={form.titleSi} onChange={e=>set('titleSi',e.target.value)} maxLength={140}/></label>
     <label>Text (English)<textarea rows={3} value={form.textEn} onChange={e=>set('textEn',e.target.value)} maxLength={500}/></label>
     <label>විස්තරය (සිංහල)<textarea rows={3} value={form.textSi} onChange={e=>set('textSi',e.target.value)} maxLength={500}/></label>
-    <label>Image URL<input value={form.imageUrl} onChange={e=>set('imageUrl',e.target.value)} placeholder="/images/festival-tie-v4-640.webp" maxLength={600}/></label>
+    <label>Image URL<input value={form.imageUrl} onChange={e=>set('imageUrl',e.target.value)} placeholder="/images/festival-tie-v5-640.webp" maxLength={600}/></label>
     <label>Link URL<input value={form.linkUrl} onChange={e=>set('linkUrl',e.target.value)} placeholder="/news" maxLength={600}/></label>
     <label>{si?'පිළිවෙළ (Order)':'Order'}<input type="number" value={form.sortOrder} onChange={e=>set('sortOrder',e.target.value)}/></label>
     <label className="admin-check"><input type="checkbox" checked={!!form.active} onChange={e=>set('active',e.target.checked)}/> {si?'මුල් පිටුවේ පෙන්වන්න (Active)':'Show on home (Active)'}</label>
