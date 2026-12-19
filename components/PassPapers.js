@@ -1,4 +1,5 @@
 'use client';
+import {ToastIcon} from './Toast';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useLang} from './Shell';
@@ -136,7 +137,7 @@ function PaperViewer({paper,lang,p,onClose}){
    <button type="button" className="pp-viewer-btn" onClick={close} aria-label={p.close}><Icons.close/></button></div>
   <div className="pp-pdf-scroll" ref={scrollRef}>
    {status==='loading'&&<div className="pp-pdf-msg"><span className="pp-spinner"/>{lang==='si'?'පළමු පිටුව පූරණය වෙමින්…':'Loading first page…'}</div>}
-   {status==='error'&&<div className="pp-pdf-msg">{lang==='si'?'පත්‍රය පෙන්වීමට නොහැකි විය. Download ඔබන්න.':'Could not display this paper. Please use Download.'}</div>}
+   {status==='error'&&<div className="pp-pdf-msg pp-pdf-error" role="alert"><ToastIcon type="error"/>{lang==='si'?'පත්‍රය පෙන්වීමට නොහැකි විය. Download ඔබන්න.':'Could not display this paper. Please use Download.'}</div>}
    <div ref={wrapRef} className="pp-pdf-wrap"><div ref={boxRef} className="pp-pdf-pages"/></div>
   </div></div>)}
 function PaperRow({paper,lang,p,onView}){
