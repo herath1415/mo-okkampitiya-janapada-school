@@ -145,18 +145,19 @@ function PaperRow({paper,lang,p,onView}){
   <span className="pp-paper-main"><strong>{paper.t}</strong><small>{p.grade} {paper.g} · {subj} · {paper.y} · {paper.m} · {paper.src}</small></span>
   <button type="button" className="pp-dl pp-view-btn" onClick={e=>{e.stopPropagation();onView(paper)}}><Icons.book/><span>{p.view}</span></button>
   <button type="button" className={"pp-dl pp-dl-main"+(busy?" downloading":"")} onClick={dl} disabled={busy} aria-live="polite">{busy?<span className="pp-dl-spinner"/>:<Icons.download/>}<span>{busy?(lang==='si'?'බාගනිමින්…':'Downloading…'):p.download}</span></button></div>)}
-function SearchResults({q,grade,subject,lang,p,onView}){
- const PAPERS=usePapers(grade?[grade]:GRADES);
+function SearchResults({q,grade,subject,lang,p,onView,ol}){
+ const PAPERS=usePapers(ol?['ol']:grade?[grade]:GRADES);
  const tokens=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
  const results=useMemo(()=>{
   if(!tokens.length)return[];
   return PAPERS.filter(x=>{
+   if(ol&&x.y<2015)return false;
    if(grade&&x.g!==grade)return false;
    if(subject&&x.s!==subject)return false;
    const hay=`grade ${x.g} ${x.g} ${SUBJECTS[x.s].en} ${SUBJECTS[x.s].si} ${x.y} ${x.t} ${x.k} ${x.m}`.toLowerCase();
    return tokens.every(t=>hay.includes(t));
   }).slice(0,60);
- },[q,grade,subject]);
+ },[q,grade,subject,ol,PAPERS]);
  if(!tokens.length)return null;
  return(<div className="pp-results"><p className="pp-count">{results.length} {p.results}</p>
   {results.length?results.map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={onView}/>):<p className="lead">{p.noResults}</p>}</div>)}
@@ -165,7 +166,7 @@ export function PassPapersHome(){
  return(<><Banner title={p.title} sub={p.sub}/><section>
   <SearchBar q={q} setQ={setQ} p={p}/>
   {q.trim()?<SearchResults q={q} lang={lang} p={p} onView={setViewing}/>:<>
-  <p className="lead">{p.intro}</p><h2>{p.chooseGrade}</h2>
+  <p className="lead">{p.intro}</p><Link href="/pass-papers/ol" className="pp-subject card" style={{marginBottom:18}}><span className="icon-badge"><Icons.cap/></span><span className="pp-paper-main"><strong>{p.olCard}</strong><small>{p.olCardSub} · {meta.ol?.count||0} {p.papers} · {meta.ol?.subjects?.length||0} {p.subjects}</small></span><Icons.arrow/></Link><h2>{p.chooseGrade}</h2>
   <div className="pp-grades">{GRADES.map(g=>{const list={length:meta.grades[g]?.count||0};return(
    <Link key={g} href={`/pass-papers/${g}`} className="pp-grade card">
     <span className="pp-grade-num">{g}</span>
@@ -196,6 +197,34 @@ export function PassPapersSubject({grade,subject}){
   <Link className="pp-back" href={`/pass-papers/${g}`}>{p.backSubjects}</Link>
   <SearchBar q={q} setQ={setQ} p={p}/>
   {q.trim()?<SearchResults q={q} grade={g} subject={subject} lang={lang} p={p} onView={setViewing}/>:
+  years.map(y=>(<div className="pp-year" key={y}><h2 className="pp-year-title">{y}</h2>
+   {list.filter(x=>x.y===y).map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={setViewing}/>)}</div>))}
+ </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={closeViewer}/></>)}
+
+const olSubjects=()=>[...(meta.ol?.subjects||[])].sort((a,b)=>(SUBJECTS[a]?.en||a).localeCompare(SUBJECTS[b]?.en||b));
+export function OlPassPapersHome(){
+ const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const closeViewer=useCallback(()=>setViewing(null),[]);
+ return(<><Banner title={p.olTitle} sub={p.olSub}/><section>
+  <Link className="pp-back" href="/pass-papers">{p.backGrades}</Link>
+  <SearchBar q={q} setQ={setQ} p={p}/>
+  {q.trim()?<SearchResults q={q} ol lang={lang} p={p} onView={setViewing}/>:<>
+  <p className="lead">{p.olIntro}</p><h2>{p.chooseSubject}</h2>
+  <div className="pp-subjects">{olSubjects().map(s=>{const count=meta.ol?.subjectCounts?.[s]||0;const years=meta.ol?.subjectYears?.[s]||0;const range=meta.ol?.subjectRange?.[s];
+   return(<Link key={s} href={`/pass-papers/ol/${s}`} className="pp-subject card">
+    <span className="icon-badge"><Icons.book/></span>
+    <span className="pp-paper-main"><strong>{SUBJECTS[s]?.[lang]||SUBJECTS[s]?.en||s}</strong><small>{count} {p.papers} · {years} {p.years}{range?` · ${range}`:''}</small></span>
+    <Icons.arrow/></Link>)})}</div></>}
+ </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={closeViewer}/></>)}
+export function OlPassPapersSubject({subject}){
+ const{lang,p}=useP();const[q,setQ]=useState('');const[viewing,setViewing]=useState(null);const closeViewer=useCallback(()=>setViewing(null),[]);
+ const all=usePapers(['ol']);const list=all.filter(x=>x.s===subject&&x.y>=2015);
+ const years=[...new Set(list.map(x=>x.y))].sort((a,b)=>b-a);
+ useEffect(()=>{const t=setTimeout(()=>{loadPdfjs().catch(()=>{})},2500);return()=>clearTimeout(t)},[]);
+ const name=SUBJECTS[subject]?SUBJECTS[subject][lang]||SUBJECTS[subject].en:subject;
+ return(<><Banner title={`${p.ol} · ${name}`} sub={p.olSub}/><section>
+  <Link className="pp-back" href="/pass-papers/ol">{p.backOl}</Link>
+  <SearchBar q={q} setQ={setQ} p={p}/>
+  {q.trim()?<SearchResults q={q} ol subject={subject} lang={lang} p={p} onView={setViewing}/>:
   years.map(y=>(<div className="pp-year" key={y}><h2 className="pp-year-title">{y}</h2>
    {list.filter(x=>x.y===y).map((x,i)=><PaperRow key={x.u+i} paper={x} lang={lang} p={p} onView={setViewing}/>)}</div>))}
  </section><PaperViewer paper={viewing} lang={lang} p={p} onClose={closeViewer}/></>)}
