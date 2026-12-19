@@ -25,6 +25,6 @@ export const Icons={
 };
 export function navSections(d){return[
  {title:d.mainMenu,items:[{href:'/',label:d.home,icon:'home'},{href:'/about',label:d.about,icon:'info'},{href:'/news',label:d.news,icon:'news',badge:d.newBadge}]},
- {title:d.schoolLife,items:[{href:'/academics',label:d.academics,icon:'book'},{href:'/pass-papers',label:d.passPapers||'Pass Papers',icon:'news',badge:d.newBadge},{href:'/admissions',label:d.admissions,icon:'cap'},{href:'/staff',label:d.staff,icon:'users'},{href:'/gallery',label:d.gallery,icon:'image'}]},
+ {title:d.schoolLife,items:[{href:'/academics',label:d.academics,icon:'book'},{href:'/pass-papers',label:d.passPapers||'Pass Papers',icon:'news'},{href:'/pass-papers/ol',label:d.olPassPapers||'O/L Pass Papers',icon:'cap',badge:d.newBadge},{href:'/admissions',label:d.admissions,icon:'cap'},{href:'/staff',label:d.staff,icon:'users'},{href:'/gallery',label:d.gallery,icon:'image'}]},
  {title:d.support,items:[{href:'/contact',label:d.contact,icon:'mail'}]},
 ];}
