@@ -45,6 +45,8 @@ boundary="----"+uuid.uuid4().hex
 worker=(pathlib.Path.home()/"workspace/school-website/worker.js").read_bytes()
 # assets binding name default ASSETS? In metadata assets binding? add bindings
 metadata["bindings"]=[{"type":"assets","name":"ASSETS"}]
+if NAME!="janapada-school":
+ metadata["bindings"].append({"type":"service","name":"FEEDBACK_SVC","service":"janapada-school"})
 if NAME=="janapada-school":
  metadata["bindings"].append({"type":"durable_object_namespace","name":"FEEDBACK_DO","class_name":"FeedbackStore"})
  if os.environ.get("DO_MIGRATE"):
