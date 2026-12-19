@@ -86,6 +86,7 @@ export default { async fetch(req,env,ctx){
   headers.set("Content-Type",isHtml?TYPES.html:(TYPES[ext]||headers.get("content-type")||"application/octet-stream"));
   headers.delete("Content-Disposition");
   if(isHtml)headers.set("Cache-Control","no-store, must-revalidate");
+  else if(url.pathname.startsWith("/data/"))headers.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
   else if(url.pathname.startsWith("/_next/static/")||url.pathname==="/pdf.worker.min.mjs")headers.set("Cache-Control","public, max-age=31536000, immutable");
   return new Response(res.body,{status:res.status,statusText:res.statusText,headers});
 }};
