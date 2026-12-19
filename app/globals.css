@@ -121,13 +121,18 @@ section p,li{color:var(--muted);line-height:1.75}
 .theme-toggle:active{transform:scale(.92)}
 .theme-toggle svg{width:19px;height:19px}
 .hb-right{display:flex;align-items:center;gap:8px}
-::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal}
-::view-transition-old(root){animation:schoolFadeOut .55s ease-out both;z-index:1}
-::view-transition-new(root){animation:schoolRipple .75s cubic-bezier(.2,.7,.2,1) both;z-index:2}
-html[data-nav-transition]::view-transition-old(root){animation:none;opacity:1;z-index:1}
-html[data-nav-transition]::view-transition-new(root){animation:schoolRipple .7s cubic-bezier(.2,.75,.2,1) both;z-index:2}
+/* NovaStore-style circular reveal, lag-free: only the new snapshot is
+   clip-path animated (GPU-composited), old snapshot stays static underneath.
+   No fades, no blur, no per-element color transitions during it. */
+::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation:none}
+::view-transition-old(root){z-index:1}
+::view-transition-new(root){z-index:2;animation:schoolRipple .55s cubic-bezier(.22,.61,.36,1) both;will-change:clip-path}
 @keyframes schoolRipple{from{clip-path:circle(0px at var(--vx,50%) var(--vy,50%))}to{clip-path:circle(var(--vr,150vmax) at var(--vx,50%) var(--vy,50%))}}
-@keyframes schoolFadeOut{from{opacity:1}to{opacity:0}}
+/* while revealing, kill every element transition so nothing repaints under the snapshot */
+html.theme-vt *,html.theme-vt *::before,html.theme-vt *::after{transition:none!important}
+/* light page enter: transform/opacity only */
+.page-enter{animation:pageEnter .22s ease-out both}
+@keyframes pageEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 :root[data-theme="dark"]{color-scheme:dark;--navy:#bfe0ff;--blue:#5ea8ff;--sky:#7cc4ff;--pale:#16294a;--bg:#0a1626;--card:#101f36;--line:#1e3a5f;--text:#e6f1ff;--muted:#a9c2e0;--grad:linear-gradient(90deg,#7cc4ff,#2f80ed,#bfe0ff)}
 :root[data-theme="dark"] body{background:linear-gradient(180deg,#0a1626,#0d1d33 40%,#0a1626)}
 :root[data-theme="dark"] .premium-header,:root[data-theme="dark"] .hb{background:#0d1d33;box-shadow:0 4px 20px rgba(0,0,0,.35)}
@@ -150,5 +155,5 @@ html[data-nav-transition]::view-transition-new(root){animation:schoolRipple .7s 
 .card{transition:transform .18s ease,border-color .18s ease}
 @media(hover:hover){.card:hover{transform:translateY(-3px);border-color:var(--sky)}}
 section{content-visibility:auto;contain-intrinsic-size:auto 600px}
-body,section,.card,.premium-header,.hb,.drawer,.sb{transition:background-color .2s ease,color .2s ease}
+/* no global background/color transitions: they repaint the whole page on theme switch (lag on old phones); the circular reveal covers the change */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
