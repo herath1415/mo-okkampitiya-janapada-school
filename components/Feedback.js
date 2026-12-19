@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {useLang} from './Shell';
+import Toast from './Toast';
 // Adapted from Website-N-TECH app/components/feedback/FeedbackSection.tsx:
 // same logic (rating, reactions, replies, reply likes, own edit/delete 6h,
 // pinned first, newest/top sort, 10-per-page show-more, 8s refresh,
@@ -31,7 +32,7 @@ export default function FeedbackSection({hideHeader=false}={}){
  const[replyFor,setReplyFor]=useState(null);const[replyText,setReplyText]=useState('');
  const[message,setMessage]=useState('');const[rating,setRating]=useState(0);
  const[nameInput,setNameInput]=useState('');const[profileOpen,setProfileOpen]=useState(false);
- const[pendingDelete,setPendingDelete]=useState(null);const[editFor,setEditFor]=useState(null);const[editText,setEditText]=useState('');const[editRating,setEditRating]=useState(0);const[editReplyFor,setEditReplyFor]=useState(null);const[editReplyText,setEditReplyText]=useState('');const[notice,setNotice]=useState('');const[busy,setBusy]=useState(false);
+ const[pendingDelete,setPendingDelete]=useState(null);const[editFor,setEditFor]=useState(null);const[editText,setEditText]=useState('');const[editRating,setEditRating]=useState(0);const[editReplyFor,setEditReplyFor]=useState(null);const[editReplyText,setEditReplyText]=useState('');const[notice,setNotice]=useState(null);const[busy,setBusy]=useState(false);
  const timer=useRef(null);const sigRef=useRef('');const inFlight=useRef(false);const noticeTimer=useRef(null);
  const load=useCallback(async()=>{if(inFlight.current)return;inFlight.current=true;try{const r=await api('list',{sort,limit:PAGE_SIZE});if(r.ok){
    const sig=JSON.stringify([r.items,r.viewer,r.total,r.nextCursor,r.hasMore]);
@@ -44,15 +45,15 @@ export default function FeedbackSection({hideHeader=false}={}){
  const changeSort=v=>{if(v===sort)return;expanded.current=false;sigRef.current='';const c=readCache(v);setItems(c?.items||[]);setTotal(c?.total||0);setNextCursor(c?.nextCursor??null);setHasMore(!!c?.hasMore);if(c?.viewer)setViewer(c.viewer);setSort(v)};
  useEffect(()=>{setNameInput(identity().name);load();
   timer.current=setInterval(()=>{if(!document.hidden)load()},REFRESH_MS);return()=>clearInterval(timer.current)},[load]);
- const flash=m=>{setNotice(m);clearTimeout(noticeTimer.current);noticeTimer.current=setTimeout(()=>setNotice(''),4500)};
+ const flash=(m,type='success')=>{setNotice({text:m,type});clearTimeout(noticeTimer.current);noticeTimer.current=setTimeout(()=>setNotice(null),4500)};
  const saveName=()=>{const n=nameInput.trim().slice(0,60);if(n.length<2)return;try{localStorage.setItem(NAME_KEY,n)}catch{};load()};
  const sorted=items; // server-side sort + cursor pagination (10 per page)
- const act=async(action,payload,optimistic)=>{if(optimistic)setItems(optimistic);const r=await api(action,payload).catch(()=>({ok:false}));if(!r.ok)flash(t.error);await load();return r};
+ const act=async(action,payload,optimistic)=>{if(optimistic)setItems(optimistic);const r=await api(action,payload).catch(()=>({ok:false}));if(!r.ok)flash(t.error,'error');await load();return r};
  const post=async e=>{e.preventDefault();const msg=message.trim().slice(0,MAX_MESSAGE);if(msg.length<2||busy)return;setBusy(true);
   const temp={id:'temp-'+Date.now(),name:viewer.name,picture:viewer.picture,authorAdmin:!!viewer.isAdmin,authorRole:viewer.role||null,rating,message:msg,createdAt:Date.now(),pinned:false,canDelete:false,reactionCounts:{},reactionTotal:0,myReaction:null,replies:[]};
   if(sort==='newest')setItems(prev=>[temp,...prev]);setTotal(t=>t+1);setMessage('');setRating(0);
   const r=await api('post',{message:msg,rating}).catch(()=>({ok:false}));setBusy(false);
-  if(r.ok){flash(t.thanks);sigRef.current='';load()}else{setItems(prev=>prev.filter(i=>i.id!==temp.id));setTotal(t=>Math.max(0,t-1));setMessage(msg);flash(t.error)}};
+  if(r.ok){flash(t.thanks);sigRef.current='';load()}else{setItems(prev=>prev.filter(i=>i.id!==temp.id));setTotal(t=>Math.max(0,t-1));setMessage(msg);flash(t.error,'error')}};
  const react=(item,emoji)=>{setPickerFor(null);act('react',{id:item.id,emoji},items.map(i=>{if(i.id!==item.id)return i;const counts={...i.reactionCounts};let total=i.reactionTotal;if(i.myReaction){counts[i.myReaction]--;total--}let mine=null;if(i.myReaction!==emoji){counts[emoji]=(counts[emoji]||0)+1;total++;mine=emoji}return{...i,reactionCounts:counts,reactionTotal:total,myReaction:mine}}))};
  const confirmDelete=async()=>{const p=pendingDelete;setPendingDelete(null);await act(p.kind==='post'?'delete':'deleteReply',{id:p.id,replyId:p.replyId})};
  return(<section className="fb-section" aria-label={t.title}>
@@ -79,18 +80,18 @@ export default function FeedbackSection({hideHeader=false}={}){
    {viewer.isAdmin&&<button type="button" className="fb-del" onClick={()=>act('pin',{id:item.id})}>{item.pinned?'Unpin':'Pin'}</button>}{(item.canEdit||viewer.isAdmin)&&<button type="button" className="fb-del" onClick={()=>{setEditFor(editFor===item.id?null:item.id);setEditText(item.message);setEditRating(item.rating||0)}}>{t.edit}</button>}{item.canDelete&&<button type="button" className="fb-del" onClick={()=>setPendingDelete({kind:'post',id:item.id})}>{t.delete}</button>}</div>
    {editFor===item.id?<form className="fb-edit-form" onSubmit={async e=>{e.preventDefault();if(editText.trim().length<2)return;const r=await act('edit',{id:item.id,message:editText.trim().slice(0,MAX_MESSAGE),rating:editRating});if(r.ok){setEditFor(null);flash(t.edited)}}}><textarea value={editText} maxLength={MAX_MESSAGE} onChange={e=>setEditText(e.target.value)} rows={3}/><div className="fb-composer-row"><span className="fb-rate">{t.rate} <Stars value={editRating} onRate={setEditRating} rateLabel={t.rate}/></span><span className="fb-edit-btns"><button type="button" className="btn" onClick={()=>setEditFor(null)}>{t.cancel}</button><button className="btn btn-blue">{t.save}</button></span></div></form>:<p className="fb-msg">{item.message}</p>}
    <div className="fb-actions">
-    <span className="fb-react-wrap"><button type="button" className={item.myReaction?'on':''} onClick={()=>viewer.loggedIn?setPickerFor(pickerFor===item.id?null:item.id):flash(t.signInHint)}>{item.myReaction||'👍'} {item.myReaction?t.reacted:t.react}{item.reactionTotal>0?' · '+item.reactionTotal:''}</button>
+    <span className="fb-react-wrap"><button type="button" className={item.myReaction?'on':''} onClick={()=>viewer.loggedIn?setPickerFor(pickerFor===item.id?null:item.id):flash(t.signInHint,'info')}>{item.myReaction||'👍'} {item.myReaction?t.reacted:t.react}{item.reactionTotal>0?' · '+item.reactionTotal:''}</button>
     {pickerFor===item.id&&<><span className="fb-picker-backdrop" aria-hidden="true" onClick={()=>setPickerFor(null)} onTouchStart={()=>setPickerFor(null)}/><span className="fb-picker" role="menu">{REACTIONS.map((e,idx)=><button key={e} type="button" style={{'--i':idx}} className={item.myReaction===e?'on':''} onClick={()=>react(item,e)}>{e}{item.reactionCounts[e]?' '+item.reactionCounts[e]:''}</button>)}</span></>}</span>
     <button type="button" onClick={()=>{setReplyFor(replyFor===item.id?null:item.id);setOpenThreads(o=>({...o,[item.id]:true}))}}>{t.reply}</button>
     {item.replies.length>0&&<button type="button" onClick={()=>setOpenThreads(o=>({...o,[item.id]:!o[item.id]}))}>{openThreads[item.id]?t.hideReplies:item.replies.length+' '+t.replies}</button>}
    </div>
    {openThreads[item.id]&&<div className="fb-replies">{item.replies.map(r=>(<div className="fb-reply" key={r.id}><Avatar name={r.name} picture={r.picture} admin={r.authorAdmin} role={r.authorRole}/><div><strong className="fb-name-inline">{r.name}<Tick role={r.authorRole||(r.authorAdmin?'creator':null)}/></strong> <small>{timeAgo(r.createdAt,si)}</small>{editReplyFor===r.id?<form className="fb-reply-form" onSubmit={async e=>{e.preventDefault();if(!editReplyText.trim())return;const res=await act('editReply',{id:item.id,replyId:r.id,text:editReplyText.trim().slice(0,MAX_REPLY)});if(res.ok){setEditReplyFor(null);flash(t.edited)}}}><input value={editReplyText} maxLength={MAX_REPLY} onChange={e=>setEditReplyText(e.target.value)}/><button className="btn btn-blue">{t.save}</button></form>:<p>{r.text}</p>}
-    <span className="fb-reply-actions"><button type="button" className={r.likedByMe?'on':''} onClick={()=>viewer.loggedIn?act('likeReply',{id:item.id,replyId:r.id}):flash(t.signInHint)}>{t.like}{r.likeCount>0?' · '+r.likeCount:''}</button>
+    <span className="fb-reply-actions"><button type="button" className={r.likedByMe?'on':''} onClick={()=>viewer.loggedIn?act('likeReply',{id:item.id,replyId:r.id}):flash(t.signInHint,'info')}>{t.like}{r.likeCount>0?' · '+r.likeCount:''}</button>
     {(r.canEdit||viewer.isAdmin)&&<button type="button" onClick={()=>{setEditReplyFor(editReplyFor===r.id?null:r.id);setEditReplyText(r.text)}}>{t.edit}</button>}{r.canDelete&&<button type="button" onClick={()=>setPendingDelete({kind:'reply',id:item.id,replyId:r.id})}>{t.delete}</button>}</span></div></div>))}
    {replyFor===item.id&&(viewer.loggedIn?<form className="fb-reply-form" onSubmit={async e=>{e.preventDefault();if(!replyText.trim())return;const r=await act('reply',{id:item.id,text:replyText.trim().slice(0,MAX_REPLY)});if(r.ok){setReplyText('');setReplyFor(null)}}}><input value={replyText} maxLength={MAX_REPLY} onChange={e=>setReplyText(e.target.value)} placeholder={t.replyPh}/><button className="btn btn-blue">{t.reply}</button></form>:<p className="fb-hint">{t.signInHint}</p>)}
    </div>}
   </article>))}
   {hasMore&&<button type="button" className="btn fb-more" disabled={loadingMore} onClick={loadMore}>{loadingMore?'…':t.showMore}</button>}
   {pendingDelete&&<div className="fb-modal" role="dialog" aria-modal="true"><div className="fb-modal-box"><h3>{pendingDelete.kind==='post'?t.delPostTitle:t.delReplyTitle}</h3><p>{pendingDelete.kind==='post'?t.delPostMsg:t.delReplyMsg}</p><div><button type="button" onClick={()=>setPendingDelete(null)}>{t.cancel}</button><button type="button" className="danger" onClick={confirmDelete}>{t.delete}</button></div></div></div>}
-  {notice&&<div className="fb-toast" role="status" aria-live="polite"><span className="fb-toast-icon">✓</span>{notice}</div>}
+  <Toast notice={notice} onClose={()=>setNotice(null)}/>
  </section>)}
