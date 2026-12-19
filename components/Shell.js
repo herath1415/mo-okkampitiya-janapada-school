@@ -31,6 +31,36 @@ export default function Shell({children}){
   const id=setTimeout(pre,2500);return()=>clearTimeout(id);
  },[router]);
  useEffect(()=>{document.documentElement.dataset.sb=collapsed?'mini':'full'},[collapsed]);
+ // App-shell service worker (production only): refresh paints instantly
+ // from a dark/light-separated cache, revalidated in the background, so
+ // no browser-canvas flash while no-store HTML loads. updateViaCache
+ // 'none' + reg.update() keep the SW itself from ever going stale.
+ useEffect(()=>{
+  if(process.env.NODE_ENV!=='production')return;
+  if(!('serviceWorker' in navigator))return;
+  if(location.protocol!=='https:'||/^(localhost|127\.)/.test(location.hostname))return;
+  let reg=null;
+  const sendTheme=()=>{try{const th=document.documentElement.dataset.theme==='dark'?'dark':'light';
+   const target=(reg&&(reg.active||reg.waiting||reg.installing))||navigator.serviceWorker.controller;
+   if(target)target.postMessage({type:'THEME',theme:th})}catch{}};
+  const onTheme=()=>sendTheme();
+  window.addEventListener('school-theme',onTheme);
+  navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'})
+   .then(r=>{reg=r;try{r.update()}catch{}
+    if(r.waiting)try{r.waiting.postMessage({type:'SKIP_WAITING'})}catch{}
+    r.addEventListener('updatefound',()=>{const nw=r.installing;
+     if(nw)nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller){try{nw.postMessage({type:'SKIP_WAITING'})}catch{}}})});
+    sendTheme();
+    // Hand the SW the assets this page already loaded (JS/CSS/hero) so
+    // the first controlled refresh paints with zero network.
+    try{const urls=performance.getEntriesByType('resource').map(e=>e.name)
+      .filter(u=>u.startsWith(location.origin)&&(/\/_next\/static\//.test(u)||/\/images\//.test(u)||/logo\.webp|favicon/.test(u)));
+     const target=r.active||navigator.serviceWorker.controller;
+     if(target&&urls.length)target.postMessage({type:'CACHE_ASSETS',urls})}catch{}
+   }).catch(()=>{});
+  navigator.serviceWorker.ready.then(()=>sendTheme()).catch(()=>{});
+  return()=>window.removeEventListener('school-theme',onTheme);
+ },[]);
  const pathname=usePathname();
  useEffect(()=>{setDrawerOpen(false)},[pathname]);
  const setLang=l=>{
