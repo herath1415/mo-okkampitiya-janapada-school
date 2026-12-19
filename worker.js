@@ -244,10 +244,11 @@ export class FeedbackStore{
    if(!cols.includes("author_role"))this.sql.exec(`ALTER TABLE ${t} ADD COLUMN author_role TEXT NOT NULL DEFAULT ''`)}
 
   this.sql.exec("UPDATE ads SET image_url=REPLACE(image_url,'tie-v5','tie-v6') WHERE image_url LIKE '%tie-v5%'");
+  this.sql.exec("UPDATE ads SET image_url='/images/festival-tie-v7-640.webp' WHERE image_url LIKE '%festival-tie-v6%'");
   if(!this.sql.exec("SELECT v FROM meta WHERE k='ads_seeded_v1'").toArray().length){
    const now=Date.now();
    const seed=[
-    ["seed-festival","Janapada Prathibha Arts Festival 2027","ජනපද ප්‍රතිභා කලා මංගල්‍යය 2027","11–13 January 2027 · Celebrating 75 years","2027 ජනවාරි 11–13 · වසර 75ක සැමරුම","/images/festival-tie-v6-640.webp","/news",1],
+    ["seed-festival","Janapada Prathibha Arts Festival 2027","ජනපද ප්‍රතිභා කලා මංගල්‍යය 2027","11–13 January 2027 · Celebrating 75 years","2027 ජනවාරි 11–13 · වසර 75ක සැමරුම","/images/festival-tie-v7-640.webp","/news",1],
     ["seed-admissions","Admissions — new students welcome","නව සිසුන් බඳවා ගැනීම","Visit the school office during school hours","පාසල් වේලාවන් තුළ පාසල් කාර්යාලයට පැමිණෙන්න","/images/admissions-tie-v6-640.webp","/admissions",2],
     ["seed-papers","Pass Papers for revision","පුනරීක්ෂණයට Pass Papers","Grades 6–11 · O/L 2015 to latest","6–11 ශ්‍රේණි · සා.පෙළ 2015 සිට","/images/library-tie-v6-640.webp","/pass-papers",3]];
    for(const a of seed)this.sql.exec("INSERT OR IGNORE INTO ads(id,title_en,title_si,text_en,text_si,image_url,link_url,active,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,1,?,?,?)",a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7],now,now);
