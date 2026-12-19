@@ -209,7 +209,7 @@ export default { async fetch(req,env,ctx){
   else if(ext==="txt")headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=604800, stale-if-error=604800");
   else if(url.pathname.startsWith("/data/"))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
   else if(url.pathname.startsWith("/_next/static/")||url.pathname==="/pdf.worker.min.mjs")headers.set("Cache-Control","public, max-age=31536000, immutable");
-  else if(["webp","png","jpg","jpeg","svg","ico","woff2"].includes(ext))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
+  else if(url.pathname.startsWith("/images/")&&/-tie-v\d+/.test(url.pathname))headers.set("Cache-Control","public, max-age=31536000, immutable");else if(["webp","png","jpg","jpeg","svg","ico","woff2"].includes(ext))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
   else headers.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
   // Serve HTML already in the visitor's saved theme (cookie set by the theme
   // toggle) so a refresh paints in the right mode from the first frame —
