@@ -260,3 +260,21 @@ section p,li{font-size:14.5px;line-height:1.68}
 .hero h2{margin-top:12px;font-weight:750;text-shadow:0 2px 16px rgba(4,24,54,.5)}
 .hero-sub{text-shadow:0 2px 14px rgba(4,24,54,.55);text-wrap:balance}
 @media(max-width:380px){.hero-title-main{font-size:31px}.eyebrow>span{letter-spacing:1.2px}}
+
+/* Header logo (same as sidebar/drawer) + title shifted slightly right.
+   Title/subtitle keep their original look; sizes only scale to fit. */
+.logo-box{flex-direction:row;align-items:center;gap:clamp(7px,2.2vw,10px)}
+.header-logo{width:38px;height:38px;flex:none;border-radius:12px;object-fit:contain;background:#fff;border:1px solid var(--line)}
+.logo-copy{display:flex;flex-direction:column;min-width:0}
+.logo-text{font-size:clamp(12.5px,3.9vw,16px);letter-spacing:clamp(.7px,.45vw,1.6px)}
+.logo-subtitle{font-size:clamp(5.8px,1.72vw,9.5px);letter-spacing:clamp(.25px,.2vw,2px)}
+@media(max-width:360px){.header-logo{width:34px;height:34px;border-radius:10px}}
+/* Hero school name: ONE solid colour (white) for the whole set,
+   stronger contrast so MO / OKKAMPITIYA JANAPADA SCHOOL reads clearly
+   over the photo in both languages. No gradient split. */
+.hero-shade{background:linear-gradient(180deg,rgba(7,30,66,.42),rgba(7,30,66,.38) 42%,rgba(7,30,66,.72))}
+.hero-title{color:#fff;text-shadow:0 2px 4px rgba(3,18,42,.85),0 4px 22px rgba(3,18,42,.75)}
+.hero-title-top{color:#fff;font-weight:800}
+.hero-title-main{color:#fff}
+.hero-title-main em{background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff;filter:none}
+.hero h2,.hero-sub{color:#fff;text-shadow:0 2px 4px rgba(3,18,42,.8),0 3px 16px rgba(3,18,42,.7)}
