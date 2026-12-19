@@ -446,3 +446,8 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 .fb-modal-box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:380px;width:100%;text-align:center}.fb-modal-box p{color:var(--muted)}
 .fb-modal-box div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.fb-modal-box button{border:1px solid var(--line);background:var(--pale);color:var(--text);border-radius:11px;padding:11px;font-weight:800;cursor:pointer;font-family:inherit}.fb-modal-box button.danger{background:#d92d20;color:#fff;border-color:transparent}
 .fb-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2300;background:var(--navy);color:#fff;font-weight:700;font-size:14px;border-radius:999px;padding:11px 20px;box-shadow:0 16px 36px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+.fb-avatar-img{object-fit:cover}.fb-google-btn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;border-radius:999px;padding:11px 20px;font-weight:700;text-decoration:none;box-shadow:0 2px 8px rgba(18,58,122,.12)}.fb-email{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+
+/* Legal pages (Privacy / Terms) */
+.legal{max-width:860px}.legal article{margin-top:22px}.legal h3{color:var(--navy);font-size:17px;margin:0 0 6px}.legal p{margin:0}
+.footer-legal a{color:#dbeeff;text-decoration:underline;text-underline-offset:3px}.footer-legal a:hover{color:#fff}
