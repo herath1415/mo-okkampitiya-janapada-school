@@ -21,6 +21,7 @@ export const Icons={
  trophy:()=>(<Svg size={20}><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H4a4 4 0 0 0 4 4M16 5h4a4 4 0 0 1-4 4M12 13v4M8 21h8M10 17h4l.5 4h-5z"/></Svg>),
  download:()=>(<Svg size={18}><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></Svg>),
  search:()=>(<Svg size={18}><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></Svg>),
+ translate:()=>(<Svg size={17}><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></Svg>),
  check:()=>(<Svg size={14}><polyline points="4 12.5 9.5 18 20 6"/></Svg>),
 };
 export function navSections(d){return[
