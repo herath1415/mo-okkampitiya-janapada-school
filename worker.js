@@ -169,11 +169,22 @@ export default { async fetch(req,env,ctx){
   // Optimistic caching: refresh paints instantly from cache and revalidates
   // in the background (stale-while-revalidate), so repeat visits/refreshes
   // make ~zero blocking requests. Hashed assets are immutable for a year.
-  if(isHtml||ext==="txt")headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=604800, stale-if-error=604800");
+  if(isHtml){headers.set("Cache-Control","private, max-age=60, stale-while-revalidate=604800, stale-if-error=604800");headers.set("Vary","Cookie")}
+  else if(ext==="txt")headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=604800, stale-if-error=604800");
   else if(url.pathname.startsWith("/data/"))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
   else if(url.pathname.startsWith("/_next/static/")||url.pathname==="/pdf.worker.min.mjs")headers.set("Cache-Control","public, max-age=31536000, immutable");
   else if(["webp","png","jpg","jpeg","svg","ico","woff2"].includes(ext))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
   else headers.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
+  // Serve HTML already in the visitor's saved theme (cookie set by the theme
+  // toggle) so a refresh paints in the right mode from the first frame —
+  // no light/dark flash, no mode flip.
+  if(isHtml&&res.status===200){
+   const m=(req.headers.get("cookie")||"").match(/(?:^|;\s*)school-theme=(dark|light)/);
+   const th=m?m[1]:"light";
+   const html=(await res.text()).replace('<html lang="en">',`<html lang="en" data-theme="${th}" style="background:${th==="dark"?"#0a1626":"#f4f9ff"};color-scheme:${th}">`);
+   headers.delete("Content-Length");
+   return new Response(html,{status:res.status,statusText:res.statusText,headers});
+  }
   return new Response(res.body,{status:res.status,statusText:res.statusText,headers});
 }};
 
