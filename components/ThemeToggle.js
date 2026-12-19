@@ -12,7 +12,7 @@ export default function ThemeToggle({className=''}){
   const cm=document.cookie.match(/(?:^|; )school-theme=([^;]+)/);if(cm)b=P(decodeURIComponent(cm[1]));
   const w=a&&b?(a.ts===b.ts?(a.t==='dark'?a:b):(a.ts>b.ts?a:b)):(a||b);
   return w?w.t:(document.documentElement.dataset.theme==='dark'?'dark':'light')}
- function paint(next){const de=document.documentElement;de.dataset.theme=next;de.style.background=next==='dark'?'#0a1626':'#f4f9ff';de.style.colorScheme=next}
+ function paint(next){const de=document.documentElement;de.dataset.theme=next;de.style.setProperty('background',next==='dark'?'#0a1626':'#f4f9ff','important');de.style.colorScheme=next}
  useEffect(()=>{const th=resolve();paint(th);setTheme(th);
   const on=e=>{if(e.detail==='dark'||e.detail==='light'){paint(e.detail);setTheme(e.detail)}};
   window.addEventListener('school-theme',on);return()=>window.removeEventListener('school-theme',on)},[]);
