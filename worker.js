@@ -157,6 +157,7 @@ async function feedbackApiInner(req,env){
 }
 export default { async fetch(req,env,ctx){
   const url=new URL(req.url);
+  if(url.pathname==="/api/theme"){const t=url.searchParams.get("t")==="dark"?"dark":"light";return new Response(null,{status:204,headers:{"Set-Cookie":`school-theme=${t}:${Date.now()}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`,"Cache-Control":"no-store"}})}
   if(url.pathname==="/api/paper")return paperProxy(req,url,ctx);
   if(url.pathname.startsWith("/api/auth/")){const r=await authRoutes(req,env,url);if(r)return r}
   if(url.pathname==="/api/feedback"){if(!env.FEEDBACK_DO){const b=req.method==="POST"?await req.text():undefined;return env.FEEDBACK_SVC.fetch("https://janapada-school/api/feedback",{method:req.method,headers:{"Content-Type":"application/json",Cookie:req.headers.get("cookie")||""},body:b})}return feedbackApi(req,env)}
@@ -166,10 +167,10 @@ export default { async fetch(req,env,ctx){
   const headers=new Headers(res.headers);
   headers.set("Content-Type",isHtml?TYPES.html:(TYPES[ext]||headers.get("content-type")||"application/octet-stream"));
   headers.delete("Content-Disposition");
-  // Optimistic caching: refresh paints instantly from cache and revalidates
-  // in the background (stale-while-revalidate), so repeat visits/refreshes
-  // make ~zero blocking requests. Hashed assets are immutable for a year.
-  if(isHtml){headers.set("Cache-Control","private, max-age=60, stale-while-revalidate=604800, stale-if-error=604800");headers.set("Vary","Cookie")}
+  // HTML is revalidated on every refresh (no-cache): it is theme-personalised
+  // from the cookie, and serving a cached copy painted the wrong mode after
+  // toggling dark. Assets/data stay long-cached; hashed assets immutable.
+  if(isHtml){headers.set("Cache-Control","private, no-cache, must-revalidate");headers.set("Vary","Cookie")}
   else if(ext==="txt")headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=604800, stale-if-error=604800");
   else if(url.pathname.startsWith("/data/"))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
   else if(url.pathname.startsWith("/_next/static/")||url.pathname==="/pdf.worker.min.mjs")headers.set("Cache-Control","public, max-age=31536000, immutable");
