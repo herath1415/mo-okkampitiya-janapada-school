@@ -822,6 +822,7 @@ img{background:linear-gradient(135deg,#dbeafe,#eff6ff)}
 @media(min-width:900px){.wi-orbit{width:292px}.wi-logo-wrap{width:188px}.wi-name{margin-top:30px}}
 @media(max-height:620px){.wi-orbit{width:196px}.wi-logo-wrap{width:126px}.wi-name{margin-top:16px;font-size:20px}.wi-bar{margin-top:16px}}
 @media(prefers-reduced-motion:reduce){.welcome-intro{display:none}}
+html.intro-skip .welcome-intro{display:none!important}
 
 
 /* Feedback Show more/less + replies: instant, smooth view/hide.

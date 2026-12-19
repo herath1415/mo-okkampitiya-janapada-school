@@ -76,9 +76,14 @@ export function AdsRail({lang}){
   {[0,1,2].map(rep=>ads.map(a=>{
    const inner=<>{a.imageUrl?<img src={a.imageUrl} width="640" height="360" loading="lazy" decoding="async" draggable="false" alt=""/>:null}<span className="ad-body"><strong>{title(a)}</strong>{text(a)&&<span>{text(a)}</span>}</span></>;
    const cls='ad-card'+(a.imageUrl?'':' ad-card-text');
+   // Same-site announcement links (relative or full URL on either school
+   // domain) stay SPA; only truly external links open a new tab.
+   const internal=a.linkUrl&&(a.linkUrl.startsWith('/')&&!a.linkUrl.startsWith('//')
+     ?a.linkUrl
+     :(()=>{try{const u=new URL(a.linkUrl);return /(^|\.)(janapada-school|mo-okkampitiya-janapada-school)\.devofc\.workers\.dev$/.test(u.hostname)?u.pathname+u.search+u.hash:null}catch{return null}})());
    return a.linkUrl
-    ?(a.linkUrl.startsWith('/')
-      ?<Link className={cls} href={a.linkUrl} key={rep+a.id} tabIndex={key==='b'?-1:undefined} draggable="false">{inner}</Link>
+    ?(internal
+      ?<Link className={cls} href={internal} key={rep+a.id} tabIndex={key==='b'?-1:undefined} draggable="false">{inner}</Link>
       :<a className={cls} href={a.linkUrl} target="_blank" rel="noopener noreferrer" key={rep+a.id} tabIndex={key==='b'?-1:undefined} draggable="false">{inner}</a>)
     :<article className={cls} key={rep+a.id}>{inner}</article>;
   }))}

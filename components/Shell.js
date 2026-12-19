@@ -44,6 +44,27 @@ export default function Shell({children}){
  },[]);
  const pathname=usePathname();
  useEffect(()=>{setDrawerOpen(false)},[pathname]);
+ // Every internal page link navigates SPA-style, never a full refresh:
+ // Next <Link> already does this, and this guard catches any plain <a>
+ // (e.g. an admin announcement link pasted as a full same-site URL) so
+ // page-to-page moves keep state and never replay the welcome intro.
+ // Auth/API, downloads, mailto/tel, new-tab and modified clicks are left
+ // to the browser.
+ useEffect(()=>{
+  const onClick=e=>{
+   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+   const a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
+   if(!a||a.target==='_blank'||a.hasAttribute('download'))return;
+   let u;try{u=new URL(a.href,window.location.href)}catch{return}
+   if(u.origin!==window.location.origin)return;
+   if(u.pathname.startsWith('/api/'))return;
+   if(/\.(pdf|zip|png|jpe?g|webp|ico|txt|xml|webmanifest)$/i.test(u.pathname))return;
+   e.preventDefault();
+   router.push(u.pathname+u.search+u.hash);
+  };
+  document.addEventListener('click',onClick);
+  return()=>document.removeEventListener('click',onClick);
+ },[router]);
  const setLang=l=>{
   if(l===lang)return;
   try{localStorage.setItem('school-lang',l)}catch{}

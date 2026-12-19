@@ -10,6 +10,12 @@ function Letters({text,base=0}){return <>{[...text].map((ch,i)=><span key={i} cl
 export default function WelcomeIntro(){
  const [gone,setGone]=useState(false);
  useEffect(()=>{
+  // Intro plays once per tab session on a full load/refresh only. The boot
+  // script adds html.intro-skip before paint when this load is a page-to-page
+  // navigation in a session that already saw it, so it can never replay
+  // between pages even if a navigation falls back to a full load.
+  try{sessionStorage.setItem('janapada-intro-played','1')}catch{}
+  if(document.documentElement.classList.contains('intro-skip')){setGone(true);return}
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){setGone(true);return}
   const t=setTimeout(()=>setGone(true),5050);
   return()=>clearTimeout(t);
