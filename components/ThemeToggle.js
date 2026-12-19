@@ -23,6 +23,9 @@ export default function ThemeToggle({className=''}){
   // is dropped, so the Worker serves the next refresh already in this mode.
   try{fetch('/api/theme?t='+next,{keepalive:true,credentials:'same-origin'}).catch(()=>{})}catch{}
   try{window.dispatchEvent(new CustomEvent('school-theme',{detail:next}))}catch{}
+  // Tell the service worker immediately so the next refresh serves the
+  // cached shell in this mode, not the previous one.
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'THEME',theme:next})}catch{}
   flushSync(()=>setTheme(next))}
  function toggle(e){
   if(busy.current)return;
