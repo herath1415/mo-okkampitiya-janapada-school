@@ -41,7 +41,14 @@ export function StaffPage(){const{d}=useLang();const U=Icons.users;return(<><Ban
 export function GalleryPage(){const{d}=useLang();return(<><Banner img="sports" title={d.gallery}/><section><p className="lead">{d.galleryText}</p><div className="grid gallery-grid">{imgs.map((n,i)=><figure className="photo" key={n}><Img n={n} sizes="(max-width:700px) 100vw, 50vw"/><figcaption>{d.galleryCaptions[i]}</figcaption></figure>)}</div></section></>)}
 export function ContactPage(){const{d}=useLang();const P=Icons.pin;return(<><Banner img="hero" title={d.contact}/><section><div className="split"><div className="card"><h3>{d.office}</h3><p className="lead">{d.name}</p><p className="contact-line"><span className="icon-badge"><P/></span>{d.address}</p><p>{d.contactText}</p></div><Img n="hero" className="round-img"/></div></section></>)}
 
-export function FeedbackPage(){const{d}=useLang();return(<><Banner img="library" title={d.feedback||'Feedback'} sub={d.motto}/><FeedbackSection/></>)}
+export function FeedbackPage(){const{d,lang}=useLang();const si=lang==='si';return(<>
+<div className="fb-hero"><Img n="library" className="fb-hero-img" sizes="100vw" eager/><div className="fb-hero-shade"/>
+<div className="fb-hero-in"><p className="fb-hero-pill"><span>{d.motto}</span></p>
+<h1 className="fb-hero-title">{d.feedback||'Feedback'}</h1>
+<div className="hero-rule" aria-hidden="true"><span/></div>
+<p className="fb-hero-sub">{si?'අපගේ පාසල සහ ඔබේ අත්දැකීම ගැන ඔබේ අදහස් බෙදාගන්න.':'Share your thoughts about our school and your experience with us.'}</p>
+</div></div>
+<FeedbackSection hideHeader/></>)}
 
 function LegalPage({kind}){const{lang}=useLang();const c=(legalContent[lang]||legalContent.en)[kind];return(<><Banner img="library" title={c.title} sub={c.updated}/><section className="legal"><p className="lead">{c.intro}</p>{c.sections.map(([t,x])=><article key={t}><h3>{t}</h3><p>{x}</p></article>)}</section></>)}
 export function PrivacyPage(){return <LegalPage kind="privacy"/>}
