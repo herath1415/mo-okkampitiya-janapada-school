@@ -376,3 +376,11 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 @keyframes pptools{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .pp-pdf-holder,.pp-pdf-page{max-width:none!important}
 .pp-pdf-holder .pp-pdf-page{width:100%;height:100%}
+
+/* View button must always be tappable on phones: big target, above card,
+   never blocked by overlays or touch handlers. */
+.pp-paper{cursor:pointer}
+.pp-view-btn{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;min-height:44px;min-width:44px;justify-content:center}
+.pp-dl-main{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;min-height:44px}
+.drawer-overlay{pointer-events:none}
+.drawer-overlay.open{pointer-events:auto}
