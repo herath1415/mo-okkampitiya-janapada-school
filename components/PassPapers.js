@@ -13,7 +13,8 @@ function Banner({title,sub}){return(<div className="page-banner"><img className=
 function useP(){const{lang}=useLang();return{lang,p:papersContent[lang]||papersContent.en}}
 function SearchBar({q,setQ,p}){return(<div className="pp-search"><Icons.search/><input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder={p.search} aria-label={p.search}/>{q&&<button type="button" onClick={()=>setQ('')} aria-label="Clear"><Icons.close/></button>}</div>)}
 const proxyUrl=(paper,download=false)=>`/api/paper?u=${encodeURIComponent(paper.u)}${download?'&download=1':''}`;
-const fileName=(paper,subj)=>`MO-Okkampitiya-Janapada-School-Grade-${paper.g}-${subj.replace(/[^A-Za-z0-9]+/g,'-')}-${paper.y}-${paper.k.replace(/[^A-Za-z0-9]+/g,'-')}.pdf`;
+const fileName=(paper)=>{const original=(paper.t||'Paper').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();const domain=(typeof window!=='undefined'&&window.location.hostname)||'janapada-school.devofc.workers.dev';return `${original} - ${domain}.pdf`};
+let pdfjsPromise=null;const loadPdfjs=()=>{if(!pdfjsPromise)pdfjsPromise=import('pdfjs-dist').then(m=>{m.GlobalWorkerOptions.workerSrc='/pdf.worker.min.mjs';return m});return pdfjsPromise};
 async function downloadWatermarked(paper,subj){
  const [{PDFDocument,StandardFonts,degrees,rgb},pdfBytes,logoBytes]=await Promise.all([
   import('pdf-lib'),
@@ -36,60 +37,76 @@ async function downloadWatermarked(paper,subj){
  doc.setTitle(`${label} - Grade ${paper.g} ${subj} ${paper.y}`);
  doc.setAuthor(label);
  const bytes=await doc.save();
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=fileName(paper,subj);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=fileName(paper);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 function PaperViewer({paper,lang,p,onClose}){
- const boxRef=useRef(null);const[status,setStatus]=useState('loading');const[pages,setPages]=useState(0);const[done,setDone]=useState(0);
- useEffect(()=>{const f=e=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',f);document.body.style.overflow='hidden';return()=>{window.removeEventListener('keydown',f);document.body.style.overflow=''}},[onClose]);
+ const boxRef=useRef(null);const scrollRef=useRef(null);const[status,setStatus]=useState('loading');const[pages,setPages]=useState(0);const[done,setDone]=useState(0);
+ const close=()=>{if(window.history.state&&window.history.state.ppViewer)window.history.back();else onClose()};
+ useEffect(()=>{if(!paper)return;window.history.pushState({ppViewer:1},'');const pop=()=>onClose();const f=e=>{if(e.key==='Escape')close()};window.addEventListener('popstate',pop);window.addEventListener('keydown',f);document.body.style.overflow='hidden';return()=>{window.removeEventListener('popstate',pop);window.removeEventListener('keydown',f);document.body.style.overflow=''}},[paper,onClose]);
  useEffect(()=>{
-  if(!paper)return;let cancelled=false;let pdf=null;
+  if(!paper)return;let cancelled=false;let pdf=null;let observer=null;const rendered=new Set();const queue=[];let rendering=false;
+  const renderPage=async(n,holder)=>{
+   if(cancelled||rendered.has(n))return;rendered.add(n);
+   try{
+    const page=await pdf.getPage(n);if(cancelled)return;
+    const cssWidth=Math.min(920,Math.max(280,(boxRef.current?boxRef.current.clientWidth:360)-24));
+    const base=page.getViewport({scale:1});const dpr=Math.min(window.devicePixelRatio||1,1.5);
+    const viewport=page.getViewport({scale:(cssWidth/base.width)*dpr});
+    const canvas=document.createElement('canvas');canvas.className='pp-pdf-page';
+    canvas.width=Math.floor(viewport.width);canvas.height=Math.floor(viewport.height);
+    canvas.style.width=cssWidth+'px';canvas.style.height=(cssWidth*base.height/base.width)+'px';
+    canvas.setAttribute('aria-label','Page '+n);holder.replaceChildren(canvas);
+    await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport}).promise;
+    if(!cancelled){setDone(d=>Math.max(d,rendered.size));if(n===1)setStatus('ready')}
+   }catch(e){rendered.delete(n);if(n===1&&!cancelled)setStatus('error')}
+  };
+  const pump=async()=>{if(rendering)return;rendering=true;while(queue.length&&!cancelled){const job=queue.shift();await renderPage(job.n,job.holder)}rendering=false};
+  const enqueue=(n,holder,front=false)=>{if(rendered.has(n)||queue.some(j=>j.n===n))return;front?queue.unshift({n,holder}):queue.push({n,holder});pump()};
   (async()=>{
    try{
     setStatus('loading');setDone(0);setPages(0);
-    const [pdfjs,res]=await Promise.all([import('pdfjs-dist'),fetch(proxyUrl(paper))]);
-    if(!res.ok)throw new Error('fetch '+res.status);
-    const data=await res.arrayBuffer();
-    pdfjs.GlobalWorkerOptions.workerSrc='/pdf.worker.min.mjs';
-    pdf=await pdfjs.getDocument({data}).promise;
+    const pdfjs=await loadPdfjs();
+    // Range streaming: pdf.js fetches only the bytes needed for page 1 first,
+    // instead of downloading the whole PDF before showing anything.
+    pdf=await pdfjs.getDocument({url:proxyUrl(paper),rangeChunkSize:65536,disableAutoFetch:true,disableStream:false}).promise;
     if(cancelled)return;setPages(pdf.numPages);
     const box=boxRef.current;if(!box)return;box.innerHTML='';
-    const cssWidth=Math.min(920,Math.max(280,box.clientWidth-24));
-    const dpr=Math.min(window.devicePixelRatio||1,2);
+    const first=await pdf.getPage(1);const fb=first.getViewport({scale:1});
+    const cssWidth=Math.min(920,Math.max(280,box.clientWidth-24));const ph=cssWidth*fb.height/fb.width;
+    const holders=[];
     for(let n=1;n<=pdf.numPages;n++){
-     if(cancelled)return;
-     const page=await pdf.getPage(n);
-     const base=page.getViewport({scale:1});
-     const viewport=page.getViewport({scale:(cssWidth/base.width)*dpr});
-     const canvas=document.createElement('canvas');
-     canvas.className='pp-pdf-page';canvas.width=Math.floor(viewport.width);canvas.height=Math.floor(viewport.height);
-     canvas.style.width=cssWidth+'px';canvas.style.height=(cssWidth*base.height/base.width)+'px';
-     canvas.setAttribute('aria-label','Page '+n);
-     box.appendChild(canvas);
-     await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-     if(!cancelled){setDone(n);if(n===1)setStatus('ready')}
+     const holder=document.createElement('div');holder.className='pp-pdf-holder';
+     holder.style.width=cssWidth+'px';holder.style.height=ph+'px';holder.dataset.page=n;
+     if(n>1)holder.innerHTML='<span class="pp-pdf-pageno">'+n+'</span>';
+     box.appendChild(holder);holders.push(holder);
     }
-    if(!cancelled)setStatus('ready');
+    enqueue(1,holders[0],true);
+    if(pdf.numPages>1)enqueue(2,holders[1]);
+    observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting)enqueue(Number(e.target.dataset.page),e.target)},{root:scrollRef.current,rootMargin:'900px 0px'});
+    holders.slice(2).forEach(h=>observer.observe(h));
    }catch(e){console.error(e);if(!cancelled)setStatus('error')}
   })();
-  return()=>{cancelled=true;if(pdf)pdf.destroy().catch(()=>{})};
+  return()=>{cancelled=true;if(observer)observer.disconnect();if(pdf)pdf.destroy().catch(()=>{})};
  },[paper]);
  if(!paper)return null;
  const subj=SUBJECTS[paper.s][lang]||SUBJECTS[paper.s].en;
- const dl=()=>downloadWatermarked(paper,subj).catch(()=>{const a=document.createElement('a');a.href=proxyUrl(paper,true);a.download=fileName(paper,subj);document.body.appendChild(a);a.click();a.remove()});
+ const dl=()=>downloadWatermarked(paper,subj).catch(()=>{const a=document.createElement('a');a.href=proxyUrl(paper,true);a.download=fileName(paper);document.body.appendChild(a);a.click();a.remove()});
  return(<div className="pp-viewer" role="dialog" aria-modal="true" aria-label={p.viewTitle}>
-  <div className="pp-viewer-bar"><strong>{paper.t}</strong>
+  <div className="pp-viewer-bar">
+   <button type="button" className="pp-viewer-btn pp-viewer-back" onClick={close} aria-label={lang==='si'?'ආපසු':'Back'}><span aria-hidden="true">←</span><span>{lang==='si'?'ආපසු':'Back'}</span></button>
+   <strong>{paper.t}</strong>
    {pages>0&&<span className="pp-viewer-pages">{done}/{pages}</span>}
    <button type="button" className="pp-viewer-btn" onClick={dl}><Icons.download/><span>{p.download}</span></button>
-   <button type="button" className="pp-viewer-btn" onClick={onClose} aria-label={p.close}><Icons.close/></button></div>
-  <div className="pp-pdf-scroll">
-   {status==='loading'&&<div className="pp-pdf-msg"><span className="pp-spinner"/>{lang==='si'?'පත්‍රය පූරණය වෙමින්…':'Loading paper…'}</div>}
+   <button type="button" className="pp-viewer-btn" onClick={close} aria-label={p.close}><Icons.close/></button></div>
+  <div className="pp-pdf-scroll" ref={scrollRef}>
+   {status==='loading'&&<div className="pp-pdf-msg"><span className="pp-spinner"/>{lang==='si'?'පළමු පිටුව පූරණය වෙමින්…':'Loading first page…'}</div>}
    {status==='error'&&<div className="pp-pdf-msg">{lang==='si'?'පත්‍රය පෙන්වීමට නොහැකි විය. Download ඔබන්න.':'Could not display this paper. Please use Download.'}</div>}
    <div ref={boxRef} className="pp-pdf-pages"/>
   </div></div>)}
 function PaperRow({paper,lang,p,onView}){
  const subj=SUBJECTS[paper.s][lang]||SUBJECTS[paper.s].en;const[busy,setBusy]=useState(false);
- const dl=async(e)=>{e&&e.stopPropagation();setBusy(true);try{await downloadWatermarked(paper,subj)}catch(e){const a=document.createElement('a');a.href=proxyUrl(paper,true);a.download=fileName(paper,subj);document.body.appendChild(a);a.click();a.remove()}setBusy(false)};
- return(<div className="pp-paper" onClick={()=>onView(paper)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')onView(paper)}}>
+ const dl=async(e)=>{e&&e.stopPropagation();setBusy(true);try{await downloadWatermarked(paper,subj)}catch(e){const a=document.createElement('a');a.href=proxyUrl(paper,true);a.download=fileName(paper);document.body.appendChild(a);a.click();a.remove()}setBusy(false)};
+ return(<div className="pp-paper" onPointerEnter={()=>loadPdfjs()} onTouchStart={()=>loadPdfjs()} onClick={()=>onView(paper)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter')onView(paper)}}>
   <span className="icon-badge"><Icons.news/></span>
   <span className="pp-paper-main"><strong>{paper.t}</strong><small>{p.grade} {paper.g} · {subj} · {paper.y} · {paper.m} · {paper.src}</small></span>
   <button type="button" className="pp-dl" onClick={()=>onView(paper)}><Icons.book/><span>{p.view}</span></button>
