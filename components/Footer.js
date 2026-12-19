@@ -11,7 +11,7 @@ export default function Footer({d}){
    </div>
    <div className="footer-bottom">
     <p>&copy; {new Date().getFullYear()} <span className="footer-white">{d.name}</span>. {d.allRightsReserved}</p>
-    <p>{d.motto}</p>
+    <p>{d.motto}</p><p className="footer-legal"><Link href="/privacy">{d.privacy||'Privacy Policy'}</Link><span aria-hidden="true"> · </span><Link href="/terms">{d.terms||'Terms of Service'}</Link></p>
    </div>
   </footer>
  );
