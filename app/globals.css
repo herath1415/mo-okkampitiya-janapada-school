@@ -315,3 +315,32 @@ html[data-lang="si"] .hero-title-top{font-size:clamp(17px,5.1vw,24px);letter-spa
 .profile-list dd{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
 .about-source{margin-top:22px;font-size:12.5px;opacity:.85}
 @media(max-width:800px){.about-stats{grid-template-columns:repeat(2,1fr)}.vm-grid{grid-template-columns:1fr}.timeline::before{left:38px}.tl-item{grid-template-columns:76px 1fr;gap:12px}.tl-year{font-size:13px}.profile-list>div{grid-template-columns:118px 1fr}}
+
+/* Academics + Pass Papers */
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{padding:6px 12px;border-radius:999px;background:var(--pale);border:1px solid var(--line);color:var(--navy);font-size:13px;font-weight:600}
+.btn-blue{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff}
+:root[data-theme="dark"] .btn-blue{background:linear-gradient(135deg,#1b4a8f,#2f80ed);color:#fff}
+.pp-search{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 8px 6px 18px;color:var(--blue);box-shadow:0 6px 18px rgba(47,128,237,.10);margin-bottom:22px}
+.pp-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:15px;padding:9px 0;font-family:inherit}
+.pp-search input::placeholder{color:var(--muted)}
+.pp-search button{width:34px;height:34px;flex:none;border:0;border-radius:50%;background:var(--pale);color:var(--navy);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pp-back{display:inline-block;margin-bottom:16px;color:var(--blue);font-weight:700;text-decoration:none;font-size:14px}
+.pp-grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:16px;margin-top:22px}
+.pp-grade{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;text-decoration:none;padding:26px 16px}
+.pp-grade-num{width:64px;height:64px;border-radius:20px;background:var(--grad);color:#fff;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(47,128,237,.28)}
+.pp-grade strong{color:var(--navy);font-size:17px}
+.pp-grade small,.pp-subject small,.pp-paper small{color:var(--muted);font-size:12.5px;line-height:1.5}
+.pp-subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:22px}
+.pp-subject{display:flex;align-items:center;gap:12px;text-decoration:none;padding:16px 18px;color:var(--blue)}
+.pp-subject strong{color:var(--navy);font-size:15px;display:block;line-height:1.4}
+.pp-paper-main{flex:1;min-width:0}
+.pp-paper-main strong{display:block}
+.pp-paper-main small{display:block;margin-top:2px}
+.pp-year{margin-top:26px}
+.pp-year-title{font-size:22px!important}
+.pp-paper{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:10px;text-decoration:none;box-shadow:0 3px 10px rgba(47,128,237,.06)}
+.pp-paper strong{color:var(--navy);font-size:14.5px;line-height:1.45}
+.pp-dl{display:flex;align-items:center;gap:6px;flex:none;background:var(--pale);border:1px solid var(--line);color:var(--blue);font-weight:700;font-size:12.5px;padding:8px 12px;border-radius:999px}
+.pp-count{font-weight:700;color:var(--blue)}
+@media(max-width:560px){.pp-dl span{display:none}.pp-grades{grid-template-columns:repeat(2,1fr)}}
