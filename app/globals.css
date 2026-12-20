@@ -1153,3 +1153,15 @@ html[data-theme="dark"] .vl-skel{background:linear-gradient(110deg,#12263f 30%,#
 .vl-set-now{margin-left:auto;font-size:11px;font-weight:500;opacity:.65}
 
 .vl-hdwait{position:absolute;inset:0;z-index:6;pointer-events:none}.vl-hdwait img{width:100%;height:100%;object-fit:cover;display:block}.vl-hdwait .vl-spinner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+
+/* Anti-shake / anti-flicker 2026-12-20: huge scaled iframe layer must not
+   repaint the whole page. No will-change on the 1920px stage, paint
+   containment + isolation on the player, stable sizing (svh not dvh so
+   mobile URL-bar show/hide cannot resize/shake the player). */
+.vl-player{contain:layout paint;isolation:isolate;transform:translateZ(0);backface-visibility:hidden}
+.vl-video{will-change:auto!important;backface-visibility:hidden}
+.vl-poster,.vl-hdwait,.vl-end-cover{contain:paint}
+.vl-poster img,.vl-hdwait img{pointer-events:none}
+@media(min-width:641px){.vl-player{width:min(100%,920px,calc((100svh - 210px)*16/9))}}
+html{overflow-anchor:none}
+body{overflow-anchor:none}
