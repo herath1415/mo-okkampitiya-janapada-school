@@ -58,11 +58,12 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   apply();let ro=null;try{ro=new ResizeObserver(fit);ro.observe(el)}catch(_){window.addEventListener('resize',fit)}
   return()=>{if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();else window.removeEventListener('resize',fit)}},[stageW]);
  const setCover=mode=>{qCoverRef.current=mode;setQCover(mode);clearTimeout(qCoverTimer.current);
-  if(mode==='loading')qCoverTimer.current=setTimeout(()=>{qCoverRef.current=null;setQCover(null)},8000)};
+  if(mode==='loading')qCoverTimer.current=setTimeout(()=>fadeCover(),8000)};
+ const fadeCover=()=>{if(!qCoverRef.current||qCoverRef.current==='leaving')return;qCoverRef.current='leaving';setQCover('leaving');clearTimeout(qCoverTimer.current);qCoverTimer.current=setTimeout(()=>{qCoverRef.current=null;setQCover(null)},480)};
  const coverStable=()=>{if(qCoverRef.current!=='loading')return;clearTimeout(qCoverTimer.current);
   /* YT title/avatar/pause overlay shows during loadVideoById reload and
      fades once playing; keep our poster cover up until playback is stable. */
-  qCoverTimer.current=setTimeout(()=>{qCoverRef.current=null;setQCover(null)},1300)};
+  qCoverTimer.current=setTimeout(()=>fadeCover(),1300)};
  useEffect(()=>{const save=()=>{const p=playerRef.current;if(p&&p.getCurrentTime&&progRef.current){try{const t=p.getCurrentTime()||0;if(t>3)progRef.current(t)}catch(_){}}};window.addEventListener('beforeunload',save);document.addEventListener('visibilitychange',save);return()=>{window.removeEventListener('beforeunload',save);document.removeEventListener('visibilitychange',save);save()}},[]);
  useEffect(()=>{const f=()=>{const full=!!(document.fullscreenElement||document.webkitFullscreenElement);setIsFull(full);if(!full){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}};document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
  useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(startRef.current||0);setDuration(0);
@@ -152,10 +153,10 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
    <span className="vl-poster-play">{I.play}</span>
   </button>}
   {hdWait&&started&&!ended&&<div className="vl-hdwait" aria-hidden="true"><img src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} onError={e=>{e.currentTarget.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}} alt=""/><span className="vl-spinner"/></div>}
-  {qCover&&started&&!ended&&<div className="vl-qcover" aria-hidden={qCover==='loading'}>
+  {qCover&&started&&!ended&&<div className={`vl-qcover${qCover==='leaving'?' leaving':''}`} aria-hidden={qCover==='loading'||qCover==='leaving'}>
    <img src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} srcSet={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg 480w, https://i.ytimg.com/vi/${videoId}/sddefault.jpg 640w, https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg 1280w`} sizes="(max-width:640px) 100vw, 920px" onError={e=>{const im=e.currentTarget;if(im.dataset.fb)return;im.dataset.fb=1;im.removeAttribute('srcset');im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}} onLoad={e=>{const im=e.currentTarget;if(im.naturalWidth&&im.naturalWidth<=120&&!im.dataset.fb){im.dataset.fb=1;im.removeAttribute('srcset');im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}}} alt=""/>
    <span className="vl-poster-shade"/>
-   {qCover==='loading'?<span className="vl-spinner vl-qcover-spin"/>:<button type="button" className="vl-poster-play vl-qcover-play" onClick={togglePlay} aria-label="Play">{I.play}</button>}
+   {qCover==='loading'||qCover==='leaving'?<span className="vl-spinner vl-qcover-spin"/>:<button type="button" className="vl-poster-play vl-qcover-play" onClick={togglePlay} aria-label="Play">{I.play}</button>}
   </div>}
   {ended?(<div className="vl-end-cover">
    <img src={`https://i.ytimg.com/vi/${(nextLesson&&nextLesson.id)||videoId}/maxresdefault.jpg`} onError={e=>{if(!e.currentTarget.src.includes('mqdefault'))e.currentTarget.src=`https://i.ytimg.com/vi/${(nextLesson&&nextLesson.id)||videoId}/mqdefault.jpg`}} alt=""/>
@@ -171,7 +172,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   {skip&&<div className={`vl-skip ${skip}`}><span className="vl-skip-ripple"/><span className="vl-skip-in"><span className="vl-skip-ic">{skip==='left'?'‹‹‹':'›››'}</span><small>10 seconds</small></span></div>}
   {(controls||menu)&&<div className="vl-topbar" onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
    <button type="button" className={`vl-icbtn vl-gear${menu?' open':''}`} onClick={e=>{e.stopPropagation();setMenu(menu?null:'main');showControls()}} aria-label="Settings">{I.gear}</button>
-   {menu&&<div className={`vl-settings vl-settings-${menu}`} onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
+   {menu&&<div key={menu} className={`vl-settings vl-settings-${menu}`} onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
     {menu==='main'&&<>
      <button type="button" className="vl-set-row" onClick={e=>{e.stopPropagation();setMenu('quality');showControls()}}><span>Quality</span><span className="vl-set-val">{qLabel(quality)} ›</span></button>
      <button type="button" className="vl-set-row" onClick={e=>{e.stopPropagation();setMenu('speed');showControls()}}><span>Playback speed</span><span className="vl-set-val">{speed===1?'Normal':speed+'x'} ›</span></button>
