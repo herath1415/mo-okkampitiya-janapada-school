@@ -1202,3 +1202,18 @@ body{overflow-anchor:none}
 /* Fullscreen exit restore 2026-12-20 */
 .vl-video{transform:translate(-50%,-50%) scale(.2)}
 .vl-player:fullscreen,.vl-player:-webkit-full-screen{width:100vw!important;height:100dvh!important;max-width:none!important;aspect-ratio:auto!important;border-radius:0!important;margin:0!important}
+
+/* Loading spinner fix 2026-12-20: centering transform conflicted with the
+   rotate animation (animation overrides transform), so the spinner jumped
+   up/down instead of spinning in place and looked frozen/stuck. Centre by
+   fixed size + negative margin / grid instead; transform is rotate-only.
+   Fixed 44px box = no layout shift; animation forced so a global
+   reduced-motion reset cannot freeze the loader mid-load. */
+.vl-loading{display:grid!important;place-items:center!important;align-items:center;justify-content:center}
+.vl-spinner{display:block!important;flex:none!important;box-sizing:border-box!important;width:44px!important;height:44px!important;margin:0!important;border-radius:50%!important;border:4px solid rgba(255,255,255,.28)!important;border-top-color:#5aa2ff!important;border-right-color:rgba(90,162,255,.55)!important;background:rgba(4,16,38,.28);box-shadow:0 4px 18px rgba(2,8,24,.35);transform-origin:50% 50%!important;animation:vl-spin .75s linear infinite!important;will-change:transform}
+@keyframes vl-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.vl-hdwait .vl-spinner,.vl-qcover-spin{position:absolute!important;left:50%!important;top:50%!important;margin:-22px 0 0 -22px!important;transform:none}
+
+/* Return-from-app anti-shake 2026-12-20: pause player animations while
+   tab/app hidden so returning does not repaint-storm; GPU layer kept. */
+.vl-player.vl-hidden *,.vl-player.vl-hidden *::before,.vl-player.vl-hidden *::after{animation-play-state:paused!important}
