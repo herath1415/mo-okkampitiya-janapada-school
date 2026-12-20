@@ -23,10 +23,10 @@ export default function PremiumVideoPlayer({videoId,title}){
  const[volume,setVolume]=useState(80);const[ready,setReady]=useState(false);
  const[time,setTime]=useState(0);const[duration,setDuration]=useState(0);
  const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[skip,setSkip]=useState(null);
- const[isFull,setIsFull]=useState(false);
+ const[isFull,setIsFull]=useState(false);const[scrub,setScrub]=useState(null);
  const[wm,setWm]=useState({top:'15%',left:'15%'});
  const playerRef=useRef(null);const boxRef=useRef(null);const mountRef=useRef(null);
- const hideRef=useRef(null);const lastTap=useRef(0);const tapTimer=useRef(null);const playingRef=useRef(false);
+ const hideRef=useRef(null);const scrubRef=useRef(null);const pendingPlay=useRef(false);const lastTap=useRef(0);const tapTimer=useRef(null);const playingRef=useRef(false);
  playingRef.current=playing;
  useEffect(()=>{const i=setInterval(()=>setWm({top:(Math.floor(Math.random()*70)+10)+'%',left:(Math.floor(Math.random()*60)+10)+'%'}),4500);return()=>clearInterval(i)},[]);
  useEffect(()=>{const f=()=>setIsFull(!!document.fullscreenElement);document.addEventListener('fullscreenchange',f);return()=>document.removeEventListener('fullscreenchange',f)},[]);
@@ -34,20 +34,24 @@ export default function PremiumVideoPlayer({videoId,title}){
   setPlaying(false);setEnded(false);setMuted(false);setControls(true);
   loadYT().then(YT=>{if(dead||!mountRef.current)return;mountRef.current.innerHTML='';const el=document.createElement('div');mountRef.current.appendChild(el);
    playerRef.current=new YT.Player(el,{videoId,width:'100%',height:'100%',playerVars:{autoplay:0,controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,origin:window.location.origin},
-    events:{onReady:e=>{setReady(true);setDuration(e.target.getDuration()||0);try{e.target.setPlaybackQuality('hd1080')}catch(_){} try{e.target.unMute();e.target.setVolume(80)}catch(_){}},
+    events:{onReady:e=>{setReady(true);setDuration(e.target.getDuration()||0);try{e.target.setPlaybackQuality('hd1080')}catch(_){} try{e.target.unMute();e.target.setVolume(80)}catch(_){} if(pendingPlay.current){pendingPlay.current=false;try{e.target.loadVideoById(videoId)}catch(_){}}},
      onStateChange:e=>{setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);
       if(e.data===1){setBuffering(false);try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
       if(e.data===2||e.data===5||e.data===-1||e.data===0)setBuffering(false)}}})}).catch(()=>{});
-  const tick=setInterval(()=>{const p=playerRef.current;if(p&&p.getCurrentTime){try{setTime(p.getCurrentTime()||0)}catch(_){}}},400);
+  const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{setTime(p.getCurrentTime()||0)}catch(_){}}},400);
   return()=>{dead=true;clearInterval(tick);clearTimeout(tapTimer.current);try{playerRef.current&&playerRef.current.destroy()}catch(_){} playerRef.current=null}},[videoId]);
  const showControls=useCallback(()=>{setControls(true);clearTimeout(hideRef.current);
   hideRef.current=setTimeout(()=>{if(playingRef.current)setControls(false)},2800)},[]);
  useEffect(()=>{if(playing)showControls();else{setControls(true);clearTimeout(hideRef.current)}},[playing,showControls]);
- const togglePlay=e=>{e&&e.stopPropagation();const p=playerRef.current;if(!p||!p.playVideo)return;
+ const togglePlay=e=>{e&&e.stopPropagation();const p=playerRef.current;
+  if(!ready||!p||!p.playVideo){pendingPlay.current=true;setBuffering(true);showControls();return}
   let state=-1;try{state=p.getPlayerState()}catch(_){}
   if(state===1){p.pauseVideo()}
   else{try{p.unMute();p.setVolume(volume||80)}catch(_){} setMuted(false);
-   if(ended||state===0){try{p.seekTo(0,true)}catch(_){} setTime(0)} p.playVideo()}
+   if(ended||state===0){try{p.loadVideoById(videoId,0)}catch(_){try{p.seekTo(0,true);p.playVideo()}catch(__){}} setTime(0)}
+   else if(state===-1||state===5){try{p.loadVideoById(videoId,time||0)}catch(_){p.playVideo()}}
+   else p.playVideo();
+   setTimeout(()=>{try{if(playerRef.current&&playerRef.current.getPlayerState()!==1&&playerRef.current.getPlayerState()!==3)playerRef.current.playVideo()}catch(_){}},600)}
   showControls()};
  const toggleMute=e=>{e.stopPropagation();const p=playerRef.current;if(!p)return;
   if(muted||volume===0){p.unMute();if(volume===0){setVolume(50);p.setVolume(50)}setMuted(false)}
@@ -66,15 +70,14 @@ export default function PremiumVideoPlayer({videoId,title}){
   <div className="vl-video"><div ref={mountRef} className="vl-mount"/><div className="vl-topfade"/><div className="vl-botfade"/></div>
   <div className="vl-tap" onClick={onTap}/>
   <div className="vl-watermark" style={{top:wm.top,left:wm.left}}>janapadaschool.lk</div>
-  {ready&&!playing&&<div className="vl-pause-cover"><span className="vl-pause-top"/><span className="vl-pause-bottom"/></div>}
+  {ready&&(!playing||skip)&&<div className="vl-pause-cover"><span className="vl-pause-top"/><span className="vl-pause-bottom"/></div>}
   {ready&&(controls||!playing)&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>}
   {(!ready||buffering)&&<div className="vl-loading"><span className="vl-spinner"/></div>}
   {skip&&<div className={`vl-skip ${skip}`}><span className="vl-skip-ic">{skip==='left'?'‹‹':'››'}</span><small>10 seconds</small></div>}
   {controls&&ready&&<div className="vl-controls" onClick={e=>{e.stopPropagation();showControls()}}>
    <div className="vl-seek"><div className="vl-seek-track"/><div className="vl-seek-fill" style={{width:pct+'%'}}/><span className="vl-seek-thumb" style={{left:pct+'%'}}/>
-    <input type="range" min="0" max={duration||0} step="any" value={time} aria-label="Seek" onClick={e=>e.stopPropagation()} onChange={e=>{const v=parseFloat(e.target.value);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true);showControls()}}/></div>
+    <input type="range" min="0" max={duration||0} step="any" value={scrub!==null?scrub:time} aria-label="Seek" onClick={e=>e.stopPropagation()} onInput={e=>{const v=parseFloat(e.target.value);scrubRef.current=v;setScrub(v);setTime(v);showControls()}} onPointerUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true);showControls()}} onTouchEnd={e=>{const v=scrubRef.current;if(v!==null){scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true)}showControls()}} onKeyUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);playerRef.current&&playerRef.current.seekTo(v,true)}}/></div>
    <div className="vl-row">
-    <button type="button" className="vl-icbtn" onClick={togglePlay} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>
     <button type="button" className="vl-icbtn" onClick={toggleMute} aria-label={muted?'Unmute':'Mute'}>{muted||volume===0?I.mute:I.vol}</button>
     <input className="vl-vol" type="range" min="0" max="100" value={muted?0:volume} aria-label="Volume" onClick={e=>e.stopPropagation()} onChange={e=>{const v=parseFloat(e.target.value);setVolume(v);setMuted(v===0);const p=playerRef.current;if(p){p.setVolume(v);v===0?p.mute():p.unMute()}showControls()}}/>
     <span className="vl-time">{fmt(time)} / {fmt(duration)}</span>
