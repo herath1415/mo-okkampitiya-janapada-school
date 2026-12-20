@@ -20,7 +20,7 @@ const I={
  exitFull:<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M9 4v5H4V7h3V4h2zm11 5h-5V4h2v3h3v2zM9 20H7v-3H4v-2h5v5zm11-5v2h-3v3h-2v-5h5z"/></svg>,
 };
 export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,replayLabel,onNext,startAt=0,onProgress}){
- const[playing,setPlaying]=useState(false);const[muted,setMuted]=useState(false);const[ended,setEnded]=useState(false);
+ const[playing,setPlaying]=useState(false);const[muted,setMuted]=useState(false);const[ended,setEnded]=useState(false);const[started,setStarted]=useState(false);
  const[volume,setVolume]=useState(80);const[ready,setReady]=useState(false);
  const[time,setTime]=useState(startAt||0);const[duration,setDuration]=useState(0);
  const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[skip,setSkip]=useState(null);
@@ -34,13 +34,13 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  useEffect(()=>{const save=()=>{const p=playerRef.current;if(p&&p.getCurrentTime&&progRef.current){try{const t=p.getCurrentTime()||0;if(t>3)progRef.current(t)}catch(_){}}};window.addEventListener('beforeunload',save);document.addEventListener('visibilitychange',save);return()=>{window.removeEventListener('beforeunload',save);document.removeEventListener('visibilitychange',save);save()}},[]);
  useEffect(()=>{const f=()=>{const full=!!(document.fullscreenElement||document.webkitFullscreenElement);setIsFull(full);if(!full){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}};document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
  useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(startRef.current||0);setDuration(0);
-  setPlaying(false);setEnded(false);setMuted(false);setControls(true);
+  setPlaying(false);setEnded(false);setMuted(false);setControls(true);setStarted(false);setMenu(null);
   loadYT().then(YT=>{if(dead||!mountRef.current)return;mountRef.current.innerHTML='';const el=document.createElement('div');mountRef.current.appendChild(el);
    playerRef.current=new YT.Player(el,{videoId,width:'100%',height:'100%',playerVars:{autoplay:0,controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,origin:window.location.origin},
     events:{onReady:e=>{try{const fr=e.target.getIframe&&e.target.getIframe();if(fr){fr.setAttribute('allowfullscreen','');fr.setAttribute('webkitallowfullscreen','');fr.setAttribute('mozallowfullscreen','');fr.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen')}}catch(_){}
      setReady(true);setDuration(e.target.getDuration()||0);if(startRef.current>3){try{e.target.cueVideoById({videoId,startSeconds:startRef.current,suggestedQuality:qualityRef.current})}catch(_){}}try{e.target.setPlaybackQuality(qualityRef.current)}catch(_){} try{e.target.setPlaybackRate(speedRef.current)}catch(_){} try{e.target.unMute();e.target.setVolume(80)}catch(_){} if(pendingPlay.current){pendingPlay.current=false;try{e.target.loadVideoById({videoId,startSeconds:startRef.current||0,suggestedQuality:qualityRef.current})}catch(_){}}},
      onStateChange:e=>{try{const t=e.target.getCurrentTime()||0;if((e.data===2||e.data===0)&&progRef.current)progRef.current(e.data===0?0:t)}catch(_){} setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);
-      if(e.data===1){setBuffering(false);try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
+      if(e.data===1){setStarted(true);setBuffering(false);try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
       if(e.data===2||e.data===5||e.data===-1||e.data===0)setBuffering(false)}}})}).catch(()=>{});
   const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{const t=p.getCurrentTime()||0,d=p.getDuration()||0;setTime(t);if(progRef.current&&Date.now()-lastSave.current>5000&&t>3){lastSave.current=Date.now();progRef.current(t)} if(d>30&&t>=d-0.4&&p.getPlayerState&&p.getPlayerState()===1){p.pauseVideo();setPlaying(false);setEnded(true)}}catch(_){}}},400);
   return()=>{dead=true;clearInterval(tick);clearTimeout(tapTimer.current);try{playerRef.current&&playerRef.current.destroy()}catch(_){} playerRef.current=null}},[videoId]);
@@ -100,6 +100,11 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   <div className="vl-video"><div ref={mountRef} className="vl-mount"/></div>
   <div className="vl-tap" onPointerUp={onTap}/>
   <div className="vl-watermark" style={{top:wm.top,left:wm.left}}>janapadaschool.lk</div>
+  {!started&&!ended&&<button type="button" className="vl-poster" onClick={togglePlay} aria-label="Play video">
+   <img src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} srcSet={`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg 320w, https://i.ytimg.com/vi/${videoId}/hqdefault.jpg 480w, https://i.ytimg.com/vi/${videoId}/sddefault.jpg 640w, https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg 1280w`} sizes="(max-width:640px) 100vw, 920px" onError={e=>{const im=e.currentTarget;if(im.dataset.fb)return;im.dataset.fb=1;im.removeAttribute('srcset');im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}} onLoad={e=>{const im=e.currentTarget;if(im.naturalWidth&&im.naturalWidth<=120&&!im.dataset.fb){im.dataset.fb=1;im.removeAttribute('srcset');im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}}} alt=""/>
+   <span className="vl-poster-shade"/>
+   <span className="vl-poster-play">{I.play}</span>
+  </button>}
   {ended?(<div className="vl-end-cover">
    <img src={`https://i.ytimg.com/vi/${(nextLesson&&nextLesson.id)||videoId}/maxresdefault.jpg`} onError={e=>{if(!e.currentTarget.src.includes('mqdefault'))e.currentTarget.src=`https://i.ytimg.com/vi/${(nextLesson&&nextLesson.id)||videoId}/mqdefault.jpg`}} alt=""/>
    <div className="vl-end-in">
@@ -109,7 +114,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
      {nextLesson&&onNext&&<button type="button" className="vl-end-next" onClick={e=>{e.stopPropagation();onNext()}}>{nextLabel||'Next lesson'} →</button>}
     </div>
    </div>
-  </div>):!playing&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
+  </div>):started&&!playing&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
   {(!ready||buffering)&&<div className="vl-loading"><span className="vl-spinner"/></div>}
   {skip&&<div className={`vl-skip ${skip}`}><span className="vl-skip-ripple"/><span className="vl-skip-in"><span className="vl-skip-ic">{skip==='left'?'‹‹‹':'›››'}</span><small>10 seconds</small></span></div>}
   {(controls||menu)&&<div className="vl-topbar" onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
@@ -121,11 +126,11 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
     </>}
     {menu==='quality'&&<>
      <button type="button" className="vl-set-head" onClick={e=>{e.stopPropagation();setMenu('main');showControls()}}>‹ Quality</button>
-     {QUALITIES.map(([q,label])=><button key={q} type="button" className="vl-set-row" onClick={e=>pickQuality(e,q)}><span className="vl-set-check">{quality===q?'●':''}</span><span>{label}</span></button>)}
+     {QUALITIES.map(([q,label])=><button key={q} type="button" className={`vl-set-row${quality===q?' active':''}`} onClick={e=>pickQuality(e,q)}><span className="vl-set-check">{quality===q?'●':''}</span><span>{label}</span></button>)}
     </>}
     {menu==='speed'&&<>
      <button type="button" className="vl-set-head" onClick={e=>{e.stopPropagation();setMenu('main');showControls()}}>‹ Playback speed</button>
-     {SPEEDS.map(v=><button key={v} type="button" className="vl-set-row" onClick={e=>pickSpeed(e,v)}><span className="vl-set-check">{speed===v?'●':''}</span><span>{v===1?'Normal':v+'x'}</span></button>)}
+     {SPEEDS.map(v=><button key={v} type="button" className={`vl-set-row${speed===v?' active':''}`} onClick={e=>pickSpeed(e,v)}><span className="vl-set-check">{speed===v?'●':''}</span><span>{v===1?'Normal':v+'x'}</span></button>)}
     </>}
    </div>}
   </div>}
