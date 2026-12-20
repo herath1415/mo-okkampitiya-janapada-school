@@ -30,7 +30,7 @@ const SUBJECTS={
  'Arts & Crafts':{en:'Arts & Crafts',si:'ශිල්ප කලා'},
 };
 const PAGE=24;
-function Thumb({id,eager}){const[ok,setOk]=useState(false);return(<span className={`vl-thumb${ok?' vl-thumb-ok':''}`}><img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} onLoad={()=>setOk(true)} alt="" loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'auto'} decoding="async" width="320" height="180"/></span>)}
+function Thumb({id,eager}){const[ok,setOk]=useState(false);const[stage,setStage]=useState(0);const base=`https://i.ytimg.com/vi/${id}`;const fall=()=>setStage(v=>Math.min(v+1,3));const src=stage===0?`${base}/maxresdefault.jpg`:stage===1?`${base}/sddefault.jpg`:stage===2?`${base}/hqdefault.jpg`:`${base}/mqdefault.jpg`;return(<span className={`vl-thumb${ok?' vl-thumb-ok':''}`}><img src={src} srcSet={stage===0?`${base}/mqdefault.jpg 320w, ${base}/hqdefault.jpg 480w, ${base}/sddefault.jpg 640w, ${base}/maxresdefault.jpg 1280w`:undefined} sizes="(max-width:640px) 92vw, (max-width:1024px) 46vw, 420px" onError={fall} onLoad={e=>{if(e.currentTarget.naturalWidth<=120&&stage<3)fall();else setOk(true)}} alt="" loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'auto'} decoding="async" width="1280" height="720"/></span>)}
 function Skeleton(){return(<><div className="vl-subject-grid" aria-hidden="true">{[0,1,2,3].map(i=><span key={i} className="vl-skel vl-skel-subject"/>)}</div><div className="vl-grid" aria-hidden="true">{[0,1,2,3,4,5,6,7].map(i=><span key={i} className="vl-skel-card"><span className="vl-skel vl-skel-thumb"/><span className="vl-skel vl-skel-line"/><span className="vl-skel vl-skel-line short"/></span>)}</div></>)}
 export default function VideoLessons(){
  const{lang}=useLang();const si=lang==='si';
@@ -72,9 +72,9 @@ export default function VideoLessons(){
    {query.trim()&&!current?(<>
      <h2 className="vl-step">{si?'සෙවුම් ප්‍රතිඵල':'Search results'} ({searchResults.length})</h2>
      {searchResults.length===0?<p>{si?'පාඩම් හමු නොවීය.':'No lessons found.'}</p>:
-     <div className="vl-grid">{searchResults.map(l=>(
+     <div className="vl-grid">{searchResults.map((l,i)=>(
       <button key={l.id} type="button" className="vl-card" onClick={()=>open(l)}>
-       <Thumb id={l.id}/>
+       <Thumb id={l.id} eager={i<2}/>
        <span className="vl-card-body"><small>{si?`${l.grade} ශ්‍රේණිය`:`Grade ${l.grade}`} · {subjName(l.subject)} · {si?'පාඩම':'Lesson'} {l.lesson}{l.part>1?` · ${si?'කොටස':'Part'} ${l.part}`:''}</small><strong>{l.title}</strong></span>
       </button>))}</div>}
    </>):current?(
@@ -85,9 +85,9 @@ export default function VideoLessons(){
      <p className="vl-now-meta">{si?`${current.grade} ශ්‍රේණිය`:`Grade ${current.grade}`} · {subjName(current.subject)} · {si?'පාඩම':'Lesson'} {current.lesson}{current.part>1?` · ${si?'කොටස':'Part'} ${current.part}`:''}</p>
      {nextLessons.length>0&&(<>
       <h2 className="vl-step vl-next-head">{si?'ඊළඟ වීඩියෝ':'Next videos'}</h2>
-      <div className="vl-grid vl-next-grid">{nextLessons.map(l=>(
+      <div className="vl-grid vl-next-grid">{nextLessons.map((l,i)=>(
        <button key={l.id} type="button" className="vl-card" onClick={()=>open(l)}>
-        <Thumb id={l.id}/>
+        <Thumb id={l.id} eager={i<2}/>
         <span className="vl-card-body"><small>{subjName(l.subject)} · {si?'පාඩම':'Lesson'} {l.lesson}{l.part>1?` · ${si?'කොටස':'Part'} ${l.part}`:''}</small><strong>{l.title}</strong></span>
        </button>))}</div>
      </>)}
