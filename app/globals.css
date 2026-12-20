@@ -1140,3 +1140,12 @@ html[data-theme="dark"] .vl-skel{background:linear-gradient(110deg,#12263f 30%,#
 .vl-center-btn svg{width:26px;height:26px;margin-left:3px}
 .vl-poster:hover .vl-poster-play,.vl-poster:focus-visible .vl-poster-play,.vl-center-btn:hover{background:rgba(12,12,12,.88)!important;transform:translate(-50%,-50%) scale(1.03)!important;box-shadow:0 4px 18px rgba(0,0,0,.42)!important}
 .vl-poster:active .vl-poster-play,.vl-center-btn:active{transform:translate(-50%,-50%) scale(.96)!important}
+
+/* Large-iframe scale-down 2026-12-20: iframe rendered on a big internal
+   stage (1920px for Full HD, sized per selected quality in JS) and scaled
+   to fit, so YouTube does not cap quality at the phone-width container.
+   Stage is centred; extra top/bottom bands (YT chrome) crop outside. */
+.vl-video{position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform-origin:center center;pointer-events:none;will-change:transform}
+.vl-mount,.vl-mount iframe{width:100%!important;height:100%!important;display:block;border:0}
+@media(max-width:640px){.vl-video{top:50%!important;bottom:auto!important}}
+.vl-player:fullscreen .vl-video,.vl-player:-webkit-full-screen .vl-video{top:50%!important;bottom:auto!important}
