@@ -1193,9 +1193,11 @@ body{overflow-anchor:none}
 .vl-topbar .vl-gear:hover svg{transform:rotate(60deg)}
 .vl-topbar .vl-gear.open svg{transform:rotate(90deg)}
 .vl-topbar .vl-gear:active svg{transform:rotate(90deg) scale(.9)}
-.vl-qcover{animation:vl-qcover-in .35s ease both;opacity:1;transition:opacity .45s ease}
+/* No entrance fade: cover must be opaque instantly or YT title/avatar
+   shows through while it fades in; an entrance animation with fill
+   forwards also overrides .leaving opacity, killing the exit fade. */
+.vl-qcover{opacity:1;transition:opacity .45s ease}
 .vl-qcover.leaving{opacity:0;pointer-events:none}
-@keyframes vl-qcover-in{from{opacity:0}to{opacity:1}}
 .vl-settings{animation:vl-menu-pop .22s cubic-bezier(.22,1,.36,1) both}
 @media(prefers-reduced-motion:reduce){.vl-topbar .vl-gear svg,.vl-qcover,.vl-settings{transition:none;animation:none}}
 
