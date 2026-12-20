@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useLang} from './Shell';
 import PremiumVideoPlayer from './PremiumVideoPlayer';
+import {cachedGrade,loadGrade,prefetchAllVideoLessons,VL_GRADES} from '../lib/vl-data';
 const GRADES=[6,7,8,9,10,11];
 const SUBJECTS={
  Sinhala:{en:'Sinhala',si:'සිංහල'},
@@ -29,27 +30,36 @@ const SUBJECTS={
  'Arts & Crafts':{en:'Arts & Crafts',si:'ශිල්ප කලා'},
 };
 const PAGE=24;
-function Thumb({id}){return(<span className="vl-thumb"><img src={`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`} onError={e=>{if(!e.currentTarget.src.includes('mqdefault'))e.currentTarget.src=`https://i.ytimg.com/vi/${id}/mqdefault.jpg`}} alt="" loading="lazy" decoding="async" width="1280" height="720"/></span>)}
+function Thumb({id,eager}){const[ok,setOk]=useState(false);return(<span className={`vl-thumb${ok?' vl-thumb-ok':''}`}><img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} onLoad={()=>setOk(true)} alt="" loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'auto'} decoding="async" width="320" height="180"/></span>)}
+function Skeleton(){return(<><div className="vl-subject-grid" aria-hidden="true">{[0,1,2,3].map(i=><span key={i} className="vl-skel vl-skel-subject"/>)}</div><div className="vl-grid" aria-hidden="true">{[0,1,2,3,4,5,6,7].map(i=><span key={i} className="vl-skel-card"><span className="vl-skel vl-skel-thumb"/><span className="vl-skel vl-skel-line"/><span className="vl-skel vl-skel-line short"/></span>)}</div></>)}
 export default function VideoLessons(){
  const{lang}=useLang();const si=lang==='si';
- const[data,setData]=useState(null);const[grade,setGrade]=useState(6);
+ const[byGrade,setByGrade]=useState({});const[grade,setGrade]=useState(6);
  const[subject,setSubject]=useState(null);const[current,setCurrent]=useState(null);
  const[shownCount,setShownCount]=useState(PAGE);const[query,setQuery]=useState('');const[step,setStep]=useState(1);const subjectRef=useRef(null);const lessonsRef=useRef(null);
- useEffect(()=>{let dead=false;fetch('/video-lessons.json?v=20261220-dp2646',{cache:'no-store'}).then(r=>r.json()).then(d=>{Object.keys(d.grades||{}).forEach(g=>{d.grades[g]=d.grades[g].filter(l=>!/^Grade \d+ (Maths|Science|English)$/.test(l.title.trim()))});if(!dead)setData(d)}).catch(()=>{if(!dead)setData({grades:{}})});return()=>{dead=true}},[]);
- const lessons=(data&&data.grades[String(grade)])||[];
+ const merge=(g,ls)=>setByGrade(prev=>prev[g]===ls?prev:{...prev,[g]:ls});
+ // Instant paint from memory/localStorage, then revalidate in background;
+ // remaining grades idle-prefetch so search + switching never wait.
+ useEffect(()=>{let dead=false;const c=cachedGrade(6);if(c)merge(6,c);
+  loadGrade(6).then(ls=>{if(!dead){merge(6,ls);prefetchAllVideoLessons()}});
+  const t=setInterval(()=>{VL_GRADES.forEach(g=>{const c2=cachedGrade(g);if(c2)merge(g,c2)})},800);
+  const stop=setTimeout(()=>clearInterval(t),8000);
+  return()=>{dead=true;clearInterval(t);clearTimeout(stop)}},[]);
+ const data=Object.keys(byGrade).length?{grades:byGrade}:null;
+ const lessons=byGrade[grade]||[];
  const subjects=useMemo(()=>{const counts={};lessons.forEach(l=>{if(l.subject)counts[l.subject]=(counts[l.subject]||0)+1});const order=Object.keys(SUBJECTS);return Object.keys(counts).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);if(ia>-1&&ib>-1)return ia-ib;if(ia>-1)return -1;if(ib>-1)return 1;return a.localeCompare(b)}).map(s=>({key:s,count:counts[s]}))},[lessons]);
  const subjectLessons=useMemo(()=>lessons.filter(l=>(!subject||l.subject===subject)),[lessons,subject]);
  const allLessons=useMemo(()=>data?Object.values(data.grades||{}).flat():[],[data]);
  const searchResults=useMemo(()=>{const tokens=query.trim().toLowerCase().split(/\s+/).filter(Boolean);if(!tokens.length)return[];return allLessons.filter(l=>{const subj=SUBJECTS[l.subject]||{};const hay=[l.title,l.subject,subj.en,subj.si,`grade ${l.grade}`,`${l.grade} ශ්‍රේණිය`,`ශ්‍රේණිය ${l.grade}`,`lesson ${l.lesson}`,`පාඩම ${l.lesson}`,l.part>1?`part ${l.part} කොටස ${l.part}`:''].join(' ').toLowerCase();const nums=[String(l.grade),String(l.lesson),String(l.part||1)];return tokens.every(t=>/^\d+$/.test(t)?nums.includes(t):hay.includes(t))}).slice(0,48)},[allLessons,query]);
  const nextLessons=useMemo(()=>{if(!current||!data)return[];const arr=(data.grades[String(current.grade)]||[]).filter(l=>l.subject===current.subject);const i=arr.findIndex(l=>l.id===current.id);return i>=0?arr.slice(i+1,i+13):arr.slice(0,12)},[current,data]);
- const pickGrade=g=>{setGrade(g);setSubject(null);setCurrent(null);setShownCount(PAGE);setQuery('');setStep(2);setTimeout(()=>subjectRef.current&&subjectRef.current.scrollIntoView({behavior:'smooth',block:'start'}),60)};
+ const pickGrade=g=>{const c=cachedGrade(g);if(c)merge(g,c);loadGrade(g).then(ls=>merge(g,ls));setGrade(g);setSubject(null);setCurrent(null);setShownCount(PAGE);setQuery('');setStep(2);setTimeout(()=>subjectRef.current&&subjectRef.current.scrollIntoView({behavior:'smooth',block:'start'}),60)};
  const pickSubject=s=>{setSubject(s);setCurrent(null);setShownCount(PAGE);setQuery('');setStep(3);setTimeout(()=>lessonsRef.current&&lessonsRef.current.scrollIntoView({behavior:'smooth',block:'start'}),60)};
  const open=l=>{setCurrent(l);window.scrollTo({top:0,behavior:'smooth'})};
  const subjName=s=>SUBJECTS[s]?(si?SUBJECTS[s].si:SUBJECTS[s].en):s;
  return(<>
   <div className="page-banner"><img className="banner-img" src="/images/classroom-tie-v8-480.webp" srcSet="/images/classroom-tie-v8-480.webp 480w, /images/classroom-tie-v8-640.webp 640w, /images/classroom-tie-v8.webp 1200w" sizes="100vw" width="1200" height="900" decoding="async" alt=""/><div className="banner-shade"/><div className="banner-in"><h1>{si?'වීඩියෝ පාඩම්':'Video Lessons'}</h1><p>{si?'6–11 ශ්‍රේණි · ශ්‍රේණිය → විෂය → පාඩම':'Grades 6–11 · Grade → Subject → Lesson'}</p></div></div>
   <section>
-   <div className="vl-search-wrap"><input className="vl-search vl-search-top" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={si?'පාඩම, විෂය හෝ ශ්‍රේණිය සොයන්න…':'Search lesson, subject or grade…'} aria-label={si?'වීඩියෝ පාඩම් සොයන්න':'Search video lessons'}/></div>
+   <div className="vl-search-wrap"><input className="vl-search vl-search-top" type="search" value={query} onFocus={()=>prefetchAllVideoLessons()} onChange={e=>setQuery(e.target.value)} placeholder={si?'පාඩම, විෂය හෝ ශ්‍රේණිය සොයන්න…':'Search lesson, subject or grade…'} aria-label={si?'වීඩියෝ පාඩම් සොයන්න':'Search video lessons'}/></div>
    {query.trim()&&!current?(<>
      <h2 className="vl-step">{si?'සෙවුම් ප්‍රතිඵල':'Search results'} ({searchResults.length})</h2>
      {searchResults.length===0?<p>{si?'පාඩම් හමු නොවීය.':'No lessons found.'}</p>:
@@ -79,7 +89,7 @@ export default function VideoLessons(){
      {GRADES.map(g=>(<button key={g} type="button" role="tab" aria-selected={grade===g} className={`vl-grade${grade===g?' active':''}`} onClick={()=>pickGrade(g)}>{si?`${g} ශ්‍රේණිය`:`Grade ${g}`}</button>))}
     </div>
     <h2 ref={subjectRef} className="vl-step vl-scroll-anchor">{si?'2. විෂය තෝරන්න':'2. Choose a subject'}</h2>
-    {!data?<p>{si?'පූරණය වෙමින්…':'Loading…'}</p>:
+    {!lessons.length?<Skeleton/>:
     <div className="vl-subject-grid">
      <button type="button" className={`vl-subject-card${!subject?' active':''}`} onClick={()=>pickSubject(null)} aria-pressed={!subject}>
       <strong>{si?'සියලු විෂයන්':'All subjects'}</strong><small>{lessons.length} {si?'වීඩියෝ පාඩම්':'video lessons'}</small>
@@ -87,12 +97,12 @@ export default function VideoLessons(){
      <button key={s.key} type="button" className={`vl-subject-card${subject===s.key?' active':''}`} onClick={()=>pickSubject(s.key)} aria-pressed={subject===s.key}>
       <strong>{subjName(s.key)}</strong><small>{s.count} {si?'වීඩියෝ පාඩම්':'video lessons'}</small>
      </button>))}</div>}
-    {data&&(<>
+    {lessons.length>0&&(<>
      <h2 ref={lessonsRef} className="vl-step vl-scroll-anchor">{si?'3. පාඩම තෝරන්න':'3. Choose a lesson'} — {subject?subjName(subject):(si?'සියලු විෂයන්':'All subjects')} ({subjectLessons.length})</h2>
      {subjectLessons.length===0?<p>{si?'පාඩම් හමු නොවීය.':'No lessons found.'}</p>:
-     <div className="vl-grid">{subjectLessons.slice(0,shownCount).map(l=>(
+     <div className="vl-grid">{subjectLessons.slice(0,shownCount).map((l,i)=>(
       <button key={l.id} type="button" className="vl-card" onClick={()=>open(l)}>
-       <Thumb id={l.id}/>
+       <Thumb id={l.id} eager={i<4}/>
        <span className="vl-card-body"><small>{subjName(l.subject)} · {si?'පාඩම':'Lesson'} {l.lesson}{l.part>1?` · ${si?'කොටස':'Part'} ${l.part}`:''}</small><strong>{l.title}</strong></span>
       </button>))}</div>}
      {shownCount<subjectLessons.length&&<button type="button" className="vl-more" onClick={()=>setShownCount(c=>c+PAGE)}>{si?'තවත් පාඩම් පෙන්වන්න':'Show more lessons'} ({subjectLessons.length-shownCount})</button>}

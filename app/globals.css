@@ -1011,3 +1011,17 @@ img.img-failed{opacity:0!important;visibility:hidden!important}
 .vl-end-btns button{border:0;cursor:pointer;font-family:inherit;font-weight:800;font-size:14px;padding:11px 20px;border-radius:999px}
 .vl-end-replay{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.6)!important}
 .vl-end-next{background:var(--grad);color:#fff}
+/* Video Lessons instant-load: skeleton + thumbnail fade-in */
+.vl-thumb{background:linear-gradient(110deg,#dbe9fb 30%,#eef5ff 50%,#dbe9fb 70%);background-size:200% 100%;animation:vl-shimmer 1.2s linear infinite}
+html[data-theme="dark"] .vl-thumb{background:linear-gradient(110deg,#12263f 30%,#1a3355 50%,#12263f 70%);background-size:200% 100%}
+.vl-thumb img{opacity:0;transition:opacity .25s ease}
+.vl-thumb-ok{animation:none}
+.vl-thumb-ok img{opacity:1}
+.vl-skel{display:block;border-radius:14px;background:linear-gradient(110deg,#dbe9fb 30%,#eef5ff 50%,#dbe9fb 70%);background-size:200% 100%;animation:vl-shimmer 1.2s linear infinite}
+html[data-theme="dark"] .vl-skel{background:linear-gradient(110deg,#12263f 30%,#1a3355 50%,#12263f 70%);background-size:200% 100%}
+.vl-skel-subject{height:74px}
+.vl-skel-card{display:flex;flex-direction:column;gap:10px}
+.vl-skel-thumb{aspect-ratio:16/9;border-radius:18px}
+.vl-skel-line{height:14px}
+.vl-skel-line.short{width:55%}
+@keyframes vl-shimmer{to{background-position:-200% 0}}

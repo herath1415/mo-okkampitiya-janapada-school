@@ -205,7 +205,7 @@ export default { async fetch(req,env,ctx){
   // Short browser cache so a refresh can paint instantly; the inline
   // script below (first in <head>, before any CSS) reads localStorage
   // synchronously and sets data-theme/background before first paint.
-  if(url.pathname==="/video-lessons.json"){headers.set("Cache-Control","no-store, no-cache, must-revalidate, max-age=0")}
+  if(url.pathname==="/video-lessons.json"||url.pathname.startsWith("/video-lessons/")&&url.pathname.endsWith(".json")){headers.set("Cache-Control",url.searchParams.has("v")?"public, max-age=31536000, immutable":"public, max-age=60, stale-while-revalidate=86400")}
   else if(isHtml){headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=86400");headers.delete("Vary")}
   else if(ext==="txt")headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=604800, stale-if-error=604800");
   else if(url.pathname.startsWith("/data/"))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
@@ -215,7 +215,7 @@ export default { async fetch(req,env,ctx){
   else headers.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
   if(isHtml&&res.status===200){
    const crit=`<script>try{var d=document.documentElement,v=null;try{v=localStorage.getItem('school-theme')}catch(e){}var t=(v==='dark'||(v&&v.indexOf('dark:')===0))?'dark':'light';try{localStorage.setItem('school-theme',t)}catch(e){}d.dataset.theme=t;d.style.setProperty('background',t==='dark'?'#0a1626':'#f4f9ff','important');d.style.colorScheme=t;try{var nv=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])||{};if(nv.type!=='reload'&&sessionStorage.getItem('janapada-intro-played'))d.classList.add('intro-skip')}catch(e){}}catch(e){}document.addEventListener('error',function(e){var t=e.target;if(!t||t.tagName!=='IMG')return;if(t.dataset.imgRetry){t.classList.add('img-failed');t.removeAttribute('srcset');return}t.dataset.imgRetry='1';var s=t.currentSrc||t.src||'',f='',p='';try{var u=new URL(s,location.href);p=u.pathname;if(p.indexOf('/images/')===0){f=p.replace(/-tie-v\d+/,'-tie-v8').replace(/-(640|800)\.webp$/,'-480.webp');if(f.indexOf('-480.webp')<0&&/-tie-v8\.webp$/.test(f))f=f.replace(/\.webp$/,'-480.webp')}else if(p.indexOf('logo')>-1)f='/logo.webp'}catch(x){}t.removeAttribute('srcset');if(f)t.src=(f===p?f+'?r=1':f);else t.classList.add('img-failed')},true);<\/script><style>html[data-theme="dark"],html[data-theme="dark"] body{background:#0a1626!important;color-scheme:dark}html[data-theme="light"],html[data-theme="light"] body{background:#f4f9ff!important;color-scheme:light}body{margin:0;min-height:100vh}.welcome-intro{position:fixed;inset:0;z-index:4000;background:#eaf4ff}html.intro-skip .welcome-intro{display:none!important}html[data-theme="dark"] .welcome-intro{background:#0d1d33}</style>`;
-   const html=(await res.text()).replace("<head>","<head>"+crit);
+   const vlPre=url.pathname.replace(/\/$/,"")==="/video-lessons"?'<link rel="preload" as="fetch" crossorigin href="/video-lessons/g6.json?v=20261220-dp2646b">':"";const html=(await res.text()).replace("<head>","<head>"+crit+vlPre);
    headers.delete("Content-Length");
    return new Response(html,{status:res.status,statusText:res.statusText,headers});
   }
