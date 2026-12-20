@@ -29,12 +29,13 @@ export default function PremiumVideoPlayer({videoId,title}){
  const hideRef=useRef(null);const scrubRef=useRef(null);const pendingPlay=useRef(false);const lastTap=useRef(0);const tapTimer=useRef(null);const playingRef=useRef(false);
  playingRef.current=playing;
  useEffect(()=>{const i=setInterval(()=>setWm({top:(Math.floor(Math.random()*70)+10)+'%',left:(Math.floor(Math.random()*60)+10)+'%'}),4500);return()=>clearInterval(i)},[]);
- useEffect(()=>{const f=()=>setIsFull(!!document.fullscreenElement);document.addEventListener('fullscreenchange',f);return()=>document.removeEventListener('fullscreenchange',f)},[]);
+ useEffect(()=>{const f=()=>{const full=!!(document.fullscreenElement||document.webkitFullscreenElement);setIsFull(full);if(!full){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}};document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
  useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(0);setDuration(0);
   setPlaying(false);setEnded(false);setMuted(false);setControls(true);
   loadYT().then(YT=>{if(dead||!mountRef.current)return;mountRef.current.innerHTML='';const el=document.createElement('div');mountRef.current.appendChild(el);
    playerRef.current=new YT.Player(el,{videoId,width:'100%',height:'100%',playerVars:{autoplay:0,controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,origin:window.location.origin},
-    events:{onReady:e=>{setReady(true);setDuration(e.target.getDuration()||0);try{e.target.setPlaybackQuality('hd1080')}catch(_){} try{e.target.unMute();e.target.setVolume(80)}catch(_){} if(pendingPlay.current){pendingPlay.current=false;try{e.target.loadVideoById(videoId)}catch(_){}}},
+    events:{onReady:e=>{try{const fr=e.target.getIframe&&e.target.getIframe();if(fr){fr.setAttribute('allowfullscreen','');fr.setAttribute('webkitallowfullscreen','');fr.setAttribute('mozallowfullscreen','');fr.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen')}}catch(_){}
+     setReady(true);setDuration(e.target.getDuration()||0);try{e.target.setPlaybackQuality('hd1080')}catch(_){} try{e.target.unMute();e.target.setVolume(80)}catch(_){} if(pendingPlay.current){pendingPlay.current=false;try{e.target.loadVideoById(videoId)}catch(_){}}},
      onStateChange:e=>{setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);
       if(e.data===1){setBuffering(false);try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
       if(e.data===2||e.data===5||e.data===-1||e.data===0)setBuffering(false)}}})}).catch(()=>{});
@@ -61,10 +62,30 @@ export default function PremiumVideoPlayer({videoId,title}){
    if(p&&p.seekTo){const cur=p.getCurrentTime?p.getCurrentTime():time;const nt=Math.max(0,Math.min(duration||cur,cur+(right?10:-10)));p.seekTo(nt,true);setTime(nt);setSkip(right?'right':'left');setTimeout(()=>setSkip(null),600)}showControls()}
   else{tapTimer.current=setTimeout(()=>{setControls(c=>{if(!c){showControls();return true}return playingRef.current?false:true})},300)}
   lastTap.current=now};
- const fullscreen=async e=>{e.stopPropagation();const el=boxRef.current;if(!el)return;try{
-   if(document.fullscreenElement){await document.exitFullscreen();try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}
-   else{const req=el.requestFullscreen||el.webkitRequestFullscreen;if(req)await req.call(el);try{await screen.orientation.lock('landscape')}catch(_){}}
-  }catch(_){} showControls()};
+ const fullscreen=async e=>{e.stopPropagation();e.preventDefault();const el=boxRef.current;if(!el)return;
+  const lockLandscape=async()=>{try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(_){}};
+  try{
+   if(document.fullscreenElement||document.webkitFullscreenElement){
+    if(document.exitFullscreen)await document.exitFullscreen();
+    else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+    try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}
+   }else if(el.requestFullscreen){
+    try{await el.requestFullscreen({navigationUI:'hide'})}catch(_){await el.requestFullscreen()}
+    await lockLandscape();
+   }else if(el.webkitRequestFullscreen){
+    el.webkitRequestFullscreen();await lockLandscape();
+   }else if(el.msRequestFullscreen){
+    el.msRequestFullscreen();await lockLandscape();
+   }else{
+    /* iOS Safari fallback: native fullscreen on the YouTube iframe */
+    const fr=el.querySelector('iframe');
+    if(fr&&fr.webkitEnterFullscreen)fr.webkitEnterFullscreen();
+    else if(fr&&fr.requestFullscreen)await fr.requestFullscreen();
+   }
+  }catch(_){
+   try{const fr=el.querySelector('iframe');if(fr&&fr.webkitEnterFullscreen)fr.webkitEnterFullscreen()}catch(__){}
+  }
+  showControls()};
  const pct=duration?Math.min(100,(time/duration)*100):0;
  return(<div ref={boxRef} className="vl-player" onMouseMove={showControls} aria-label={title||'Video player'}>
   <div className="vl-video"><div ref={mountRef} className="vl-mount"/></div>
