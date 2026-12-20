@@ -961,3 +961,4 @@ img.img-failed{opacity:0!important;visibility:hidden!important}
 .vl-vol{width:52px!important;opacity:1!important}
 .vl-loading{background:transparent!important}
 .vl-center-btn{background:rgba(0,0,0,.45)}
+.vl-player:-webkit-full-screen{width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0;background:#000}
