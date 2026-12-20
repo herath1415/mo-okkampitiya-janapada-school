@@ -1165,3 +1165,15 @@ html[data-theme="dark"] .vl-skel{background:linear-gradient(110deg,#12263f 30%,#
 @media(min-width:641px){.vl-player{width:min(100%,920px,calc((100svh - 210px)*16/9))}}
 html{overflow-anchor:none}
 body{overflow-anchor:none}
+
+/* Center play button optical balance 2026-12-20: play path centroid is
+   already at viewBox centre (12,12), so no margin offset; button itself
+   is dead-centre of player. */
+.vl-poster-play,.vl-center-btn{position:absolute!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;padding:0!important;margin:0!important;line-height:0!important;box-sizing:border-box!important}
+.vl-poster-play svg,.vl-center-btn svg{display:block!important;width:24px!important;height:24px!important;margin:0!important;flex:0 0 auto!important}
+
+/* Premium original center play button 2026-12-20 */
+.vl-poster-play,.vl-center-btn{width:clamp(64px,16vw,74px)!important;height:clamp(45px,11.2vw,52px)!important;border-radius:14px!important;background:linear-gradient(160deg,rgba(24,32,48,.82),rgba(5,8,16,.78))!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 10px 28px rgba(2,8,24,.42),0 2px 8px rgba(2,8,24,.30),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.35)!important;backdrop-filter:blur(8px) saturate(1.15)!important;-webkit-backdrop-filter:blur(8px) saturate(1.15)!important;color:#fff!important}
+.vl-poster-play svg,.vl-center-btn svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.vl-poster:hover .vl-poster-play,.vl-poster:focus-visible .vl-poster-play,.vl-center-btn:hover{background:linear-gradient(160deg,rgba(18,52,110,.90),rgba(5,16,38,.86))!important;border-color:rgba(255,255,255,.38)!important;transform:translate(-50%,-50%) scale(1.045)!important;box-shadow:0 14px 34px rgba(2,16,48,.50),0 3px 10px rgba(2,8,24,.32),inset 0 1px 0 rgba(255,255,255,.28)!important}
+.vl-poster:active .vl-poster-play,.vl-center-btn:active{transform:translate(-50%,-50%) scale(.96)!important}
