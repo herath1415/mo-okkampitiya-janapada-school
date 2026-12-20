@@ -1289,3 +1289,9 @@ body{overflow-anchor:none}
 .vl-center-btn,.vl-poster-play{backdrop-filter:blur(12px) saturate(1.1)!important;-webkit-backdrop-filter:blur(12px) saturate(1.1)!important;border-radius:50%!important;background:transparent!important}
 .vl-center-btn svg,.vl-poster-play svg{width:52px!important;height:52px!important}
 .vl-maskcover{display:none!important}
+
+/* No visible blur circle/shadow (2026-12-20): centre glyph plain, YT small
+   bezel hidden by feathered backdrop-blur mask (no hard edge/ring). */
+.vl-center-btn,.vl-poster-play{width:88px!important;height:88px!important;border-radius:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.vl-center-btn::before,.vl-poster-play::before{content:""!important;display:block!important;position:absolute!important;inset:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:blur(14px) saturate(1.05)!important;-webkit-backdrop-filter:blur(14px) saturate(1.05)!important;-webkit-mask-image:radial-gradient(circle at center,#000 0 34%,rgba(0,0,0,.85) 46%,transparent 68%)!important;mask-image:radial-gradient(circle at center,#000 0 34%,rgba(0,0,0,.85) 46%,transparent 68%)!important;pointer-events:none!important;z-index:-1!important}
+.vl-center-btn svg,.vl-poster-play svg{position:relative;z-index:1;width:52px!important;height:52px!important;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))!important}
