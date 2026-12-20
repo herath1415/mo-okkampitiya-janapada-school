@@ -1025,3 +1025,14 @@ html[data-theme="dark"] .vl-skel{background:linear-gradient(110deg,#12263f 30%,#
 .vl-skel-line{height:14px}
 .vl-skel-line.short{width:55%}
 @keyframes vl-shimmer{to{background-position:-200% 0}}
+
+/* Player settings gear: Quality + Speed (YouTube-style) 2026-12-20 */
+.vl-gear svg{transition:transform .3s}
+.vl-gear.open svg{transform:rotate(45deg)}
+.vl-settings{position:absolute;right:12px;bottom:64px;z-index:95;min-width:230px;max-height:min(70%,340px);overflow-y:auto;background:rgba(15,15,15,.94);border-radius:12px;padding:8px 0;box-shadow:0 8px 32px rgba(0,0,0,.5);color:#fff;font-family:Roboto,Arial,sans-serif}
+.vl-set-row,.vl-set-head{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#fff;cursor:pointer;padding:11px 16px;font-size:14px;font-family:inherit;text-align:left;min-height:44px}
+.vl-set-row:hover,.vl-set-head:hover{background:rgba(255,255,255,.12)}
+.vl-set-head{font-weight:700;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:4px}
+.vl-set-val{margin-left:auto;opacity:.75;font-size:13px;white-space:nowrap}
+.vl-set-check{width:16px;flex:none;font-size:9px;text-align:center}
+@media(max-width:640px){.vl-settings{right:8px;bottom:60px;min-width:210px}}
