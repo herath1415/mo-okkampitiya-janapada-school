@@ -29,7 +29,7 @@ const SUBJECTS={
  'Arts & Crafts':{en:'Arts & Crafts',si:'ශිල්ප කලා'},
 };
 const PAGE=24;
-function Thumb({id,play}){return(<span className="vl-thumb"><img src={`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`} onError={e=>{if(!e.currentTarget.src.includes('mqdefault'))e.currentTarget.src=`https://i.ytimg.com/vi/${id}/mqdefault.jpg`}} alt="" loading="lazy" decoding="async" width="1280" height="720"/>{play&&<span className="vl-play">▶</span>}</span>)}
+function Thumb({id}){return(<span className="vl-thumb"><img src={`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`} onError={e=>{if(!e.currentTarget.src.includes('mqdefault'))e.currentTarget.src=`https://i.ytimg.com/vi/${id}/mqdefault.jpg`}} alt="" loading="lazy" decoding="async" width="1280" height="720"/></span>)}
 export default function VideoLessons(){
  const{lang}=useLang();const si=lang==='si';
  const[data,setData]=useState(null);const[grade,setGrade]=useState(6);
@@ -55,13 +55,13 @@ export default function VideoLessons(){
      {searchResults.length===0?<p>{si?'පාඩම් හමු නොවීය.':'No lessons found.'}</p>:
      <div className="vl-grid">{searchResults.map(l=>(
       <button key={l.id} type="button" className="vl-card" onClick={()=>open(l)}>
-       <Thumb id={l.id} play/>
+       <Thumb id={l.id}/>
        <span className="vl-card-body"><small>{si?`${l.grade} ශ්‍රේණිය`:`Grade ${l.grade}`} · {subjName(l.subject)} · {si?'පාඩම':'Lesson'} {l.lesson}{l.part>1?` · ${si?'කොටස':'Part'} ${l.part}`:''}</small><strong>{l.title}</strong></span>
       </button>))}</div>}
    </>):current?(
     <div className="vl-player-view">
      <button type="button" className="vl-back" onClick={()=>setCurrent(null)}>← {si?'පාඩම් ලැයිස්තුවට':'Back to lessons'}</button>
-     <PremiumVideoPlayer key={current.id} videoId={current.id} title={current.title}/>
+     <PremiumVideoPlayer key={current.id} videoId={current.id} title={current.title} nextLesson={nextLessons[0]||null} nextLabel={si?'ඊළඟ පාඩම':'Next lesson'} replayLabel={si?'නැවත බලන්න':'Replay'} onNext={nextLessons[0]?()=>open(nextLessons[0]):null}/>
      <h2 className="vl-now-title">{current.title}</h2>
      <p className="vl-now-meta">{si?`${current.grade} ශ්‍රේණිය`:`Grade ${current.grade}`} · {subjName(current.subject)} · {si?'පාඩම':'Lesson'} {current.lesson}{current.part>1?` · ${si?'කොටස':'Part'} ${current.part}`:''}</p>
      {nextLessons.length>0&&(<>
@@ -92,7 +92,7 @@ export default function VideoLessons(){
      {subjectLessons.length===0?<p>{si?'පාඩම් හමු නොවීය.':'No lessons found.'}</p>:
      <div className="vl-grid">{subjectLessons.slice(0,shownCount).map(l=>(
       <button key={l.id} type="button" className="vl-card" onClick={()=>open(l)}>
-       <Thumb id={l.id} play/>
+       <Thumb id={l.id}/>
        <span className="vl-card-body"><small>{subjName(l.subject)} · {si?'පාඩම':'Lesson'} {l.lesson}{l.part>1?` · ${si?'කොටස':'Part'} ${l.part}`:''}</small><strong>{l.title}</strong></span>
       </button>))}</div>}
      {shownCount<subjectLessons.length&&<button type="button" className="vl-more" onClick={()=>setShownCount(c=>c+PAGE)}>{si?'තවත් පාඩම් පෙන්වන්න':'Show more lessons'} ({subjectLessons.length-shownCount})</button>}
