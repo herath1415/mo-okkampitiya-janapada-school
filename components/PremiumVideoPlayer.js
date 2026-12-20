@@ -23,7 +23,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const[playing,setPlaying]=useState(false);const[muted,setMuted]=useState(false);const[ended,setEnded]=useState(false);const[started,setStarted]=useState(false);
  const[volume,setVolume]=useState(80);const[ready,setReady]=useState(false);
  const[time,setTime]=useState(startAt||0);const[duration,setDuration]=useState(0);
- const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[loader,setLoader]=useState(false);const[skip,setSkip]=useState(null);
+ const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[loader,setLoader]=useState(false);const[skip,setSkip]=useState(null);const[flash,setFlash]=useState(null);const[qCover,setQCover]=useState(null);const qCoverRef=useRef(null);const qTimers=useRef([]);const skipTotal=useRef(0);const skipTimer=useRef(null);
  const[isFull,setIsFull]=useState(false);const[scrub,setScrub]=useState(null);
  const[quality,setQuality]=useState('hd1080');const[actualQuality,setActualQuality]=useState('');const[speed,setSpeed]=useState(1);const[menu,setMenu]=useState(null);const qualityRef=useRef('hd1080');const speedRef=useRef(1);const menuRef=useRef(null);menuRef.current=menu;
  const stageRef=useRef(null);const lastFit=useRef({w:0,h:0,s:0});const fitRef=useRef(null);const scrollSave=useRef(null);
@@ -44,6 +44,9 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  /* Beautiful loading only when really buffering: show after 350ms so an
     instant skip/seek/refresh never flashes a spinner over playing video. */
  useEffect(()=>{if(!buffering){setLoader(false);return}const t=setTimeout(()=>setLoader(true),350);return()=>clearTimeout(t)},[buffering]);
+ const clearQTimers=()=>{qTimers.current.forEach(clearTimeout);qTimers.current=[]};
+ const fadeQCover=()=>{if(!qCoverRef.current)return;clearQTimers();qCoverRef.current='leaving';setQCover('leaving');qTimers.current.push(setTimeout(()=>{qCoverRef.current=null;setQCover(null)},520))};
+ const showQCover=()=>{clearQTimers();qCoverRef.current='show';setQCover('show');qTimers.current.push(setTimeout(()=>fadeQCover(),9000))};
  useEffect(()=>{const i=setInterval(()=>{if(document.hidden)return;setWm({top:(Math.floor(Math.random()*70)+10)+'%',left:(Math.floor(Math.random()*60)+10)+'%'})},4500);return()=>clearInterval(i)},[]);
  /* Stabilized fit (2026-12-20 shaking fix): transform applied directly via
     ref (no React state / re-render), rAF-debounced, and ignored when the box
@@ -82,13 +85,13 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);
   return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
  useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(startRef.current||0);setDuration(0);
-  setPlaying(false);setEnded(false);setMuted(false);setControls(true);setStarted(false);setMenu(null);
+  setPlaying(false);setEnded(false);setMuted(false);setControls(true);setStarted(false);setMenu(null);clearQTimers();qCoverRef.current=null;setQCover(null);setFlash(null);skipTotal.current=0;
   loadYT().then(YT=>{if(dead||!mountRef.current)return;mountRef.current.innerHTML='';const el=document.createElement('div');mountRef.current.appendChild(el);
    playerRef.current=new YT.Player(el,{videoId,width:'100%',height:'100%',playerVars:{autoplay:0,controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,vq:qualityRef.current,start:Math.floor(startRef.current||0),origin:window.location.origin},
     events:{onReady:e=>{try{const fr=e.target.getIframe&&e.target.getIframe();if(fr){fr.setAttribute('allowfullscreen','');fr.setAttribute('webkitallowfullscreen','');fr.setAttribute('mozallowfullscreen','');fr.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen')}}catch(_){}
      setReady(true);setDuration(e.target.getDuration()||0);if(startRef.current>3){try{e.target.cueVideoById({videoId,startSeconds:startRef.current,suggestedQuality:qualityRef.current})}catch(_){}}try{e.target.setPlaybackQuality(qualityRef.current)}catch(_){} try{e.target.setPlaybackRate(speedRef.current)}catch(_){} try{e.target.unMute();e.target.setVolume(80)}catch(_){} if(pendingPlay.current){pendingPlay.current=false;try{e.target.loadVideoById({videoId,startSeconds:startRef.current||0,suggestedQuality:qualityRef.current})}catch(_){}}},
      onStateChange:e=>{try{const t=e.target.getCurrentTime()||0;if((e.data===2||e.data===0)&&progRef.current)progRef.current(e.data===0?0:t)}catch(_){} setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);
-      if(e.data===1){setStarted(true);setBuffering(false);try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
+      if(e.data===1){setStarted(true);setBuffering(false);if(qCoverRef.current==='show'){clearQTimers();qTimers.current.push(setTimeout(()=>fadeQCover(),950))}try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
       if(e.data===2||e.data===5||e.data===-1||e.data===0)setBuffering(false)},onPlaybackQualityChange:e=>{if(e.data)setActualQuality(e.data)}}})}).catch(()=>{});
   const tick=setInterval(()=>{if(document.hidden||scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{const t=p.getCurrentTime()||0,d=p.getDuration()||0;let pst=-1;try{pst=p.getPlayerState()}catch(_){} if(pst===1)setTime(prev=>Math.abs(prev-t)>0.35?t:prev);try{const aq=p.getPlaybackQuality&&p.getPlaybackQuality();if(aq)setActualQuality(prev=>prev===aq?prev:aq)}catch(_){}if(progRef.current&&Date.now()-lastSave.current>5000&&t>3){lastSave.current=Date.now();progRef.current(t)} if(d>30&&t>=d-0.4&&p.getPlayerState&&p.getPlayerState()===1){p.pauseVideo();setPlaying(false);setEnded(true)}}catch(_){}}},400);
   return()=>{dead=true;clearInterval(tick);clearTimeout(tapTimer.current);try{playerRef.current&&playerRef.current.destroy()}catch(_){} playerRef.current=null}},[videoId]);
@@ -96,11 +99,11 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   hideRef.current=setTimeout(()=>{if(playingRef.current&&!menuRef.current)setControls(false)},3200)},[]);
  useEffect(()=>{if(!menu)return;const f=e=>{if(boxRef.current&&!e.target.closest('.vl-topbar'))setMenu(null)};document.addEventListener('pointerdown',f);return()=>document.removeEventListener('pointerdown',f)},[menu]);
  useEffect(()=>{if(playing)showControls();else{setControls(true);clearTimeout(hideRef.current)}},[playing,showControls]);
- const togglePlay=e=>{e&&e.stopPropagation();const p=playerRef.current;
+ const togglePlay=(e,flashIt)=>{e&&e.stopPropagation();const p=playerRef.current;
   if(!ready||!p||!p.playVideo){pendingPlay.current=true;setBuffering(true);showControls();return}
   let state=-1;try{state=p.getPlayerState()}catch(_){}
-  if(state===1){p.pauseVideo()}
-  else{try{p.unMute();p.setVolume(volume||80)}catch(_){} setMuted(false);
+  if(state===1){p.pauseVideo();if(flashIt)setFlash({icon:'pause',key:Date.now()})}
+  else{if(flashIt&&started)setFlash({icon:'play',key:Date.now()});try{p.unMute();p.setVolume(volume||80)}catch(_){} setMuted(false);
    if(ended||state===0){try{p.loadVideoById({videoId,startSeconds:0,suggestedQuality:qualityRef.current})}catch(_){try{p.seekTo(0,true);p.playVideo()}catch(__){}} setTime(0)}
    else if(state===-1||state===5){try{p.loadVideoById({videoId,startSeconds:time||startRef.current||0,suggestedQuality:qualityRef.current})}catch(_){p.playVideo()}}
    else p.playVideo();
@@ -109,11 +112,11 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const toggleMute=e=>{e.stopPropagation();const p=playerRef.current;if(!p)return;
   if(muted||volume===0){p.unMute();if(volume===0){setVolume(50);p.setVolume(50)}setMuted(false)}
   else{p.mute();setMuted(true)}showControls()};
- const onTap=e=>{e.stopPropagation();if(e.cancelable)e.preventDefault();if(menuRef.current){setMenu(null);showControls();return}const now=Date.now();const r=boxRef.current.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;const right=x>0.5;
+ const onTap=e=>{e.stopPropagation();if(e.cancelable)e.preventDefault();if(menuRef.current){setMenu(null);showControls();return}const now=Date.now();const r=boxRef.current.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;const y=(e.clientY-r.top)/r.height;const right=x>0.5;const center=x>0.32&&x<0.68&&y>0.22&&y<0.78;
   if(now-lastTap.current<350){clearTimeout(tapTimer.current);lastTap.current=0;const p=playerRef.current;
-   if(p&&p.seekTo){let cur=time;try{cur=p.getCurrentTime()||time}catch(_){} let dur=duration;try{dur=p.getDuration()||duration}catch(_){} const nt=Math.max(0,Math.min(dur||cur+10,cur+(right?10:-10)));try{p.seekTo(nt,true)}catch(_){} setTime(nt);setSkip(right?'right':'left');setTimeout(()=>setSkip(null),650)}showControls();return}
+   if(p&&p.seekTo){let cur=time;try{cur=p.getCurrentTime()||time}catch(_){} let dur=duration;try{dur=p.getDuration()||duration}catch(_){} const nt=Math.max(0,Math.min(dur||cur+10,cur+(right?10:-10)));try{p.seekTo(nt,true)}catch(_){} setTime(nt);skipTotal.current+=10;setSkip({dir:right?'right':'left',total:skipTotal.current,key:now});clearTimeout(skipTimer.current);skipTimer.current=setTimeout(()=>{setSkip(null);skipTotal.current=0},720)}showControls();return}
   lastTap.current=now;showControls();
-  tapTimer.current=setTimeout(()=>{showControls()},360)};
+  tapTimer.current=setTimeout(()=>{if(center&&started&&!ended)togglePlay(null,true);showControls()},360)};
  const fullscreen=async e=>{e.stopPropagation();e.preventDefault();const el=boxRef.current;if(!el)return;if(!(document.fullscreenElement||document.webkitFullscreenElement))scrollSave.current=window.scrollY;
   const lockLandscape=async()=>{try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(_){}};
   try{
@@ -144,13 +147,18 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const pickQuality=(e,q)=>{e.stopPropagation();setQuality(q);qualityRef.current=q;const p=playerRef.current;setMenu(null);showControls();
   if(!p)return;let cur=time,state=-1;try{cur=p.getCurrentTime()||time}catch(_){} try{state=p.getPlayerState()}catch(_){}
   const wasPlaying=state===1||state===3;setBuffering(wasPlaying);
-  /* No cover image: video stays visible; elegant loader shows only if
-     the reload actually buffers (delayed, so instant switches show none). */
+  /* Quality reload makes YouTube go black and flash its title/avatar +
+     big pause circle. Cover ONLY this switch with our poster (subtle,
+     no spinner on it), painted BEFORE the reload starts, then fade it
+     out once playback is stable. Paused: cover stays as the poster with
+     our centre play button instead of a black screen. */
+  if(started)showQCover();
   try{p.setPlaybackQuality&&p.setPlaybackQuality(q)}catch(_){}
   /* setPlaybackQuality alone is ignored by modern YouTube; reloading/cueing
      at the same time with suggestedQuality (+ vq) is what actually switches. */
-  try{if(wasPlaying)p.loadVideoById({videoId,startSeconds:cur,suggestedQuality:q,vq:q});
-      else p.cueVideoById({videoId,startSeconds:cur,suggestedQuality:q,vq:q})}catch(_){}
+  const reload=()=>{try{if(wasPlaying)p.loadVideoById({videoId,startSeconds:cur,suggestedQuality:q,vq:q});
+      else p.cueVideoById({videoId,startSeconds:cur,suggestedQuality:q,vq:q})}catch(_){}};
+  if(started)requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(reload,40)));else reload();
   try{p.setPlaybackRate(speedRef.current)}catch(_){}
   [800,2000,4000].forEach(ms=>setTimeout(()=>{try{const pp=playerRef.current;if(!pp)return;const aq=pp.getPlaybackQuality&&pp.getPlaybackQuality();if(aq)setActualQuality(aq);
     if(aq&&aq!==q&&q!=='default'){try{pp.setPlaybackQuality(q)}catch(_){}}}catch(_){}},ms))};
@@ -159,6 +167,8 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  return(<div ref={boxRef} className="vl-player" onMouseMove={showControls} aria-label={title||'Video player'}>
   <div ref={stageRef} className="vl-video" style={{width:stageW+'px',height:stageH+'px'}}><div ref={mountRef} className="vl-mount"/></div>
   <div className="vl-tap" onPointerUp={onTap}/>
+  <div className={`vl-chrome-top${(!playing||buffering)&&started&&!ended?' on':''}`}/>
+  <div className={`vl-chrome-bot${(!playing||buffering)&&started&&!ended?' on':''}`}/>
   <div className="vl-watermark" style={{top:wm.top,left:wm.left}}>janapadaschool.lk</div>
   {!started&&!ended&&<button type="button" className="vl-poster" onClick={togglePlay} aria-label="Play video">
    <img src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} srcSet={`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg 320w, https://i.ytimg.com/vi/${videoId}/hqdefault.jpg 480w, https://i.ytimg.com/vi/${videoId}/sddefault.jpg 640w, https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg 1280w`} sizes="(max-width:640px) 100vw, 920px" onError={e=>{const im=e.currentTarget;if(im.dataset.fb)return;im.dataset.fb=1;im.removeAttribute('srcset');im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}} onLoad={e=>{const im=e.currentTarget;if(im.naturalWidth&&im.naturalWidth<=120&&!im.dataset.fb){im.dataset.fb=1;im.removeAttribute('srcset');im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}}} alt=""/>
@@ -175,8 +185,12 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
     </div>
    </div>
   </div>):started&&!playing&&!buffering&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
+  {qCover&&started&&!ended&&<div className={`vl-qcover2${qCover==='leaving'?' leaving':''}`} aria-hidden="true">
+   <img src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} onError={e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb=1;im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}}} alt=""/>
+   <span className="vl-qcover2-shade"/></div>}
+  {flash&&<div key={flash.key} className="vl-flash" aria-hidden="true"><span className="vl-flash-btn">{flash.icon==='pause'?I.pause:I.play}</span></div>}
   {loader&&started&&!ended&&<div className="vl-loader" role="status" aria-label="Loading"><span className="vl-loader-ring"/><span className="vl-loader-dot"/></div>}
-  {skip&&<div className={`vl-skip ${skip}`}><span className="vl-skip-ripple"/><span className="vl-skip-in"><span className="vl-skip-ic">{skip==='left'?'‹‹‹':'›››'}</span><small>10 seconds</small></span></div>}
+  {skip&&<div key={skip.key} className={`vl-skip ${skip.dir}`}><span className="vl-skip-ripple"/><span className="vl-skip-in"><span className="vl-skip-ic">{[0,1,2].map(i=><span key={i} className="vl-chev" style={{animationDelay:(i*0.09)+'s'}}>{skip.dir==='left'?'‹':'›'}</span>)}</span><small>{skip.total} seconds</small></span></div>}
   {(controls||menu)&&<div className="vl-topbar" onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
    <button type="button" className={`vl-icbtn vl-gear${menu?' open':''}`} onClick={e=>{e.stopPropagation();setMenu(menu?null:'main');showControls()}} aria-label="Settings">{I.gear}</button>
    {menu&&<div key={menu} className={`vl-settings vl-settings-${menu}`} onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
