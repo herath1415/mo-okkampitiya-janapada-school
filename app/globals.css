@@ -1282,3 +1282,10 @@ body{overflow-anchor:none}
 .vl-flash{display:none!important}
 .vl-maskcover{animation:vl-maskcover 1.05s ease both}
 @keyframes vl-maskcover{0%,72%{opacity:1}100%{opacity:0}}
+
+/* Instant play/stop (2026-12-20): ONE centre icon only, no cover mask.
+   Backdrop blur on the (invisible) centre button area blurs out YouTube's
+   small grey bezel behind it without a visible circle/cover delay. */
+.vl-center-btn,.vl-poster-play{backdrop-filter:blur(12px) saturate(1.1)!important;-webkit-backdrop-filter:blur(12px) saturate(1.1)!important;border-radius:50%!important;background:transparent!important}
+.vl-center-btn svg,.vl-poster-play svg{width:52px!important;height:52px!important}
+.vl-maskcover{display:none!important}
