@@ -972,3 +972,16 @@ img.img-failed{opacity:0!important;visibility:hidden!important}
 .vl-search-top{width:100%;max-width:none;margin:0;padding:13px 16px;font-size:15px;border-radius:999px}
 .vl-next-head{margin-top:28px}
 .vl-next-grid{margin-bottom:10px}
+
+/* DP-only video update 2026-12-20: exact-fit thumbs, no next play overlay, strong thin covers */
+.vl-thumb{aspect-ratio:16/9!important;overflow:hidden;background:#dbeafe}
+.vl-thumb img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;display:block}
+.vl-next-grid .vl-play{display:none!important}
+.vl-scroll-anchor{scroll-margin-top:96px}
+.vl-pause-cover{z-index:60!important;pointer-events:none!important}
+.vl-pause-top{height:58px!important;background:linear-gradient(to bottom,rgba(0,0,0,.88) 62%,rgba(0,0,0,0))!important}
+.vl-pause-bottom{height:64px!important;background:linear-gradient(to top,rgba(0,0,0,.88) 62%,rgba(0,0,0,0))!important}
+.vl-skip{z-index:65!important}
+.vl-center-btn{z-index:90!important}
+.vl-controls{z-index:70!important}
+@media(max-width:640px){.vl-pause-top{height:52px!important}.vl-pause-bottom{height:58px!important}}

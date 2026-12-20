@@ -91,7 +91,7 @@ export default function PremiumVideoPlayer({videoId,title}){
   <div className="vl-video"><div ref={mountRef} className="vl-mount"/></div>
   <div className="vl-tap" onPointerUp={onTap}/>
   <div className="vl-watermark" style={{top:wm.top,left:wm.left}}>janapadaschool.lk</div>
-  {ready&&!playing&&<div className="vl-pause-cover"><span className="vl-pause-top"/><span className="vl-pause-bottom"/></div>}
+  {(!playing||skip||scrub!==null||buffering)&&<div className="vl-pause-cover"><span className="vl-pause-top"/><span className="vl-pause-bottom"/></div>}
   {!playing&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
   {(!ready||buffering)&&<div className="vl-loading"><span className="vl-spinner"/></div>}
   {skip&&<div className={`vl-skip ${skip}`}><span className="vl-skip-ic">{skip==='left'?'‹‹':'››'}</span><small>10 seconds</small></div>}
