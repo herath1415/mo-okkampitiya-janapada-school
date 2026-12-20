@@ -24,7 +24,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const[volume,setVolume]=useState(80);const[ready,setReady]=useState(false);
  const[time,setTime]=useState(startAt||0);const[duration,setDuration]=useState(0);
  const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[loader,setLoader]=useState(false);const[skip,setSkip]=useState(null);const[qCover,setQCover]=useState(null);const qCoverRef=useRef(null);const qTimers=useRef([]);const skipTotal=useRef(0);const skipTimer=useRef(null);
- const[isFull,setIsFull]=useState(false);const[scrub,setScrub]=useState(null);
+ const[isFull,setIsFull]=useState(false);const[bezelGuard,setBezelGuard]=useState(false);const guardTimer=useRef(null);const[scrub,setScrub]=useState(null);
  const[quality,setQuality]=useState('hd1080');const[actualQuality,setActualQuality]=useState('');const[speed,setSpeed]=useState(1);const[menu,setMenu]=useState(null);const qualityRef=useRef('hd1080');const speedRef=useRef(1);const menuRef=useRef(null);menuRef.current=menu;const controlsRef=useRef(true);
  const stageRef=useRef(null);const lastFit=useRef({w:0,h:0,s:0});const fitRef=useRef(null);const scrollSave=useRef(null);
  /* YouTube caps quality by the iframe's layout size: a phone-width (~360px)
@@ -99,7 +99,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   hideRef.current=setTimeout(()=>{if(playingRef.current&&!menuRef.current){controlsRef.current=false;setControls(false)}},3200)},[]);
  useEffect(()=>{if(!menu)return;const f=e=>{if(boxRef.current&&!e.target.closest('.vl-topbar'))setMenu(null)};document.addEventListener('pointerdown',f);return()=>document.removeEventListener('pointerdown',f)},[menu]);
  useEffect(()=>{if(playing)showControls();else{controlsRef.current=true;setControls(true);clearTimeout(hideRef.current)}},[playing,showControls]);
- const togglePlay=e=>{e&&e.stopPropagation();const p=playerRef.current;
+ const togglePlay=e=>{e&&e.stopPropagation();setBezelGuard(true);clearTimeout(guardTimer.current);guardTimer.current=setTimeout(()=>setBezelGuard(false),1100);const p=playerRef.current;
   /* Instant toggle: no poster mask/cover delay. Optimistic state so the
      single centre icon flips immediately; YT bezel is blurred out behind
      the centre button (backdrop-filter), never a cover image. */
@@ -188,7 +188,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
      {nextLesson&&onNext&&<button type="button" className="vl-end-next" onClick={e=>{e.stopPropagation();onNext()}}>{nextLabel||'Next lesson'} →</button>}
     </div>
    </div>
-  </div>):started&&controls&&<button type="button" className="vl-center-btn" onClick={togglePlay} onPointerUp={e=>e.stopPropagation()} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>}
+  </div>):started&&(controls||bezelGuard)&&<button type="button" className="vl-center-btn" onClick={togglePlay} onPointerUp={e=>e.stopPropagation()} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>}
   {qCover&&started&&!ended&&<div className={`vl-qcover2${qCover==='leaving'?' leaving':''}`} aria-hidden="true">
    <img src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} onError={e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb=1;im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}}} alt=""/>
    <span className="vl-qcover2-shade"/></div>}
