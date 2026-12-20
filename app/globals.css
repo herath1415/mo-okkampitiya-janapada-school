@@ -921,3 +921,7 @@ img.img-failed{opacity:0!important;visibility:hidden!important}
 .vl-credit-box p{margin:0 0 8px}
 .vl-credit-box a{color:var(--blue);font-weight:700}
 @media(max-width:640px){.vl-grade{padding:10px 14px;font-size:14px}.vl-subject-grid{grid-template-columns:1fr 1fr 1fr;gap:8px}.vl-subject-card{padding:13px 10px}.vl-subject-card strong{font-size:15px}.vl-player{border-radius:12px}.vl-controls{padding:44px 14px 12px}.vl-vol{width:56px}}
+
+.vl-pause-top{height:84px!important;background:linear-gradient(to bottom,rgba(0,0,0,.97) 55%,rgba(0,0,0,0))!important}
+.vl-pause-bottom{height:110px!important;background:linear-gradient(to top,rgba(0,0,0,.97) 55%,rgba(0,0,0,0))!important}
+.vl-unmute{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:80;background:rgba(0,0,0,.62);color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;padding:14px 22px;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;backdrop-filter:blur(6px)}
