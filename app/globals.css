@@ -1049,3 +1049,11 @@ html[data-theme="dark"] .vl-skel{background:linear-gradient(110deg,#12263f 30%,#
 .vl-skip-ic{font-size:30px;line-height:1;font-weight:700;letter-spacing:-4px}
 .vl-skip small{font-size:12px;font-weight:600;letter-spacing:.02em}
 @keyframes vl-skip-fade{0%{opacity:0;transform:translate(-50%,-50%) scale(.85)}25%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0}}
+
+/* Settings menu full height above controls, no clipping/scrollbar 2026-12-20 */
+.vl-controls{overflow:visible!important}
+.vl-settings{bottom:58px!important;z-index:120!important;max-height:none!important;overflow:visible!important}
+.vl-settings-quality,.vl-settings-speed{display:grid;grid-template-columns:1fr 1fr;min-width:300px;padding:6px}
+.vl-settings-quality .vl-set-head,.vl-settings-speed .vl-set-head{grid-column:1/-1}
+.vl-settings-quality .vl-set-row,.vl-settings-speed .vl-set-row{min-height:38px;padding:8px 10px;font-size:13px;border-radius:8px}
+@media(max-width:640px){.vl-settings{bottom:54px!important;right:8px!important}.vl-settings-quality,.vl-settings-speed{min-width:min(300px,86vw)}.vl-settings-quality .vl-set-row,.vl-settings-speed .vl-set-row{min-height:36px;padding:7px 8px}}
