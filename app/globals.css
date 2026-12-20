@@ -1177,3 +1177,11 @@ body{overflow-anchor:none}
 .vl-poster-play svg,.vl-center-btn svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 .vl-poster:hover .vl-poster-play,.vl-poster:focus-visible .vl-poster-play,.vl-center-btn:hover{background:linear-gradient(160deg,rgba(18,52,110,.90),rgba(5,16,38,.86))!important;border-color:rgba(255,255,255,.38)!important;transform:translate(-50%,-50%) scale(1.045)!important;box-shadow:0 14px 34px rgba(2,16,48,.50),0 3px 10px rgba(2,8,24,.32),inset 0 1px 0 rgba(255,255,255,.28)!important}
 .vl-poster:active .vl-poster-play,.vl-center-btn:active{transform:translate(-50%,-50%) scale(.96)!important}
+
+/* Quality-reload cover 2026-12-20: own poster over YT title/avatar/pause
+   chrome during loadVideoById/cueVideoById quality switch, until playing
+   is stable. Above video/tap/watermark, below own controls/settings. */
+.vl-qcover{position:absolute;inset:0;z-index:60;background:#0a1a33;overflow:hidden;contain:paint}
+.vl-qcover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none}
+.vl-qcover-spin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.vl-qcover-play{cursor:pointer;pointer-events:auto!important}
