@@ -36,7 +36,10 @@ export default function VideoLessons(){
  useEffect(()=>{let dead=false;fetch('/video-lessons.json?v=20261220-3031',{cache:'no-store'}).then(r=>r.json()).then(d=>{Object.keys(d.grades||{}).forEach(g=>{d.grades[g]=d.grades[g].filter(l=>!/^Grade \d+ (Maths|Science|English)$/.test(l.title.trim()))});if(!dead)setData(d)}).catch(()=>{if(!dead)setData({grades:{}})});return()=>{dead=true}},[]);
  const lessons=(data&&data.grades[String(grade)])||[];
  const subjects=useMemo(()=>{const counts={};lessons.forEach(l=>{if(l.subject)counts[l.subject]=(counts[l.subject]||0)+1});const order=Object.keys(SUBJECTS);return Object.keys(counts).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);if(ia>-1&&ib>-1)return ia-ib;if(ia>-1)return -1;if(ib>-1)return 1;return a.localeCompare(b)}).map(s=>({key:s,count:counts[s]}))},[lessons]);
- const subjectLessons=useMemo(()=>{const q=query.trim().toLowerCase();return lessons.filter(l=>(!subject||l.subject===subject)&&(!q||l.title.toLowerCase().includes(q)||String(l.lesson)===q))},[lessons,subject,query]);
+ const subjectLessons=useMemo(()=>lessons.filter(l=>(!subject||l.subject===subject)),[lessons,subject]);
+ const allLessons=useMemo(()=>data?Object.values(data.grades||{}).flat():[],[data]);
+ const searchResults=useMemo(()=>{const q=query.trim().toLowerCase();if(!q)return[];return allLessons.filter(l=>l.title.toLowerCase().includes(q)||String(l.lesson)===q||String(l.grade)===q||(l.subject||'').toLowerCase().includes(q)||(SUBJECTS[l.subject]&&(SUBJECTS[l.subject].si.includes(query.trim())||SUBJECTS[l.subject].en.toLowerCase().includes(q)))).slice(0,48)},[allLessons,query]);
+ const nextLessons=useMemo(()=>{if(!current||!data)return[];const arr=(data.grades[String(current.grade)]||[]).filter(l=>l.subject===current.subject);const i=arr.findIndex(l=>l.id===current.id);return i>=0?arr.slice(i+1,i+13):arr.slice(0,12)},[current,data]);
  const pickGrade=g=>{setGrade(g);setSubject(null);setCurrent(null);setShownCount(PAGE);setQuery('')};
  const pickSubject=s=>{setSubject(s);setCurrent(null);setShownCount(PAGE);setQuery('')};
  const open=l=>{setCurrent(l);window.scrollTo({top:0,behavior:'smooth'})};
@@ -44,12 +47,29 @@ export default function VideoLessons(){
  return(<>
   <div className="page-banner"><img className="banner-img" src="/images/classroom-tie-v8-480.webp" srcSet="/images/classroom-tie-v8-480.webp 480w, /images/classroom-tie-v8-640.webp 640w, /images/classroom-tie-v8.webp 1200w" sizes="100vw" width="1200" height="900" decoding="async" alt=""/><div className="banner-shade"/><div className="banner-in"><h1>{si?'වීඩියෝ පාඩම්':'Video Lessons'}</h1><p>{si?'6–11 ශ්‍රේණි · ශ්‍රේණිය → විෂය → පාඩම':'Grades 6–11 · Grade → Subject → Lesson'}</p></div></div>
   <section>
-   {current?(
+   <div className="vl-search-wrap"><input className="vl-search vl-search-top" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={si?'පාඩම, විෂය හෝ ශ්‍රේණිය සොයන්න…':'Search lesson, subject or grade…'} aria-label={si?'වීඩියෝ පාඩම් සොයන්න':'Search video lessons'}/></div>
+   {query.trim()&&!current?(<>
+     <h2 className="vl-step">{si?'සෙවුම් ප්‍රතිඵල':'Search results'} ({searchResults.length})</h2>
+     {searchResults.length===0?<p>{si?'පාඩම් හමු නොවීය.':'No lessons found.'}</p>:
+     <div className="vl-grid">{searchResults.map(l=>(
+      <button key={l.id} type="button" className="vl-card" onClick={()=>open(l)}>
+       <span className="vl-thumb"><img src={`https://i.ytimg.com/vi/${l.id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" width="480" height="360"/><span className="vl-play">▶</span></span>
+       <span className="vl-card-body"><small>{si?`${l.grade} ශ්‍රේණිය`:`Grade ${l.grade}`} · {subjName(l.subject)} · {si?'පාඩම':'Lesson'} {l.lesson}{l.part>1?` · ${si?'කොටස':'Part'} ${l.part}`:''}</small><strong>{l.title}</strong></span>
+      </button>))}</div>}
+   </>):current?(
     <div className="vl-player-view">
      <button type="button" className="vl-back" onClick={()=>setCurrent(null)}>← {si?'පාඩම් ලැයිස්තුවට':'Back to lessons'}</button>
      <PremiumVideoPlayer key={current.id} videoId={current.id} title={current.title}/>
      <h2 className="vl-now-title">{current.title}</h2>
      <p className="vl-now-meta">{si?`${current.grade} ශ්‍රේණිය`:`Grade ${current.grade}`} · {subjName(current.subject)} · {si?'පාඩම':'Lesson'} {current.lesson}{current.part>1?` · ${si?'කොටස':'Part'} ${current.part}`:''}</p>
+     {nextLessons.length>0&&(<>
+      <h2 className="vl-step vl-next-head">{si?'ඊළඟ වීඩියෝ':'Next videos'}</h2>
+      <div className="vl-grid vl-next-grid">{nextLessons.map(l=>(
+       <button key={l.id} type="button" className="vl-card" onClick={()=>open(l)}>
+        <span className="vl-thumb"><img src={`https://i.ytimg.com/vi/${l.id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" width="480" height="360"/><span className="vl-play">▶</span></span>
+        <span className="vl-card-body"><small>{subjName(l.subject)} · {si?'පාඩම':'Lesson'} {l.lesson}{l.part>1?` · ${si?'කොටස':'Part'} ${l.part}`:''}</small><strong>{l.title}</strong></span>
+       </button>))}</div>
+     </>)}
     </div>
    ):(<>
     <h2 className="vl-step">{si?'1. ශ්‍රේණිය තෝරන්න':'1. Choose your grade'}</h2>
@@ -67,7 +87,6 @@ export default function VideoLessons(){
      </button>))}</div>}
     {data&&(<>
      <h2 className="vl-step">{si?'3. පාඩම තෝරන්න':'3. Choose a lesson'} — {subject?subjName(subject):(si?'සියලු විෂයන්':'All subjects')} ({subjectLessons.length})</h2>
-     <input className="vl-search" type="search" value={query} onChange={e=>{setQuery(e.target.value);setShownCount(PAGE)}} placeholder={si?'පාඩමක් සොයන්න…':'Search lessons…'} aria-label={si?'පාඩමක් සොයන්න':'Search lessons'}/>
      {subjectLessons.length===0?<p>{si?'පාඩම් හමු නොවීය.':'No lessons found.'}</p>:
      <div className="vl-grid">{subjectLessons.slice(0,shownCount).map(l=>(
       <button key={l.id} type="button" className="vl-card" onClick={()=>open(l)}>
