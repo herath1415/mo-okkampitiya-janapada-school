@@ -26,7 +26,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[skip,setSkip]=useState(null);
  const[isFull,setIsFull]=useState(false);const[scrub,setScrub]=useState(null);
  const[quality,setQuality]=useState('hd1080');const[actualQuality,setActualQuality]=useState('');const[speed,setSpeed]=useState(1);const[menu,setMenu]=useState(null);const qualityRef=useRef('hd1080');const speedRef=useRef(1);const menuRef=useRef(null);menuRef.current=menu;
- const[stageScale,setStageScale]=useState(0.2);
+ const[stageScale,setStageScale]=useState(0.2);const[hdWait,setHdWait]=useState(false);const hdTimer=useRef(null);
  /* YouTube caps quality by the iframe's layout size: a phone-width (~360px)
     iframe gets stuck at 360p even when 1080p is requested (setPlaybackQuality
     and vq are ignored by modern YouTube). So render the iframe on a large
@@ -48,14 +48,14 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  useEffect(()=>{const save=()=>{const p=playerRef.current;if(p&&p.getCurrentTime&&progRef.current){try{const t=p.getCurrentTime()||0;if(t>3)progRef.current(t)}catch(_){}}};window.addEventListener('beforeunload',save);document.addEventListener('visibilitychange',save);return()=>{window.removeEventListener('beforeunload',save);document.removeEventListener('visibilitychange',save);save()}},[]);
  useEffect(()=>{const f=()=>{const full=!!(document.fullscreenElement||document.webkitFullscreenElement);setIsFull(full);if(!full){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}};document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
  useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(startRef.current||0);setDuration(0);
-  setPlaying(false);setEnded(false);setMuted(false);setControls(true);setStarted(false);setMenu(null);
+  setPlaying(false);setEnded(false);setMuted(false);setControls(true);setStarted(false);setMenu(null);setHdWait(false);
   loadYT().then(YT=>{if(dead||!mountRef.current)return;mountRef.current.innerHTML='';const el=document.createElement('div');mountRef.current.appendChild(el);
    playerRef.current=new YT.Player(el,{videoId,width:'100%',height:'100%',playerVars:{autoplay:0,controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,vq:qualityRef.current,start:Math.floor(startRef.current||0),origin:window.location.origin},
     events:{onReady:e=>{try{const fr=e.target.getIframe&&e.target.getIframe();if(fr){fr.setAttribute('allowfullscreen','');fr.setAttribute('webkitallowfullscreen','');fr.setAttribute('mozallowfullscreen','');fr.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen')}}catch(_){}
      setReady(true);setDuration(e.target.getDuration()||0);if(startRef.current>3){try{e.target.cueVideoById({videoId,startSeconds:startRef.current,suggestedQuality:qualityRef.current})}catch(_){}}try{e.target.setPlaybackQuality(qualityRef.current)}catch(_){} try{e.target.setPlaybackRate(speedRef.current)}catch(_){} try{e.target.unMute();e.target.setVolume(80)}catch(_){} if(pendingPlay.current){pendingPlay.current=false;try{e.target.loadVideoById({videoId,startSeconds:startRef.current||0,suggestedQuality:qualityRef.current})}catch(_){}}},
      onStateChange:e=>{try{const t=e.target.getCurrentTime()||0;if((e.data===2||e.data===0)&&progRef.current)progRef.current(e.data===0?0:t)}catch(_){} setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);
-      if(e.data===1){setStarted(true);setBuffering(false);try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
-      if(e.data===2||e.data===5||e.data===-1||e.data===0)setBuffering(false)},onPlaybackQualityChange:e=>{if(e.data)setActualQuality(e.data)}}})}).catch(()=>{});
+      if(e.data===1){setStarted(true);setBuffering(false);try{const aq=e.target.getPlaybackQuality&&e.target.getPlaybackQuality();if(qualityRef.current==='hd1080'&&aq!=='hd1080'&&aq!=='hd720'){setHdWait(true);clearTimeout(hdTimer.current);hdTimer.current=setTimeout(()=>setHdWait(false),3500)}else setHdWait(false)}catch(_){}try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
+      if(e.data===2||e.data===5||e.data===-1||e.data===0)setBuffering(false)},onPlaybackQualityChange:e=>{if(e.data){setActualQuality(e.data);if(e.data==='hd1080'||e.data==='hd720')setHdWait(false)}}}})}).catch(()=>{});
   const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{const t=p.getCurrentTime()||0,d=p.getDuration()||0;let pst=-1;try{pst=p.getPlayerState()}catch(_){} if(t>0||pst===1||pst===2)setTime(t);try{const aq=p.getPlaybackQuality&&p.getPlaybackQuality();if(aq)setActualQuality(aq)}catch(_){}if(progRef.current&&Date.now()-lastSave.current>5000&&t>3){lastSave.current=Date.now();progRef.current(t)} if(d>30&&t>=d-0.4&&p.getPlayerState&&p.getPlayerState()===1){p.pauseVideo();setPlaying(false);setEnded(true)}}catch(_){}}},400);
   return()=>{dead=true;clearInterval(tick);clearTimeout(tapTimer.current);try{playerRef.current&&playerRef.current.destroy()}catch(_){} playerRef.current=null}},[videoId]);
  const showControls=useCallback(()=>{setControls(true);clearTimeout(hideRef.current);
@@ -129,6 +129,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
    <span className="vl-poster-shade"/>
    <span className="vl-poster-play">{I.play}</span>
   </button>}
+  {hdWait&&started&&!ended&&<div className="vl-hdwait" aria-hidden="true"><img src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} onError={e=>{e.currentTarget.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}} alt=""/><span className="vl-spinner"/></div>}
   {ended?(<div className="vl-end-cover">
    <img src={`https://i.ytimg.com/vi/${(nextLesson&&nextLesson.id)||videoId}/maxresdefault.jpg`} onError={e=>{if(!e.currentTarget.src.includes('mqdefault'))e.currentTarget.src=`https://i.ytimg.com/vi/${(nextLesson&&nextLesson.id)||videoId}/mqdefault.jpg`}} alt=""/>
    <div className="vl-end-in">
@@ -145,11 +146,11 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
    <button type="button" className={`vl-icbtn vl-gear${menu?' open':''}`} onClick={e=>{e.stopPropagation();setMenu(menu?null:'main');showControls()}} aria-label="Settings">{I.gear}</button>
    {menu&&<div className={`vl-settings vl-settings-${menu}`} onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
     {menu==='main'&&<>
-     <button type="button" className="vl-set-row" onClick={e=>{e.stopPropagation();setMenu('quality');showControls()}}><span>Quality</span><span className="vl-set-val">{qLabel(quality)}{actualQuality&&actualQuality!==quality?' · now '+qLabel(actualQuality):''} ›</span></button>
+     <button type="button" className="vl-set-row" onClick={e=>{e.stopPropagation();setMenu('quality');showControls()}}><span>Quality</span><span className="vl-set-val">{qLabel(quality)} ›</span></button>
      <button type="button" className="vl-set-row" onClick={e=>{e.stopPropagation();setMenu('speed');showControls()}}><span>Playback speed</span><span className="vl-set-val">{speed===1?'Normal':speed+'x'} ›</span></button>
     </>}
     {menu==='quality'&&<>
-     <button type="button" className="vl-set-head" onClick={e=>{e.stopPropagation();setMenu('main');showControls()}}>‹ Quality{actualQuality?' · now '+qLabel(actualQuality):''}</button>
+     <button type="button" className="vl-set-head" onClick={e=>{e.stopPropagation();setMenu('main');showControls()}}>‹ Quality{actualQuality&&actualQuality!==quality?<small className="vl-set-now">playing {qLabel(actualQuality)}</small>:null}</button>
      {QUALITIES.map(([q,label])=><button key={q} type="button" className={`vl-set-row${quality===q?' active':''}`} onClick={e=>pickQuality(e,q)}><span className="vl-set-check">{quality===q?'●':''}</span><span>{label}</span></button>)}
     </>}
     {menu==='speed'&&<>
