@@ -42,7 +42,7 @@ export default function PremiumVideoPlayer({videoId,title}){
   const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{setTime(p.getCurrentTime()||0)}catch(_){}}},400);
   return()=>{dead=true;clearInterval(tick);clearTimeout(tapTimer.current);try{playerRef.current&&playerRef.current.destroy()}catch(_){} playerRef.current=null}},[videoId]);
  const showControls=useCallback(()=>{setControls(true);clearTimeout(hideRef.current);
-  hideRef.current=setTimeout(()=>{if(playingRef.current)setControls(false)},2800)},[]);
+  hideRef.current=setTimeout(()=>{if(playingRef.current)setControls(false)},3200)},[]);
  useEffect(()=>{if(playing)showControls();else{setControls(true);clearTimeout(hideRef.current)}},[playing,showControls]);
  const togglePlay=e=>{e&&e.stopPropagation();const p=playerRef.current;
   if(!ready||!p||!p.playVideo){pendingPlay.current=true;setBuffering(true);showControls();return}
@@ -57,11 +57,11 @@ export default function PremiumVideoPlayer({videoId,title}){
  const toggleMute=e=>{e.stopPropagation();const p=playerRef.current;if(!p)return;
   if(muted||volume===0){p.unMute();if(volume===0){setVolume(50);p.setVolume(50)}setMuted(false)}
   else{p.mute();setMuted(true)}showControls()};
- const onTap=e=>{e.stopPropagation();const now=Date.now();const r=boxRef.current.getBoundingClientRect();const right=(e.clientX-r.left)>r.width/2;
-  if(now-lastTap.current<300){clearTimeout(tapTimer.current);const p=playerRef.current;
-   if(p&&p.seekTo){const cur=p.getCurrentTime?p.getCurrentTime():time;const nt=Math.max(0,Math.min(duration||cur,cur+(right?10:-10)));p.seekTo(nt,true);setTime(nt);setSkip(right?'right':'left');setTimeout(()=>setSkip(null),600)}showControls()}
-  else{tapTimer.current=setTimeout(()=>{setControls(c=>{if(!c){showControls();return true}return playingRef.current?false:true})},300)}
-  lastTap.current=now};
+ const onTap=e=>{e.stopPropagation();if(e.cancelable)e.preventDefault();const now=Date.now();const r=boxRef.current.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;const right=x>0.5;
+  if(now-lastTap.current<350){clearTimeout(tapTimer.current);lastTap.current=0;const p=playerRef.current;
+   if(p&&p.seekTo){let cur=time;try{cur=p.getCurrentTime()||time}catch(_){} let dur=duration;try{dur=p.getDuration()||duration}catch(_){} const nt=Math.max(0,Math.min(dur||cur+10,cur+(right?10:-10)));try{p.seekTo(nt,true)}catch(_){} setTime(nt);setSkip(right?'right':'left');setTimeout(()=>setSkip(null),650)}showControls();return}
+  lastTap.current=now;showControls();
+  tapTimer.current=setTimeout(()=>{showControls()},360)};
  const fullscreen=async e=>{e.stopPropagation();e.preventDefault();const el=boxRef.current;if(!el)return;
   const lockLandscape=async()=>{try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(_){}};
   try{
@@ -89,13 +89,13 @@ export default function PremiumVideoPlayer({videoId,title}){
  const pct=duration?Math.min(100,(time/duration)*100):0;
  return(<div ref={boxRef} className="vl-player" onMouseMove={showControls} aria-label={title||'Video player'}>
   <div className="vl-video"><div ref={mountRef} className="vl-mount"/></div>
-  <div className="vl-tap" onClick={onTap}/>
+  <div className="vl-tap" onPointerUp={onTap}/>
   <div className="vl-watermark" style={{top:wm.top,left:wm.left}}>janapadaschool.lk</div>
   {ready&&!playing&&<div className="vl-pause-cover"><span className="vl-pause-top"/><span className="vl-pause-bottom"/></div>}
-  {ready&&!playing&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
+  {!playing&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
   {(!ready||buffering)&&<div className="vl-loading"><span className="vl-spinner"/></div>}
   {skip&&<div className={`vl-skip ${skip}`}><span className="vl-skip-ic">{skip==='left'?'‹‹':'››'}</span><small>10 seconds</small></div>}
-  {controls&&ready&&<div className="vl-controls" onClick={e=>{e.stopPropagation();showControls()}}>
+  {controls&&<div className="vl-controls" onClick={e=>{e.stopPropagation();showControls()}}>
    <div className="vl-seek"><div className="vl-seek-track"/><div className="vl-seek-fill" style={{width:pct+'%'}}/><span className="vl-seek-thumb" style={{left:pct+'%'}}/>
     <input type="range" min="0" max={duration||0} step="any" value={scrub!==null?scrub:time} aria-label="Seek" onClick={e=>e.stopPropagation()} onInput={e=>{const v=parseFloat(e.target.value);scrubRef.current=v;setScrub(v);setTime(v);showControls()}} onPointerDown={e=>{e.stopPropagation();clearTimeout(hideRef.current)}} onPointerUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true);showControls()}} onPointerCancel={e=>{const v=scrubRef.current;scrubRef.current=null;setScrub(null);if(v!==null){setTime(v);playerRef.current&&playerRef.current.seekTo(v,true)}showControls()}} onTouchEnd={e=>{const v=scrubRef.current;if(v!==null){scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true)}showControls()}} onKeyUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);playerRef.current&&playerRef.current.seekTo(v,true)}}/></div>
    <div className="vl-row">
