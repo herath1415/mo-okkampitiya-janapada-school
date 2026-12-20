@@ -1270,3 +1270,15 @@ body{overflow-anchor:none}
 .vl-skip-in{animation:vl-skip-fade .72s ease-out forwards}
 .vl-skip-ripple{animation:vl-ripple .72s ease-out forwards}
 @media(prefers-reduced-motion:reduce){.vl-flash-btn,.vl-chev{animation-duration:.01s}}
+
+/* Centre control 2026-12-20: one plain enlarged play/pause glyph only.
+   No circle, halo, rectangle or background around it; screen tap only
+   shows/hides controls + this icon together, pressing the icon toggles. */
+.vl-poster-play,.vl-center-btn{width:72px!important;height:72px!important;border-radius:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#fff!important}
+.vl-center-btn::before{content:none!important;display:none!important}
+.vl-poster-play svg,.vl-center-btn svg{width:44px!important;height:44px!important;filter:drop-shadow(0 2px 7px rgba(0,0,0,.75))!important}
+.vl-poster:hover .vl-poster-play,.vl-poster:focus-visible .vl-poster-play,.vl-center-btn:hover{background:transparent!important;border-color:transparent!important;box-shadow:none!important;transform:translate(-50%,-50%) scale(1.06)!important}
+.vl-poster:active .vl-poster-play,.vl-center-btn:active{transform:translate(-50%,-50%) scale(.94)!important}
+.vl-flash{display:none!important}
+.vl-maskcover{animation:vl-maskcover 1.05s ease both}
+@keyframes vl-maskcover{0%,72%{opacity:1}100%{opacity:0}}
