@@ -18,7 +18,7 @@ const I={
  full:<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M4 9V4h5v2H6v3H4zm11-5h5v5h-2V6h-3V4zM4 15h2v3h3v2H4v-5zm14 0h2v5h-5v-2h3v-3z"/></svg>,
  exitFull:<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M9 4v5H4V7h3V4h2zm11 5h-5V4h2v3h3v2zM9 20H7v-3H4v-2h5v5zm11-5v2h-3v3h-2v-5h5z"/></svg>,
 };
-export default function PremiumVideoPlayer({videoId,title}){
+export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,replayLabel,onNext}){
  const[playing,setPlaying]=useState(false);const[muted,setMuted]=useState(false);const[ended,setEnded]=useState(false);
  const[volume,setVolume]=useState(80);const[ready,setReady]=useState(false);
  const[time,setTime]=useState(0);const[duration,setDuration]=useState(0);
@@ -39,7 +39,7 @@ export default function PremiumVideoPlayer({videoId,title}){
      onStateChange:e=>{setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);
       if(e.data===1){setBuffering(false);try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
       if(e.data===2||e.data===5||e.data===-1||e.data===0)setBuffering(false)}}})}).catch(()=>{});
-  const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{setTime(p.getCurrentTime()||0)}catch(_){}}},400);
+  const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{const t=p.getCurrentTime()||0,d=p.getDuration()||0;setTime(t);if(d>30&&t>=d-0.4&&p.getPlayerState&&p.getPlayerState()===1){p.pauseVideo();setPlaying(false);setEnded(true)}}catch(_){}}},400);
   return()=>{dead=true;clearInterval(tick);clearTimeout(tapTimer.current);try{playerRef.current&&playerRef.current.destroy()}catch(_){} playerRef.current=null}},[videoId]);
  const showControls=useCallback(()=>{setControls(true);clearTimeout(hideRef.current);
   hideRef.current=setTimeout(()=>{if(playingRef.current)setControls(false)},3200)},[]);
@@ -91,8 +91,16 @@ export default function PremiumVideoPlayer({videoId,title}){
   <div className="vl-video"><div ref={mountRef} className="vl-mount"/></div>
   <div className="vl-tap" onPointerUp={onTap}/>
   <div className="vl-watermark" style={{top:wm.top,left:wm.left}}>janapadaschool.lk</div>
-  {(!playing||skip||scrub!==null||buffering)&&<div className="vl-pause-cover"><span className="vl-pause-top"/><span className="vl-pause-bottom"/></div>}
-  {!playing&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
+  {ended?(<div className="vl-end-cover">
+   <img src={`https://i.ytimg.com/vi/${(nextLesson&&nextLesson.id)||videoId}/maxresdefault.jpg`} onError={e=>{if(!e.currentTarget.src.includes('mqdefault'))e.currentTarget.src=`https://i.ytimg.com/vi/${(nextLesson&&nextLesson.id)||videoId}/mqdefault.jpg`}} alt=""/>
+   <div className="vl-end-in">
+    {nextLesson&&<><small>{nextLabel||'Next lesson'}</small><strong>{nextLesson.title}</strong></>}
+    <div className="vl-end-btns">
+     <button type="button" className="vl-end-replay" onClick={togglePlay}>{replayLabel||'Replay'}</button>
+     {nextLesson&&onNext&&<button type="button" className="vl-end-next" onClick={e=>{e.stopPropagation();onNext()}}>{nextLabel||'Next lesson'} →</button>}
+    </div>
+   </div>
+  </div>):!playing&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
   {(!ready||buffering)&&<div className="vl-loading"><span className="vl-spinner"/></div>}
   {skip&&<div className={`vl-skip ${skip}`}><span className="vl-skip-ic">{skip==='left'?'‹‹':'››'}</span><small>10 seconds</small></div>}
   {controls&&<div className="vl-controls" onClick={e=>{e.stopPropagation();showControls()}}>
