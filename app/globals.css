@@ -985,3 +985,29 @@ img.img-failed{opacity:0!important;visibility:hidden!important}
 .vl-center-btn{z-index:90!important}
 .vl-controls{z-index:70!important}
 @media(max-width:640px){.vl-pause-top{height:52px!important}.vl-pause-bottom{height:58px!important}}
+
+/* Player/cards fix 2026-12-20: no black bars/shadow, YT chrome cropped out, no card play overlay */
+.vl-play{display:none!important}
+.vl-thumb::before,.vl-thumb::after{content:none!important;display:none!important}
+/* Crop iframe vertically: YouTube title/avatar/share/watch-later chrome sits
+   in the top/bottom bands of the iframe; extending the iframe beyond the
+   16:9 frame pushes that chrome outside (video itself stays full-frame,
+   letterboxed by YouTube into the cropped bands). No black cover bars. */
+.vl-video{position:absolute;left:0;right:0;top:-76px;bottom:-76px;transform:none;pointer-events:none}
+.vl-mount,.vl-mount iframe{width:100%;height:100%;display:block;border:0}
+@media(max-width:640px){.vl-video{top:-68px;bottom:-68px}}
+.vl-player:fullscreen .vl-video,.vl-player:-webkit-full-screen .vl-video{top:-76px;bottom:-76px}
+.vl-pause-cover,.vl-topfade,.vl-botfade{display:none!important}
+.vl-controls{background:linear-gradient(to top,rgba(0,0,0,.38),transparent)!important;padding:16px 12px 6px!important;box-shadow:none!important}
+.vl-loading{background:transparent!important}
+.vl-watermark{text-shadow:none!important;box-shadow:none!important;background:none!important}
+/* End screen: our next-lesson cover replaces YouTube suggestions/share */
+.vl-end-cover{position:absolute;inset:0;z-index:80;overflow:hidden;background:#0a1a33}
+.vl-end-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.vl-end-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;background:rgba(6,24,54,.55);color:#fff}
+.vl-end-in small{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:11px;opacity:.9}
+.vl-end-in strong{font-size:clamp(15px,2.6vw,22px);line-height:1.4;max-width:640px}
+.vl-end-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.vl-end-btns button{border:0;cursor:pointer;font-family:inherit;font-weight:800;font-size:14px;padding:11px 20px;border-radius:999px}
+.vl-end-replay{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.6)!important}
+.vl-end-next{background:var(--grad);color:#fff}
