@@ -26,6 +26,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[skip,setSkip]=useState(null);
  const[isFull,setIsFull]=useState(false);const[scrub,setScrub]=useState(null);
  const[quality,setQuality]=useState('hd1080');const[actualQuality,setActualQuality]=useState('');const[speed,setSpeed]=useState(1);const[menu,setMenu]=useState(null);const qualityRef=useRef('hd1080');const speedRef=useRef(1);const menuRef=useRef(null);menuRef.current=menu;
+ const[qCover,setQCover]=useState(null);const qCoverRef=useRef(null);const qCoverTimer=useRef(null);
  const stageRef=useRef(null);const lastFit=useRef({w:0,h:0,s:0});const[hdWait,setHdWait]=useState(false);const hdTimer=useRef(null);
  /* YouTube caps quality by the iframe's layout size: a phone-width (~360px)
     iframe gets stuck at 360p even when 1080p is requested (setPlaybackQuality
@@ -56,16 +57,22 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   const fit=()=>{if(!raf)raf=requestAnimationFrame(apply)};
   apply();let ro=null;try{ro=new ResizeObserver(fit);ro.observe(el)}catch(_){window.addEventListener('resize',fit)}
   return()=>{if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();else window.removeEventListener('resize',fit)}},[stageW]);
+ const setCover=mode=>{qCoverRef.current=mode;setQCover(mode);clearTimeout(qCoverTimer.current);
+  if(mode==='loading')qCoverTimer.current=setTimeout(()=>{qCoverRef.current=null;setQCover(null)},8000)};
+ const coverStable=()=>{if(qCoverRef.current!=='loading')return;clearTimeout(qCoverTimer.current);
+  /* YT title/avatar/pause overlay shows during loadVideoById reload and
+     fades once playing; keep our poster cover up until playback is stable. */
+  qCoverTimer.current=setTimeout(()=>{qCoverRef.current=null;setQCover(null)},1300)};
  useEffect(()=>{const save=()=>{const p=playerRef.current;if(p&&p.getCurrentTime&&progRef.current){try{const t=p.getCurrentTime()||0;if(t>3)progRef.current(t)}catch(_){}}};window.addEventListener('beforeunload',save);document.addEventListener('visibilitychange',save);return()=>{window.removeEventListener('beforeunload',save);document.removeEventListener('visibilitychange',save);save()}},[]);
  useEffect(()=>{const f=()=>{const full=!!(document.fullscreenElement||document.webkitFullscreenElement);setIsFull(full);if(!full){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}};document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
  useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(startRef.current||0);setDuration(0);
-  setPlaying(false);setEnded(false);setMuted(false);setControls(true);setStarted(false);setMenu(null);setHdWait(false);
+  setPlaying(false);setEnded(false);setMuted(false);setControls(true);setStarted(false);setMenu(null);setHdWait(false);qCoverRef.current=null;setQCover(null);clearTimeout(qCoverTimer.current);
   loadYT().then(YT=>{if(dead||!mountRef.current)return;mountRef.current.innerHTML='';const el=document.createElement('div');mountRef.current.appendChild(el);
    playerRef.current=new YT.Player(el,{videoId,width:'100%',height:'100%',playerVars:{autoplay:0,controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,vq:qualityRef.current,start:Math.floor(startRef.current||0),origin:window.location.origin},
     events:{onReady:e=>{try{const fr=e.target.getIframe&&e.target.getIframe();if(fr){fr.setAttribute('allowfullscreen','');fr.setAttribute('webkitallowfullscreen','');fr.setAttribute('mozallowfullscreen','');fr.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen')}}catch(_){}
      setReady(true);setDuration(e.target.getDuration()||0);if(startRef.current>3){try{e.target.cueVideoById({videoId,startSeconds:startRef.current,suggestedQuality:qualityRef.current})}catch(_){}}try{e.target.setPlaybackQuality(qualityRef.current)}catch(_){} try{e.target.setPlaybackRate(speedRef.current)}catch(_){} try{e.target.unMute();e.target.setVolume(80)}catch(_){} if(pendingPlay.current){pendingPlay.current=false;try{e.target.loadVideoById({videoId,startSeconds:startRef.current||0,suggestedQuality:qualityRef.current})}catch(_){}}},
-     onStateChange:e=>{try{const t=e.target.getCurrentTime()||0;if((e.data===2||e.data===0)&&progRef.current)progRef.current(e.data===0?0:t)}catch(_){} setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);
-      if(e.data===1){setStarted(true);setBuffering(false);try{const aq=e.target.getPlaybackQuality&&e.target.getPlaybackQuality();if(qualityRef.current==='hd1080'&&aq!=='hd1080'&&aq!=='hd720'){setHdWait(true);clearTimeout(hdTimer.current);hdTimer.current=setTimeout(()=>setHdWait(false),3500)}else setHdWait(false)}catch(_){}try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
+     onStateChange:e=>{try{const t=e.target.getCurrentTime()||0;if((e.data===2||e.data===0)&&progRef.current)progRef.current(e.data===0?0:t)}catch(_){} setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);if(e.data===0){qCoverRef.current=null;setQCover(null)}
+      if(e.data===1){setStarted(true);setBuffering(false);coverStable();try{const aq=e.target.getPlaybackQuality&&e.target.getPlaybackQuality();if(!qCoverRef.current&&qualityRef.current==='hd1080'&&aq!=='hd1080'&&aq!=='hd720'){setHdWait(true);clearTimeout(hdTimer.current);hdTimer.current=setTimeout(()=>setHdWait(false),3500)}else setHdWait(false)}catch(_){}try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
       if(e.data===2||e.data===5||e.data===-1||e.data===0)setBuffering(false)},onPlaybackQualityChange:e=>{if(e.data){setActualQuality(e.data);if(e.data==='hd1080'||e.data==='hd720')setHdWait(false)}}}})}).catch(()=>{});
   const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{const t=p.getCurrentTime()||0,d=p.getDuration()||0;let pst=-1;try{pst=p.getPlayerState()}catch(_){} if(pst===1)setTime(prev=>Math.abs(prev-t)>0.35?t:prev);try{const aq=p.getPlaybackQuality&&p.getPlaybackQuality();if(aq)setActualQuality(prev=>prev===aq?prev:aq)}catch(_){}if(progRef.current&&Date.now()-lastSave.current>5000&&t>3){lastSave.current=Date.now();progRef.current(t)} if(d>30&&t>=d-0.4&&p.getPlayerState&&p.getPlayerState()===1){p.pauseVideo();setPlaying(false);setEnded(true)}}catch(_){}}},400);
   return()=>{dead=true;clearInterval(tick);clearTimeout(tapTimer.current);try{playerRef.current&&playerRef.current.destroy()}catch(_){} playerRef.current=null}},[videoId]);
@@ -77,7 +84,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   if(!ready||!p||!p.playVideo){pendingPlay.current=true;setBuffering(true);showControls();return}
   let state=-1;try{state=p.getPlayerState()}catch(_){}
   if(state===1){p.pauseVideo()}
-  else{try{p.unMute();p.setVolume(volume||80)}catch(_){} setMuted(false);
+  else{if(qCoverRef.current==='paused')setCover('loading');try{p.unMute();p.setVolume(volume||80)}catch(_){} setMuted(false);
    if(ended||state===0){try{p.loadVideoById({videoId,startSeconds:0,suggestedQuality:qualityRef.current})}catch(_){try{p.seekTo(0,true);p.playVideo()}catch(__){}} setTime(0)}
    else if(state===-1||state===5){try{p.loadVideoById({videoId,startSeconds:time||startRef.current||0,suggestedQuality:qualityRef.current})}catch(_){p.playVideo()}}
    else p.playVideo();
@@ -120,7 +127,11 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const qLabel=q=>(QUALITIES.find(x=>x[0]===q)||[])[1]||'Auto';
  const pickQuality=(e,q)=>{e.stopPropagation();setQuality(q);qualityRef.current=q;const p=playerRef.current;setMenu('main');showControls();
   if(!p)return;let cur=time,state=-1;try{cur=p.getCurrentTime()||time}catch(_){} try{state=p.getPlayerState()}catch(_){}
-  const wasPlaying=state===1||state===3;setBuffering(wasPlaying);
+  const wasPlaying=state===1||state===3;setBuffering(wasPlaying);setHdWait(false);clearTimeout(hdTimer.current);
+  /* Cover YT chrome (title/avatar/big pause) that load/cue shows on reload:
+     own poster + spinner while reloading, own poster + play if paused.
+     Before first play the normal poster already covers it. */
+  if(started)setCover(wasPlaying?'loading':'paused');
   try{p.setPlaybackQuality&&p.setPlaybackQuality(q)}catch(_){}
   /* setPlaybackQuality alone is ignored by modern YouTube; reloading/cueing
      at the same time with suggestedQuality (+ vq) is what actually switches. */
@@ -141,6 +152,11 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
    <span className="vl-poster-play">{I.play}</span>
   </button>}
   {hdWait&&started&&!ended&&<div className="vl-hdwait" aria-hidden="true"><img src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} onError={e=>{e.currentTarget.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}} alt=""/><span className="vl-spinner"/></div>}
+  {qCover&&started&&!ended&&<div className="vl-qcover" aria-hidden={qCover==='loading'}>
+   <img src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} srcSet={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg 480w, https://i.ytimg.com/vi/${videoId}/sddefault.jpg 640w, https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg 1280w`} sizes="(max-width:640px) 100vw, 920px" onError={e=>{const im=e.currentTarget;if(im.dataset.fb)return;im.dataset.fb=1;im.removeAttribute('srcset');im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}} onLoad={e=>{const im=e.currentTarget;if(im.naturalWidth&&im.naturalWidth<=120&&!im.dataset.fb){im.dataset.fb=1;im.removeAttribute('srcset');im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}}} alt=""/>
+   <span className="vl-poster-shade"/>
+   {qCover==='loading'?<span className="vl-spinner vl-qcover-spin"/>:<button type="button" className="vl-poster-play vl-qcover-play" onClick={togglePlay} aria-label="Play">{I.play}</button>}
+  </div>}
   {ended?(<div className="vl-end-cover">
    <img src={`https://i.ytimg.com/vi/${(nextLesson&&nextLesson.id)||videoId}/maxresdefault.jpg`} onError={e=>{if(!e.currentTarget.src.includes('mqdefault'))e.currentTarget.src=`https://i.ytimg.com/vi/${(nextLesson&&nextLesson.id)||videoId}/mqdefault.jpg`}} alt=""/>
    <div className="vl-end-in">
@@ -150,8 +166,8 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
      {nextLesson&&onNext&&<button type="button" className="vl-end-next" onClick={e=>{e.stopPropagation();onNext()}}>{nextLabel||'Next lesson'} →</button>}
     </div>
    </div>
-  </div>):started&&!playing&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
-  {(!ready||buffering)&&<div className="vl-loading"><span className="vl-spinner"/></div>}
+  </div>):started&&!playing&&!qCover&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
+  {(!ready||buffering)&&!qCover&&<div className="vl-loading"><span className="vl-spinner"/></div>}
   {skip&&<div className={`vl-skip ${skip}`}><span className="vl-skip-ripple"/><span className="vl-skip-in"><span className="vl-skip-ic">{skip==='left'?'‹‹‹':'›››'}</span><small>10 seconds</small></span></div>}
   {(controls||menu)&&<div className="vl-topbar" onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
    <button type="button" className={`vl-icbtn vl-gear${menu?' open':''}`} onClick={e=>{e.stopPropagation();setMenu(menu?null:'main');showControls()}} aria-label="Settings">{I.gear}</button>
