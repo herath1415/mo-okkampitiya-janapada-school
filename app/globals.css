@@ -1219,3 +1219,12 @@ body{overflow-anchor:none}
 /* Return-from-app anti-shake 2026-12-20: pause player animations while
    tab/app hidden so returning does not repaint-storm; GPU layer kept. */
 .vl-player.vl-hidden *,.vl-player.vl-hidden *::before,.vl-player.vl-hidden *::after{animation-play-state:paused!important}
+
+/* Dark mode cards 2026-12-20: light broken-image gradient must not paint
+   card bodies in dark mode (pale text on light blue was unreadable). */
+:root[data-theme="dark"] .news-rail-card,:root[data-theme="dark"] .ad-card,:root[data-theme="dark"] .home-discover-card,:root[data-theme="dark"] .pg-photo,:root[data-theme="dark"] .about-photo{background:linear-gradient(135deg,#12263f,#101f36);border-color:var(--line);color:var(--text)}
+:root[data-theme="dark"] .news-rail-body strong,:root[data-theme="dark"] .ad-body strong,:root[data-theme="dark"] .home-discover-card strong,:root[data-theme="dark"] .pg-photo figcaption strong{color:#e6f1ff}
+:root[data-theme="dark"] .news-rail-body span,:root[data-theme="dark"] .ad-body span,:root[data-theme="dark"] .home-discover-card small,:root[data-theme="dark"] .pg-photo figcaption span{color:#a9c2e0}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .home-visit,:root[data-theme="dark"] .vl-card{background:var(--card);color:var(--text)}
+:root[data-theme="dark"] input,:root[data-theme="dark"] textarea,:root[data-theme="dark"] select{background:#0d1d33;color:var(--text);border-color:var(--line)}
+:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:#7e97b8}
