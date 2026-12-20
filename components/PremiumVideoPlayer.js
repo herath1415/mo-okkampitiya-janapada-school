@@ -123,7 +123,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
     <button type="button" className={`vl-icbtn vl-gear${menu?' open':''}`} onClick={e=>{e.stopPropagation();setMenu(menu?null:'main');showControls()}} aria-label="Settings">{I.gear}</button>
     <button type="button" className="vl-icbtn" onClick={fullscreen} aria-label="Fullscreen">{isFull?I.exitFull:I.full}</button>
    </div>
-   {menu&&<div className="vl-settings" onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
+   {menu&&<div className={`vl-settings vl-settings-${menu}`} onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
     {menu==='main'&&<>
      <button type="button" className="vl-set-row" onClick={e=>{e.stopPropagation();setMenu('quality');showControls()}}><span>Quality</span><span className="vl-set-val">{qLabel(quality)} ›</span></button>
      <button type="button" className="vl-set-row" onClick={e=>{e.stopPropagation();setMenu('speed');showControls()}}><span>Playback speed</span><span className="vl-set-val">{speed===1?'Normal':speed+'x'} ›</span></button>
