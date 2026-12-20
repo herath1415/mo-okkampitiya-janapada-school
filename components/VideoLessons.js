@@ -33,9 +33,9 @@ export default function VideoLessons(){
  const[data,setData]=useState(null);const[grade,setGrade]=useState(6);
  const[subject,setSubject]=useState(null);const[current,setCurrent]=useState(null);
  const[shownCount,setShownCount]=useState(PAGE);const[query,setQuery]=useState('');
- useEffect(()=>{let dead=false;fetch('/video-lessons.json').then(r=>r.json()).then(d=>{Object.keys(d.grades||{}).forEach(g=>{d.grades[g]=d.grades[g].filter(l=>!/^Grade \d+ (Maths|Science|English)$/.test(l.title.trim()))});if(!dead)setData(d)}).catch(()=>{if(!dead)setData({grades:{}})});return()=>{dead=true}},[]);
+ useEffect(()=>{let dead=false;fetch('/video-lessons.json?v=20261220-3031',{cache:'no-store'}).then(r=>r.json()).then(d=>{Object.keys(d.grades||{}).forEach(g=>{d.grades[g]=d.grades[g].filter(l=>!/^Grade \d+ (Maths|Science|English)$/.test(l.title.trim()))});if(!dead)setData(d)}).catch(()=>{if(!dead)setData({grades:{}})});return()=>{dead=true}},[]);
  const lessons=(data&&data.grades[String(grade)])||[];
- const subjects=useMemo(()=>{const counts={};lessons.forEach(l=>{counts[l.subject]=(counts[l.subject]||0)+1});return Object.keys(SUBJECTS).filter(s=>counts[s]).map(s=>({key:s,count:counts[s]}))},[lessons]);
+ const subjects=useMemo(()=>{const counts={};lessons.forEach(l=>{if(l.subject)counts[l.subject]=(counts[l.subject]||0)+1});const order=Object.keys(SUBJECTS);return Object.keys(counts).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);if(ia>-1&&ib>-1)return ia-ib;if(ia>-1)return -1;if(ib>-1)return 1;return a.localeCompare(b)}).map(s=>({key:s,count:counts[s]}))},[lessons]);
  const subjectLessons=useMemo(()=>{const q=query.trim().toLowerCase();return lessons.filter(l=>(!subject||l.subject===subject)&&(!q||l.title.toLowerCase().includes(q)||String(l.lesson)===q))},[lessons,subject,query]);
  const pickGrade=g=>{setGrade(g);setSubject(null);setCurrent(null);setShownCount(PAGE);setQuery('')};
  const pickSubject=s=>{setSubject(s);setCurrent(null);setShownCount(PAGE);setQuery('')};
