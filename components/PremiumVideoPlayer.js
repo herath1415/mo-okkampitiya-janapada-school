@@ -146,7 +146,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const QUALITIES=[['default','Auto'],['tiny','144p'],['small','240p'],['medium','360p'],['large','480p'],['hd720','720p HD'],['hd1080','1080p Full HD']];
  const SPEEDS=[0.25,0.5,0.75,1,1.25,1.5,1.75,2];
  const qLabel=q=>(QUALITIES.find(x=>x[0]===q)||[])[1]||'Auto';
- const pickQuality=(e,q)=>{e.stopPropagation();setQuality(q);qualityRef.current=q;const p=playerRef.current;setMenu('main');showControls();
+ const pickQuality=(e,q)=>{e.stopPropagation();setQuality(q);qualityRef.current=q;const p=playerRef.current;setMenu(null);showControls();
   if(!p)return;let cur=time,state=-1;try{cur=p.getCurrentTime()||time}catch(_){} try{state=p.getPlayerState()}catch(_){}
   const wasPlaying=state===1||state===3;setBuffering(wasPlaying);setHdWait(false);clearTimeout(hdTimer.current);
   /* Cover YT chrome (title/avatar/big pause) that load/cue shows on reload:
@@ -161,7 +161,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   try{p.setPlaybackRate(speedRef.current)}catch(_){}
   [800,2000,4000].forEach(ms=>setTimeout(()=>{try{const pp=playerRef.current;if(!pp)return;const aq=pp.getPlaybackQuality&&pp.getPlaybackQuality();if(aq)setActualQuality(aq);
     if(aq&&aq!==q&&q!=='default'){try{pp.setPlaybackQuality(q)}catch(_){}}}catch(_){}},ms))};
- const pickSpeed=(e,v)=>{e.stopPropagation();setSpeed(v);speedRef.current=v;const p=playerRef.current;try{p&&p.setPlaybackRate(v)}catch(_){} setMenu('main');showControls()};
+ const pickSpeed=(e,v)=>{e.stopPropagation();setSpeed(v);speedRef.current=v;const p=playerRef.current;try{p&&p.setPlaybackRate(v)}catch(_){} setMenu(null);showControls()};
  const pct=duration?Math.min(100,(time/duration)*100):0;
  return(<div ref={boxRef} className="vl-player" onMouseMove={showControls} aria-label={title||'Video player'}>
   <div ref={stageRef} className="vl-video" style={{width:stageW+'px',height:stageH+'px'}}><div ref={mountRef} className="vl-mount"/></div>
