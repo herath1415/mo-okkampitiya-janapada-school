@@ -27,7 +27,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const[isFull,setIsFull]=useState(false);const[scrub,setScrub]=useState(null);
  const[quality,setQuality]=useState('hd1080');const[actualQuality,setActualQuality]=useState('');const[speed,setSpeed]=useState(1);const[menu,setMenu]=useState(null);const qualityRef=useRef('hd1080');const speedRef=useRef(1);const menuRef=useRef(null);menuRef.current=menu;
  const[qCover,setQCover]=useState(null);const qCoverRef=useRef(null);const qCoverTimer=useRef(null);
- const stageRef=useRef(null);const lastFit=useRef({w:0,h:0,s:0});const[hdWait,setHdWait]=useState(false);const hdTimer=useRef(null);
+ const stageRef=useRef(null);const lastFit=useRef({w:0,h:0,s:0});const fitRef=useRef(null);const scrollSave=useRef(null);const[hdWait,setHdWait]=useState(false);const hdTimer=useRef(null);
  /* YouTube caps quality by the iframe's layout size: a phone-width (~360px)
     iframe gets stuck at 360p even when 1080p is requested (setPlaybackQuality
     and vq are ignored by modern YouTube). So render the iframe on a large
@@ -55,6 +55,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
    lastFit.current={w:r.width,h:r.height,s:sc};
    if(stageRef.current)stageRef.current.style.transform=`translate(-50%,-50%) scale(${sc})`};
   const fit=()=>{if(!raf)raf=requestAnimationFrame(apply)};
+  fitRef.current=(force)=>{if(force)lastFit.current={w:0,h:0,s:0};fit()};
   apply();let ro=null;try{ro=new ResizeObserver(fit);ro.observe(el)}catch(_){window.addEventListener('resize',fit)}
   return()=>{if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();else window.removeEventListener('resize',fit)}},[stageW]);
  const setCover=mode=>{qCoverRef.current=mode;setQCover(mode);clearTimeout(qCoverTimer.current);
@@ -65,7 +66,17 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
      fades once playing; keep our poster cover up until playback is stable. */
   qCoverTimer.current=setTimeout(()=>fadeCover(),1300)};
  useEffect(()=>{const save=()=>{const p=playerRef.current;if(p&&p.getCurrentTime&&progRef.current){try{const t=p.getCurrentTime()||0;if(t>3)progRef.current(t)}catch(_){}}};window.addEventListener('beforeunload',save);document.addEventListener('visibilitychange',save);return()=>{window.removeEventListener('beforeunload',save);document.removeEventListener('visibilitychange',save);save()}},[]);
- useEffect(()=>{const f=()=>{const full=!!(document.fullscreenElement||document.webkitFullscreenElement);setIsFull(full);if(!full){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}};document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
+ useEffect(()=>{const f=()=>{const full=!!(document.fullscreenElement||document.webkitFullscreenElement);setIsFull(full);
+   /* Fullscreen exit restore: orientation unlock, scroll back to where the
+      user was, and force stage refit repeatedly while layout settles
+      (exit animation + rotation) so player never stays black/small. */
+   if(!full){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}
+    const restore=()=>{if(scrollSave.current!==null){window.scrollTo(0,scrollSave.current)}if(fitRef.current)fitRef.current(true)};
+    requestAnimationFrame(restore);[60,250,600,1100].forEach(ms=>setTimeout(restore,ms));
+    setTimeout(()=>{scrollSave.current=null},1300)}
+   else if(fitRef.current){[60,300,700].forEach(ms=>setTimeout(()=>fitRef.current&&fitRef.current(true),ms))}};
+  document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);
+  return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
  useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(startRef.current||0);setDuration(0);
   setPlaying(false);setEnded(false);setMuted(false);setControls(true);setStarted(false);setMenu(null);setHdWait(false);qCoverRef.current=null;setQCover(null);clearTimeout(qCoverTimer.current);
   loadYT().then(YT=>{if(dead||!mountRef.current)return;mountRef.current.innerHTML='';const el=document.createElement('div');mountRef.current.appendChild(el);
@@ -99,7 +110,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
    if(p&&p.seekTo){let cur=time;try{cur=p.getCurrentTime()||time}catch(_){} let dur=duration;try{dur=p.getDuration()||duration}catch(_){} const nt=Math.max(0,Math.min(dur||cur+10,cur+(right?10:-10)));try{p.seekTo(nt,true)}catch(_){} setTime(nt);setSkip(right?'right':'left');setTimeout(()=>setSkip(null),650)}showControls();return}
   lastTap.current=now;showControls();
   tapTimer.current=setTimeout(()=>{showControls()},360)};
- const fullscreen=async e=>{e.stopPropagation();e.preventDefault();const el=boxRef.current;if(!el)return;
+ const fullscreen=async e=>{e.stopPropagation();e.preventDefault();const el=boxRef.current;if(!el)return;if(!(document.fullscreenElement||document.webkitFullscreenElement))scrollSave.current=window.scrollY;
   const lockLandscape=async()=>{try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(_){}};
   try{
    if(document.fullscreenElement||document.webkitFullscreenElement){
@@ -144,7 +155,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const pickSpeed=(e,v)=>{e.stopPropagation();setSpeed(v);speedRef.current=v;const p=playerRef.current;try{p&&p.setPlaybackRate(v)}catch(_){} setMenu('main');showControls()};
  const pct=duration?Math.min(100,(time/duration)*100):0;
  return(<div ref={boxRef} className="vl-player" onMouseMove={showControls} aria-label={title||'Video player'}>
-  <div ref={stageRef} className="vl-video" style={{width:stageW+'px',height:stageH+'px',transform:`translate(-50%,-50%) scale(${lastFit.current.s||0.2})`}}><div ref={mountRef} className="vl-mount"/></div>
+  <div ref={stageRef} className="vl-video" style={{width:stageW+'px',height:stageH+'px'}}><div ref={mountRef} className="vl-mount"/></div>
   <div className="vl-tap" onPointerUp={onTap}/>
   <div className="vl-watermark" style={{top:wm.top,left:wm.left}}>janapadaschool.lk</div>
   {!started&&!ended&&<button type="button" className="vl-poster" onClick={togglePlay} aria-label="Play video">
