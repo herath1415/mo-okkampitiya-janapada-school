@@ -36,12 +36,19 @@ export default function VideoLessons(){
  const{lang}=useLang();const si=lang==='si';
  const[byGrade,setByGrade]=useState({});const[grade,setGrade]=useState(6);
  const[subject,setSubject]=useState(null);const[current,setCurrent]=useState(null);
- const[shownCount,setShownCount]=useState(PAGE);const[query,setQuery]=useState('');const[step,setStep]=useState(1);const subjectRef=useRef(null);const lessonsRef=useRef(null);
+ const[shownCount,setShownCount]=useState(PAGE);const[resumeAt,setResumeAt]=useState(0);const restoredRef=useRef(false);const[query,setQuery]=useState('');const[step,setStep]=useState(1);const subjectRef=useRef(null);const lessonsRef=useRef(null);
  const merge=(g,ls)=>setByGrade(prev=>prev[g]===ls?prev:{...prev,[g]:ls});
  // Instant paint from memory/localStorage, then revalidate in background;
  // remaining grades idle-prefetch so search + switching never wait.
- useEffect(()=>{let dead=false;const c=cachedGrade(6);if(c)merge(6,c);
-  loadGrade(6).then(ls=>{if(!dead){merge(6,ls);prefetchAllVideoLessons()}});
+ useEffect(()=>{let dead=false;let g0=6;
+  try{const r=JSON.parse(localStorage.getItem('vl-resume')||'null');
+   if(r&&GRADES.includes(r.grade)){g0=r.grade;setGrade(r.grade);if(r.subject)setSubject(r.subject);
+    if(r.current&&r.current.id){setCurrent(r.current);setResumeAt(r.time||0);setGrade(r.current.grade||r.grade);if(r.current.subject)setSubject(r.current.subject);g0=r.current.grade||r.grade}
+    else if(r.scrollY)setTimeout(()=>window.scrollTo(0,r.scrollY),350)}
+  }catch(_){}
+  restoredRef.current=true;
+  const c=cachedGrade(g0);if(c)merge(g0,c);
+  loadGrade(g0).then(ls=>{if(!dead){merge(g0,ls);prefetchAllVideoLessons()}});
   const t=setInterval(()=>{VL_GRADES.forEach(g=>{const c2=cachedGrade(g);if(c2)merge(g,c2)})},800);
   const stop=setTimeout(()=>clearInterval(t),8000);
   return()=>{dead=true;clearInterval(t);clearTimeout(stop)}},[]);
@@ -52,9 +59,11 @@ export default function VideoLessons(){
  const allLessons=useMemo(()=>data?Object.values(data.grades||{}).flat():[],[data]);
  const searchResults=useMemo(()=>{const tokens=query.trim().toLowerCase().split(/\s+/).filter(Boolean);if(!tokens.length)return[];return allLessons.filter(l=>{const subj=SUBJECTS[l.subject]||{};const hay=[l.title,l.subject,subj.en,subj.si,`grade ${l.grade}`,`${l.grade} ශ්‍රේණිය`,`ශ්‍රේණිය ${l.grade}`,`lesson ${l.lesson}`,`පාඩම ${l.lesson}`,l.part>1?`part ${l.part} කොටස ${l.part}`:''].join(' ').toLowerCase();const nums=[String(l.grade),String(l.lesson),String(l.part||1)];return tokens.every(t=>/^\d+$/.test(t)?nums.includes(t):hay.includes(t))}).slice(0,48)},[allLessons,query]);
  const nextLessons=useMemo(()=>{if(!current||!data)return[];const arr=(data.grades[String(current.grade)]||[]).filter(l=>l.subject===current.subject);const i=arr.findIndex(l=>l.id===current.id);return i>=0?arr.slice(i+1,i+13):arr.slice(0,12)},[current,data]);
- const pickGrade=g=>{const c=cachedGrade(g);if(c)merge(g,c);loadGrade(g).then(ls=>merge(g,ls));setGrade(g);setSubject(null);setCurrent(null);setShownCount(PAGE);setQuery('');setStep(2);setTimeout(()=>subjectRef.current&&subjectRef.current.scrollIntoView({behavior:'smooth',block:'start'}),60)};
- const pickSubject=s=>{setSubject(s);setCurrent(null);setShownCount(PAGE);setQuery('');setStep(3);setTimeout(()=>lessonsRef.current&&lessonsRef.current.scrollIntoView({behavior:'smooth',block:'start'}),60)};
- const open=l=>{setCurrent(l);window.scrollTo({top:0,behavior:'smooth'})};
+ const pickGrade=g=>{try{const r=JSON.parse(localStorage.getItem('vl-resume')||'{}');localStorage.setItem('vl-resume',JSON.stringify({...r,grade:g,subject:null,current:null,time:0}))}catch(_){}const c=cachedGrade(g);if(c)merge(g,c);loadGrade(g).then(ls=>merge(g,ls));setGrade(g);setSubject(null);setCurrent(null);setShownCount(PAGE);setQuery('');setStep(2);setTimeout(()=>subjectRef.current&&subjectRef.current.scrollIntoView({behavior:'smooth',block:'start'}),60)};
+ const pickSubject=s=>{try{const r=JSON.parse(localStorage.getItem('vl-resume')||'{}');localStorage.setItem('vl-resume',JSON.stringify({...r,grade,subject:s,current:null,time:0,scrollY:window.scrollY}))}catch(_){} setSubject(s);setCurrent(null);setShownCount(PAGE);setQuery('');setStep(3);setTimeout(()=>lessonsRef.current&&lessonsRef.current.scrollIntoView({behavior:'smooth',block:'start'}),60)};
+ const persist=(patch)=>{try{const r=JSON.parse(localStorage.getItem('vl-resume')||'{}');localStorage.setItem('vl-resume',JSON.stringify({...r,...patch,updated:Date.now()}))}catch(_){}};
+ const open=l=>{setCurrent(l);setResumeAt(0);setGrade(l.grade);setSubject(l.subject);persist({grade:l.grade,subject:l.subject,current:l,time:0,scrollY:window.scrollY});window.scrollTo({top:0,behavior:'smooth'})};
+ useEffect(()=>{if(current)return;let t;const f=()=>{clearTimeout(t);t=setTimeout(()=>{try{const r=JSON.parse(localStorage.getItem('vl-resume')||'{}');if(!r.current)localStorage.setItem('vl-resume',JSON.stringify({...r,grade,subject,scrollY:window.scrollY}))}catch(_){}},400)};window.addEventListener('scroll',f,{passive:true});return()=>{window.removeEventListener('scroll',f);clearTimeout(t)}},[current,grade,subject]);
  const subjName=s=>SUBJECTS[s]?(si?SUBJECTS[s].si:SUBJECTS[s].en):s;
  return(<>
   <div className="page-banner"><img className="banner-img" src="/images/classroom-tie-v8-480.webp" srcSet="/images/classroom-tie-v8-480.webp 480w, /images/classroom-tie-v8-640.webp 640w, /images/classroom-tie-v8.webp 1200w" sizes="100vw" width="1200" height="900" decoding="async" alt=""/><div className="banner-shade"/><div className="banner-in"><h1>{si?'වීඩියෝ පාඩම්':'Video Lessons'}</h1><p>{si?'6–11 ශ්‍රේණි · ශ්‍රේණිය → විෂය → පාඩම':'Grades 6–11 · Grade → Subject → Lesson'}</p></div></div>
@@ -70,8 +79,8 @@ export default function VideoLessons(){
       </button>))}</div>}
    </>):current?(
     <div className="vl-player-view">
-     <button type="button" className="vl-back" onClick={()=>setCurrent(null)}>← {si?'පාඩම් ලැයිස්තුවට':'Back to lessons'}</button>
-     <PremiumVideoPlayer key={current.id} videoId={current.id} title={current.title} nextLesson={nextLessons[0]||null} nextLabel={si?'ඊළඟ පාඩම':'Next lesson'} replayLabel={si?'නැවත බලන්න':'Replay'} onNext={nextLessons[0]?()=>open(nextLessons[0]):null}/>
+     <button type="button" className="vl-back" onClick={()=>{persist({current:null,time:0,grade:current.grade,subject:current.subject});setCurrent(null);setResumeAt(0)}}>← {si?'පාඩම් ලැයිස්තුවට':'Back to lessons'}</button>
+     <PremiumVideoPlayer key={current.id} videoId={current.id} title={current.title} nextLesson={nextLessons[0]||null} nextLabel={si?'ඊළඟ පාඩම':'Next lesson'} replayLabel={si?'නැවත බලන්න':'Replay'} onNext={nextLessons[0]?()=>open(nextLessons[0]):null} startAt={resumeAt} onProgress={t=>persist({grade:current.grade,subject:current.subject,current,time:t})}/>
      <h2 className="vl-now-title">{current.title}</h2>
      <p className="vl-now-meta">{si?`${current.grade} ශ්‍රේණිය`:`Grade ${current.grade}`} · {subjName(current.subject)} · {si?'පාඩම':'Lesson'} {current.lesson}{current.part>1?` · ${si?'කොටස':'Part'} ${current.part}`:''}</p>
      {nextLessons.length>0&&(<>
