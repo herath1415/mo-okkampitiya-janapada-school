@@ -42,7 +42,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const playerRef=useRef(null);const boxRef=useRef(null);const mountRef=useRef(null);
  const hideRef=useRef(null);const scrubRef=useRef(null);const pendingPlay=useRef(false);const lastTap=useRef(0);const tapTimer=useRef(null);const playingRef=useRef(false);
  playingRef.current=playing;const progRef=useRef(onProgress);progRef.current=onProgress;const lastSave=useRef(0);const startRef=useRef(startAt||0);
- useEffect(()=>{const i=setInterval(()=>setWm({top:(Math.floor(Math.random()*70)+10)+'%',left:(Math.floor(Math.random()*60)+10)+'%'}),4500);return()=>clearInterval(i)},[]);
+ useEffect(()=>{const i=setInterval(()=>{if(document.hidden)return;setWm({top:(Math.floor(Math.random()*70)+10)+'%',left:(Math.floor(Math.random()*60)+10)+'%'})},4500);return()=>clearInterval(i)},[]);
  /* Stabilized fit (2026-12-20 shaking fix): transform applied directly via
     ref (no React state / re-render), rAF-debounced, and ignored when the box
     changed by <=2px (mobile URL-bar show/hide fires resize storms that made
@@ -56,8 +56,17 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
    if(stageRef.current)stageRef.current.style.transform=`translate(-50%,-50%) scale(${sc})`};
   const fit=()=>{if(!raf)raf=requestAnimationFrame(apply)};
   fitRef.current=(force)=>{if(force)lastFit.current={w:0,h:0,s:0};fit()};
-  apply();let ro=null;try{ro=new ResizeObserver(fit);ro.observe(el)}catch(_){window.addEventListener('resize',fit)}
-  return()=>{if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();else window.removeEventListener('resize',fit)}},[stageW]);
+  apply();let ro=null;try{ro=new ResizeObserver(()=>{if(!document.hidden)fit()});ro.observe(el)}catch(_){window.addEventListener('resize',fit)}
+  /* Return-from-another-app fix: while hidden, ignore resize storms and
+     pause CSS animations (vl-hidden); on visible/pageshow/focus refit
+     ONCE after layout settles (only if size actually changed >2px, via
+     apply()'s guard) instead of repainting repeatedly = no shaking. */
+  let settle=0;const onVis=()=>{el.classList.toggle('vl-hidden',document.hidden);
+   if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;clearTimeout(settle);return}
+   clearTimeout(settle);settle=setTimeout(()=>{requestAnimationFrame(apply)},140)};
+  const onShow=()=>{if(document.hidden)return;clearTimeout(settle);settle=setTimeout(()=>{requestAnimationFrame(apply)},140)};
+  document.addEventListener('visibilitychange',onVis);window.addEventListener('pageshow',onShow);window.addEventListener('focus',onShow);
+  return()=>{if(raf)cancelAnimationFrame(raf);clearTimeout(settle);document.removeEventListener('visibilitychange',onVis);window.removeEventListener('pageshow',onShow);window.removeEventListener('focus',onShow);if(ro)ro.disconnect();else window.removeEventListener('resize',fit)}},[stageW]);
  const setCover=mode=>{qCoverRef.current=mode;setQCover(mode);clearTimeout(qCoverTimer.current);
   if(mode==='loading')qCoverTimer.current=setTimeout(()=>fadeCover(),8000)};
  const fadeCover=()=>{if(!qCoverRef.current||qCoverRef.current==='leaving')return;qCoverRef.current='leaving';setQCover('leaving');clearTimeout(qCoverTimer.current);qCoverTimer.current=setTimeout(()=>{qCoverRef.current=null;setQCover(null)},480)};
@@ -86,7 +95,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
      onStateChange:e=>{try{const t=e.target.getCurrentTime()||0;if((e.data===2||e.data===0)&&progRef.current)progRef.current(e.data===0?0:t)}catch(_){} setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);if(e.data===0){qCoverRef.current=null;setQCover(null)}
       if(e.data===1){setStarted(true);setBuffering(false);coverStable();try{const aq=e.target.getPlaybackQuality&&e.target.getPlaybackQuality();if(!qCoverRef.current&&qualityRef.current==='hd1080'&&aq!=='hd1080'&&aq!=='hd720'){setHdWait(true);clearTimeout(hdTimer.current);hdTimer.current=setTimeout(()=>setHdWait(false),3500)}else setHdWait(false)}catch(_){}try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
       if(e.data===2||e.data===5||e.data===-1||e.data===0)setBuffering(false)},onPlaybackQualityChange:e=>{if(e.data){setActualQuality(e.data);if(e.data==='hd1080'||e.data==='hd720')setHdWait(false)}}}})}).catch(()=>{});
-  const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{const t=p.getCurrentTime()||0,d=p.getDuration()||0;let pst=-1;try{pst=p.getPlayerState()}catch(_){} if(pst===1)setTime(prev=>Math.abs(prev-t)>0.35?t:prev);try{const aq=p.getPlaybackQuality&&p.getPlaybackQuality();if(aq)setActualQuality(prev=>prev===aq?prev:aq)}catch(_){}if(progRef.current&&Date.now()-lastSave.current>5000&&t>3){lastSave.current=Date.now();progRef.current(t)} if(d>30&&t>=d-0.4&&p.getPlayerState&&p.getPlayerState()===1){p.pauseVideo();setPlaying(false);setEnded(true)}}catch(_){}}},400);
+  const tick=setInterval(()=>{if(document.hidden||scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{const t=p.getCurrentTime()||0,d=p.getDuration()||0;let pst=-1;try{pst=p.getPlayerState()}catch(_){} if(pst===1)setTime(prev=>Math.abs(prev-t)>0.35?t:prev);try{const aq=p.getPlaybackQuality&&p.getPlaybackQuality();if(aq)setActualQuality(prev=>prev===aq?prev:aq)}catch(_){}if(progRef.current&&Date.now()-lastSave.current>5000&&t>3){lastSave.current=Date.now();progRef.current(t)} if(d>30&&t>=d-0.4&&p.getPlayerState&&p.getPlayerState()===1){p.pauseVideo();setPlaying(false);setEnded(true)}}catch(_){}}},400);
   return()=>{dead=true;clearInterval(tick);clearTimeout(tapTimer.current);try{playerRef.current&&playerRef.current.destroy()}catch(_){} playerRef.current=null}},[videoId]);
  const showControls=useCallback(()=>{setControls(true);clearTimeout(hideRef.current);
   hideRef.current=setTimeout(()=>{if(playingRef.current&&!menuRef.current)setControls(false)},3200)},[]);
