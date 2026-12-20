@@ -1237,3 +1237,36 @@ body{overflow-anchor:none}
 .vl-loader-dot{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 10px rgba(90,162,255,.9);animation:vl-loader-pulse 1.1s ease-in-out infinite}
 @keyframes vl-loader-in{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
 @keyframes vl-loader-pulse{0%,100%{transform:scale(.75);opacity:.65}50%{transform:scale(1.15);opacity:1}}
+
+/* Player final polish 2026-12-20: quality switch never black / no YT
+   title-stop-controls, centre-tap play-pause flash, skip chevron wave.
+   Thin top/bottom chrome covers appear only while paused/buffering
+   (when YouTube shows its title/avatar/pause chrome), fade out playing. */
+.vl-chrome-top,.vl-chrome-bot{position:absolute;left:0;right:0;z-index:58;pointer-events:none;opacity:0;transition:opacity .35s ease}
+.vl-chrome-top{top:0;height:54px;background:linear-gradient(to bottom,rgba(0,0,0,.62),rgba(0,0,0,.28) 55%,transparent)}
+.vl-chrome-bot{bottom:0;height:44px;background:linear-gradient(to top,rgba(0,0,0,.55),transparent)}
+.vl-chrome-top.on,.vl-chrome-bot.on{opacity:1}
+@media(max-width:640px){.vl-chrome-top{height:48px}.vl-chrome-bot{height:40px}}
+/* Quality-switch poster: subtle frozen-frame feel, instant opaque (no
+   black/title flash), smooth fade-out; no spinner painted on it. */
+.vl-qcover2{position:absolute;inset:0;z-index:60;overflow:hidden;background:#0a1a33;contain:paint;opacity:1;transition:opacity .5s ease;pointer-events:none}
+.vl-qcover2.leaving{opacity:0}
+.vl-qcover2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none;transform:scale(1.02);filter:saturate(1.02)}
+.vl-qcover2-shade{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(4,16,38,.30) 100%)}
+.vl-loader{z-index:66!important}
+/* Centre button halo masks YouTube's big grey pause circle behind ours */
+.vl-center-btn::before{content:"";position:absolute;top:50%;left:50%;width:98px;height:98px;border-radius:50%;background:rgba(0,0,0,.42);transform:translate(-50%,-50%);z-index:-1;pointer-events:none}
+/* Centre-tap play/pause flash: original button, pop + fade */
+.vl-flash{position:absolute;inset:0;z-index:68;display:grid;place-items:center;pointer-events:none}
+.vl-flash-btn{width:clamp(64px,16vw,74px);height:clamp(45px,11.2vw,52px);border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(160deg,rgba(24,32,48,.82),rgba(5,8,16,.78));border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 28px rgba(2,8,24,.42),inset 0 1px 0 rgba(255,255,255,.22);backdrop-filter:blur(8px);animation:vl-flash-pop .55s cubic-bezier(.22,1,.36,1) both}
+.vl-flash-btn svg{width:26px;height:26px;display:block}
+@keyframes vl-flash-pop{0%{opacity:0;transform:scale(.72)}22%{opacity:1;transform:scale(1.06)}45%{transform:scale(1)}100%{opacity:0;transform:scale(1.14)}}
+/* Skip: chevrons wave in sequence + ripple, accumulating total */
+.vl-skip-ic{display:inline-flex;gap:1px;letter-spacing:0!important}
+.vl-chev{display:inline-block;opacity:.25;animation:vl-chev-wave .62s ease-out both}
+.vl-skip.left .vl-chev{animation-name:vl-chev-wave-l}
+@keyframes vl-chev-wave{0%{opacity:.2;transform:translateX(-7px) scale(.9)}45%{opacity:1;transform:translateX(2px) scale(1.12)}100%{opacity:.9;transform:translateX(5px) scale(1)}}
+@keyframes vl-chev-wave-l{0%{opacity:.2;transform:translateX(7px) scale(.9)}45%{opacity:1;transform:translateX(-2px) scale(1.12)}100%{opacity:.9;transform:translateX(-5px) scale(1)}}
+.vl-skip-in{animation:vl-skip-fade .72s ease-out forwards}
+.vl-skip-ripple{animation:vl-ripple .72s ease-out forwards}
+@media(prefers-reduced-motion:reduce){.vl-flash-btn,.vl-chev{animation-duration:.01s}}
