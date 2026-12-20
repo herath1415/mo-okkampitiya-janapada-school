@@ -205,7 +205,8 @@ export default { async fetch(req,env,ctx){
   // Short browser cache so a refresh can paint instantly; the inline
   // script below (first in <head>, before any CSS) reads localStorage
   // synchronously and sets data-theme/background before first paint.
-  if(isHtml){headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=86400");headers.delete("Vary")}
+  if(url.pathname==="/video-lessons.json"){headers.set("Cache-Control","no-store, no-cache, must-revalidate, max-age=0")}
+  else if(isHtml){headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=86400");headers.delete("Vary")}
   else if(ext==="txt")headers.set("Cache-Control","public, max-age=60, stale-while-revalidate=604800, stale-if-error=604800");
   else if(url.pathname.startsWith("/data/"))headers.set("Cache-Control","public, max-age=604800, stale-while-revalidate=2592000, stale-if-error=2592000");
   else if(url.pathname==="/sw.js"){headers.set("Cache-Control","no-store, no-cache, must-revalidate, max-age=0");headers.set("Service-Worker-Allowed","/")}
