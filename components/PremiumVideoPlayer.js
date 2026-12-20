@@ -46,6 +46,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   return()=>{dead=true;clearInterval(tick);clearTimeout(tapTimer.current);try{playerRef.current&&playerRef.current.destroy()}catch(_){} playerRef.current=null}},[videoId]);
  const showControls=useCallback(()=>{setControls(true);clearTimeout(hideRef.current);
   hideRef.current=setTimeout(()=>{if(playingRef.current&&!menuRef.current)setControls(false)},3200)},[]);
+ useEffect(()=>{if(!menu)return;const f=e=>{if(boxRef.current&&!e.target.closest('.vl-topbar'))setMenu(null)};document.addEventListener('pointerdown',f);return()=>document.removeEventListener('pointerdown',f)},[menu]);
  useEffect(()=>{if(playing)showControls();else{setControls(true);clearTimeout(hideRef.current)}},[playing,showControls]);
  const togglePlay=e=>{e&&e.stopPropagation();const p=playerRef.current;
   if(!ready||!p||!p.playVideo){pendingPlay.current=true;setBuffering(true);showControls();return}
@@ -60,7 +61,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const toggleMute=e=>{e.stopPropagation();const p=playerRef.current;if(!p)return;
   if(muted||volume===0){p.unMute();if(volume===0){setVolume(50);p.setVolume(50)}setMuted(false)}
   else{p.mute();setMuted(true)}showControls()};
- const onTap=e=>{e.stopPropagation();if(e.cancelable)e.preventDefault();const now=Date.now();const r=boxRef.current.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;const right=x>0.5;
+ const onTap=e=>{e.stopPropagation();if(e.cancelable)e.preventDefault();if(menuRef.current){setMenu(null);showControls();return}const now=Date.now();const r=boxRef.current.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;const right=x>0.5;
   if(now-lastTap.current<350){clearTimeout(tapTimer.current);lastTap.current=0;const p=playerRef.current;
    if(p&&p.seekTo){let cur=time;try{cur=p.getCurrentTime()||time}catch(_){} let dur=duration;try{dur=p.getDuration()||duration}catch(_){} const nt=Math.max(0,Math.min(dur||cur+10,cur+(right?10:-10)));try{p.seekTo(nt,true)}catch(_){} setTime(nt);setSkip(right?'right':'left');setTimeout(()=>setSkip(null),650)}showControls();return}
   lastTap.current=now;showControls();
@@ -111,18 +112,8 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   </div>):!playing&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
   {(!ready||buffering)&&<div className="vl-loading"><span className="vl-spinner"/></div>}
   {skip&&<div className={`vl-skip ${skip}`}><span className="vl-skip-ripple"/><span className="vl-skip-in"><span className="vl-skip-ic">{skip==='left'?'‹‹‹':'›››'}</span><small>10 seconds</small></span></div>}
-  {controls&&<div className="vl-controls" onClick={e=>{e.stopPropagation();showControls()}}>
-   <div className="vl-seek"><div className="vl-seek-track"/><div className="vl-seek-fill" style={{width:pct+'%'}}/><span className="vl-seek-thumb" style={{left:pct+'%'}}/>
-    <input type="range" min="0" max={duration||0} step="any" value={scrub!==null?scrub:time} aria-label="Seek" onClick={e=>e.stopPropagation()} onInput={e=>{const v=parseFloat(e.target.value);scrubRef.current=v;setScrub(v);setTime(v);showControls()}} onPointerDown={e=>{e.stopPropagation();clearTimeout(hideRef.current)}} onPointerUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true);showControls()}} onPointerCancel={e=>{const v=scrubRef.current;scrubRef.current=null;setScrub(null);if(v!==null){setTime(v);playerRef.current&&playerRef.current.seekTo(v,true)}showControls()}} onTouchEnd={e=>{const v=scrubRef.current;if(v!==null){scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true)}showControls()}} onKeyUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);playerRef.current&&playerRef.current.seekTo(v,true)}}/></div>
-   <div className="vl-row">
-    <button type="button" className="vl-icbtn" onClick={togglePlay} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>
-    <button type="button" className="vl-icbtn" onClick={toggleMute} aria-label={muted?'Unmute':'Mute'}>{muted||volume===0?I.mute:I.vol}</button>
-    <input className="vl-vol" type="range" min="0" max="100" value={muted?0:volume} aria-label="Volume" onClick={e=>e.stopPropagation()} onChange={e=>{const v=parseFloat(e.target.value);setVolume(v);setMuted(v===0);const p=playerRef.current;if(p){p.setVolume(v);v===0?p.mute():p.unMute()}showControls()}}/>
-    <span className="vl-time">{fmt(time)} / {fmt(duration)}</span>
-    <span className="vl-spacer"/>
-    <button type="button" className={`vl-icbtn vl-gear${menu?' open':''}`} onClick={e=>{e.stopPropagation();setMenu(menu?null:'main');showControls()}} aria-label="Settings">{I.gear}</button>
-    <button type="button" className="vl-icbtn" onClick={fullscreen} aria-label="Fullscreen">{isFull?I.exitFull:I.full}</button>
-   </div>
+  {(controls||menu)&&<div className="vl-topbar" onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
+   <button type="button" className={`vl-icbtn vl-gear${menu?' open':''}`} onClick={e=>{e.stopPropagation();setMenu(menu?null:'main');showControls()}} aria-label="Settings">{I.gear}</button>
    {menu&&<div className={`vl-settings vl-settings-${menu}`} onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
     {menu==='main'&&<>
      <button type="button" className="vl-set-row" onClick={e=>{e.stopPropagation();setMenu('quality');showControls()}}><span>Quality</span><span className="vl-set-val">{qLabel(quality)} ›</span></button>
@@ -137,5 +128,17 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
      {SPEEDS.map(v=><button key={v} type="button" className="vl-set-row" onClick={e=>pickSpeed(e,v)}><span className="vl-set-check">{speed===v?'●':''}</span><span>{v===1?'Normal':v+'x'}</span></button>)}
     </>}
    </div>}
+  </div>}
+  {controls&&<div className="vl-controls" onClick={e=>{e.stopPropagation();showControls()}}>
+   <div className="vl-row">
+    <button type="button" className="vl-icbtn" onClick={togglePlay} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>
+    <button type="button" className="vl-icbtn" onClick={toggleMute} aria-label={muted?'Unmute':'Mute'}>{muted||volume===0?I.mute:I.vol}</button>
+    <input className="vl-vol" type="range" min="0" max="100" value={muted?0:volume} aria-label="Volume" onClick={e=>e.stopPropagation()} onChange={e=>{const v=parseFloat(e.target.value);setVolume(v);setMuted(v===0);const p=playerRef.current;if(p){p.setVolume(v);v===0?p.mute():p.unMute()}showControls()}}/>
+    <span className="vl-time">{fmt(time)} / {fmt(duration)}</span>
+    <span className="vl-spacer"/>
+    <button type="button" className="vl-icbtn" onClick={fullscreen} aria-label="Fullscreen">{isFull?I.exitFull:I.full}</button>
+   </div>
+   <div className="vl-seek"><div className="vl-seek-track"/><div className="vl-seek-fill" style={{width:pct+'%'}}/><span className="vl-seek-thumb" style={{left:pct+'%'}}/>
+    <input type="range" min="0" max={duration||0} step="any" value={scrub!==null?scrub:time} aria-label="Seek" onClick={e=>e.stopPropagation()} onInput={e=>{const v=parseFloat(e.target.value);scrubRef.current=v;setScrub(v);setTime(v);showControls()}} onPointerDown={e=>{e.stopPropagation();clearTimeout(hideRef.current)}} onPointerUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true);showControls()}} onPointerCancel={e=>{const v=scrubRef.current;scrubRef.current=null;setScrub(null);if(v!==null){setTime(v);playerRef.current&&playerRef.current.seekTo(v,true)}showControls()}} onTouchEnd={e=>{const v=scrubRef.current;if(v!==null){scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true)}showControls()}} onKeyUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);playerRef.current&&playerRef.current.seekTo(v,true)}}/></div>
   </div>}
  </div>)}
