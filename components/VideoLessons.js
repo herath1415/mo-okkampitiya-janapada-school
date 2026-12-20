@@ -55,7 +55,7 @@ export default function VideoLessons(){
   restoredRef.current=true;
   const c=cachedGrade(g0);if(c)merge(g0,c);
   loadGrade(g0).then(ls=>{if(!dead){merge(g0,ls);prefetchAllVideoLessons()}});
-  const t=setInterval(()=>{VL_GRADES.forEach(g=>{const c2=cachedGrade(g);if(c2)merge(g,c2)})},800);
+  const t=setInterval(()=>{VL_GRADES.forEach(g=>{const c2=cachedGrade(g);if(c2)merge(g,c2)})},2500);
   const stop=setTimeout(()=>clearInterval(t),8000);
   return()=>{dead=true;clearInterval(t);clearTimeout(stop)}},[]);
  const data=Object.keys(byGrade).length?{grades:byGrade}:null;
