@@ -1036,3 +1036,16 @@ html[data-theme="dark"] .vl-skel{background:linear-gradient(110deg,#12263f 30%,#
 .vl-set-val{margin-left:auto;opacity:.75;font-size:13px;white-space:nowrap}
 .vl-set-check{width:16px;flex:none;font-size:9px;text-align:center}
 @media(max-width:640px){.vl-settings{right:8px;bottom:60px;min-width:210px}}
+
+/* Skip feedback: YouTube-style side ripple, no oval/circle 2026-12-20 */
+.vl-skip{position:absolute!important;top:0!important;bottom:0;transform:none!important;width:42%;z-index:65!important;background:none!important;border:0!important;border-radius:0!important;padding:0!important;backdrop-filter:none!important;overflow:hidden;pointer-events:none;display:block!important}
+.vl-skip.left{left:0!important;right:auto!important}
+.vl-skip.right{right:0!important;left:auto!important}
+.vl-skip-ripple{position:absolute;top:50%;width:180%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.22);transform:translateY(-50%) scale(0);animation:vl-ripple .65s ease-out forwards}
+.vl-skip.left .vl-skip-ripple{right:55%}
+.vl-skip.right .vl-skip-ripple{left:55%}
+@keyframes vl-ripple{0%{transform:translateY(-50%) scale(0);opacity:.9}100%{transform:translateY(-50%) scale(1);opacity:0}}
+.vl-skip-in{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;animation:vl-skip-fade .65s ease-out forwards;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.vl-skip-ic{font-size:30px;line-height:1;font-weight:700;letter-spacing:-4px}
+.vl-skip small{font-size:12px;font-weight:600;letter-spacing:.02em}
+@keyframes vl-skip-fade{0%{opacity:0;transform:translate(-50%,-50%) scale(.85)}25%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0}}
