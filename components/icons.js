@@ -22,10 +22,11 @@ export const Icons={
  download:()=>(<Svg size={18}><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></Svg>),
  search:()=>(<Svg size={18}><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></Svg>),
  translate:()=>(<Svg size={17}><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></Svg>),
+ play:()=>(<Svg><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></Svg>),
  check:()=>(<Svg size={14}><polyline points="4 12.5 9.5 18 20 6"/></Svg>),
 };
 export function navSections(d){return[
  {title:d.mainMenu,items:[{href:'/',label:d.home,icon:'home'},{href:'/about',label:d.about,icon:'info'},{href:'/news',label:d.news,icon:'news',badge:d.newBadge}]},
- {title:d.schoolLife,items:[{href:'/academics',label:d.academics,icon:'book'},{href:'/pass-papers',label:d.passPapers||'Pass Papers',icon:'news'},{href:'/pass-papers/ol',label:d.olPassPapers||'O/L Pass Papers',icon:'cap',badge:d.newBadge},{href:'/admissions',label:d.admissions,icon:'cap'},{href:'/staff',label:d.staff,icon:'users'},{href:'/gallery',label:d.gallery,icon:'image'}]},
+ {title:d.schoolLife,items:[{href:'/academics',label:d.academics,icon:'book'},{href:'/pass-papers',label:d.passPapers||'Pass Papers',icon:'news'},{href:'/video-lessons',label:d.videoLessons||'Video Lessons',icon:'play',badge:d.newBadge},{href:'/pass-papers/ol',label:d.olPassPapers||'O/L Pass Papers',icon:'cap',badge:d.newBadge},{href:'/admissions',label:d.admissions,icon:'cap'},{href:'/staff',label:d.staff,icon:'users'},{href:'/gallery',label:d.gallery,icon:'image'}]},
  {title:d.support,items:[{href:'/feedback',label:d.feedback||'Feedback',icon:'news',badge:d.newBadge},{href:'/contact',label:d.contact,icon:'mail'}]},
 ];}
