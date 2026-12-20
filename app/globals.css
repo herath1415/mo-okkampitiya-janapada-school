@@ -1228,3 +1228,12 @@ body{overflow-anchor:none}
 :root[data-theme="dark"] .card,:root[data-theme="dark"] .home-visit,:root[data-theme="dark"] .vl-card{background:var(--card);color:var(--text)}
 :root[data-theme="dark"] input,:root[data-theme="dark"] textarea,:root[data-theme="dark"] select{background:#0d1d33;color:var(--text);border-color:var(--line)}
 :root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:#7e97b8}
+
+/* Elegant buffering loader 2026-12-20: NO cover image over playing video
+   (hdWait/qCover removed). Small glass ring, video visible underneath,
+   shown only after 350ms of real buffering; instant skip shows ripple only. */
+.vl-loader{position:absolute;left:50%;top:50%;z-index:55;width:56px;height:56px;margin:-28px 0 0 -28px;display:grid;place-items:center;pointer-events:none;border-radius:50%;background:rgba(6,22,48,.42);backdrop-filter:blur(6px) saturate(1.3);-webkit-backdrop-filter:blur(6px) saturate(1.3);box-shadow:0 8px 28px rgba(2,8,24,.35),inset 0 0 0 1px rgba(255,255,255,.18);animation:vl-loader-in .28s cubic-bezier(.22,1,.36,1) both}
+.vl-loader-ring{position:absolute;inset:7px;border-radius:50%;border:3px solid rgba(255,255,255,.22);border-top-color:#5aa2ff;border-right-color:rgba(90,162,255,.65);animation:vl-spin .8s cubic-bezier(.45,.1,.55,.9) infinite}
+.vl-loader-dot{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 10px rgba(90,162,255,.9);animation:vl-loader-pulse 1.1s ease-in-out infinite}
+@keyframes vl-loader-in{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+@keyframes vl-loader-pulse{0%,100%{transform:scale(.75);opacity:.65}50%{transform:scale(1.15);opacity:1}}
