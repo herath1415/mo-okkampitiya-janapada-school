@@ -4,9 +4,28 @@ import {useLang} from './Shell';
 import PremiumVideoPlayer from './PremiumVideoPlayer';
 const GRADES=[6,7,8,9,10,11];
 const SUBJECTS={
+ Sinhala:{en:'Sinhala',si:'සිංහල'},
  Mathematics:{en:'Mathematics',si:'ගණිතය'},
  Science:{en:'Science',si:'විද්‍යාව'},
  English:{en:'English',si:'ඉංග්‍රීසි'},
+ History:{en:'History',si:'ඉතිහාසය'},
+ Geography:{en:'Geography',si:'භූගෝල විද්‍යාව'},
+ Buddhism:{en:'Buddhism',si:'බුද්ධ ධර්මය'},
+ ICT:{en:'ICT',si:'තොරතුරු තාක්ෂණය'},
+ Commerce:{en:'Commerce',si:'වාණිජ හා ගිණුම්කරණය'},
+ Health:{en:'Health & Physical Education',si:'සෞඛ්‍ය හා ශාරීරික අධ්‍යාපනය'},
+ Civics:{en:'Civics',si:'පුරවැසි අධ්‍යාපනය'},
+ Tamil:{en:'Tamil (2nd Language)',si:'දෙමළ (දෙවන බස)'},
+ Art:{en:'Art',si:'චිත්‍ර කලාව'},
+ Music:{en:'Music',si:'සංගීතය'},
+ Dancing:{en:'Dancing',si:'නර්තනය'},
+ Drama:{en:'Drama & Theatre',si:'නාට්‍ය හා රංග කලාව'},
+ 'Practical & Technical Skills':{en:'Practical & Technical Skills',si:'ප්‍රායෝගික තාක්ෂණ කුසලතා'},
+ Agriculture:{en:'Agriculture',si:'කෘෂි හා ආහාර තාක්ෂණය'},
+ Entrepreneurship:{en:'Entrepreneurship',si:'ව්‍යවසායකත්ව අධ්‍යයනය'},
+ 'Design & Technology':{en:'Design & Technology',si:'නිර්මාණකරණය හා තාක්ෂණවේදය'},
+ 'Home Economics':{en:'Home Economics',si:'ගෘහ ආර්ථික විද්‍යාව'},
+ 'Arts & Crafts':{en:'Arts & Crafts',si:'ශිල්ප කලා'},
 };
 const PAGE=24;
 export default function VideoLessons(){
@@ -58,6 +77,6 @@ export default function VideoLessons(){
      {shownCount<subjectLessons.length&&<button type="button" className="vl-more" onClick={()=>setShownCount(c=>c+PAGE)}>{si?'තවත් පාඩම් පෙන්වන්න':'Show more lessons'} ({subjectLessons.length-shownCount})</button>}
     </>)}
    </>)}
-   <p className="vl-credit">{si?'වීඩියෝ පාඩම් DP EDUCATION වෙතින්. © DP EDUCATION':'Video lessons courtesy of DP EDUCATION. © DP EDUCATION'}</p>
+   <p className="vl-credit">{si?'වීඩියෝ පාඩම් DP EDUCATION, Channel NIE සහ Sri Lak Thaksalawa වෙතින්. © අදාළ හිමිකරුවන්ට':'Video lessons courtesy of DP EDUCATION, Channel NIE & Sri Lak Thaksalawa. © respective owners'}</p>
   </section>
  </>)}
