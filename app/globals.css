@@ -944,3 +944,20 @@ img.img-failed{opacity:0!important;visibility:hidden!important}
 .vl-play::before{content:"";width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.55);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
 .vl-thumb .vl-play{font-size:22px}
 .vl-topfade{height:84px;background:linear-gradient(to bottom,rgba(0,0,0,.95) 45%,transparent);z-index:28;pointer-events:none}.vl-botfade{z-index:28}.vl-skip{z-index:35}
+/* Player visual fix 2026-12-20: no heavy black shadow, screen-fit, clear video */
+.vl-player{width:min(100%,920px,calc((100dvh - 210px)*16/9));max-width:920px;aspect-ratio:16/9;box-shadow:none!important;border-radius:14px}
+@media(max-width:640px){.vl-player{width:100%;border-radius:10px}}
+.vl-player:fullscreen{width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0;background:#000}
+.vl-video{transform:none}
+.vl-mount,.vl-mount iframe{width:100%;height:100%;display:block;border:0}
+.vl-topfade,.vl-botfade{display:none!important}
+.vl-pause-top{height:52px!important;background:linear-gradient(to bottom,rgba(0,0,0,.45),transparent)!important}
+.vl-pause-bottom{height:56px!important;background:linear-gradient(to top,rgba(0,0,0,.45),transparent)!important}
+.vl-controls{background:linear-gradient(to top,rgba(0,0,0,.55),transparent)!important;padding:22px 12px 6px!important;gap:0!important;pointer-events:auto}
+.vl-controls button,.vl-controls input{pointer-events:auto;touch-action:manipulation}
+.vl-seek{height:26px;cursor:pointer}
+.vl-seek input{height:26px;z-index:2;touch-action:none}
+.vl-icbtn{width:44px;height:44px}
+.vl-vol{width:52px!important;opacity:1!important}
+.vl-loading{background:transparent!important}
+.vl-center-btn{background:rgba(0,0,0,.45)}
