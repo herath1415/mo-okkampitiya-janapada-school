@@ -26,7 +26,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[skip,setSkip]=useState(null);
  const[isFull,setIsFull]=useState(false);const[scrub,setScrub]=useState(null);
  const[quality,setQuality]=useState('hd1080');const[actualQuality,setActualQuality]=useState('');const[speed,setSpeed]=useState(1);const[menu,setMenu]=useState(null);const qualityRef=useRef('hd1080');const speedRef=useRef(1);const menuRef=useRef(null);menuRef.current=menu;
- const[stageScale,setStageScale]=useState(0.2);const[hdWait,setHdWait]=useState(false);const hdTimer=useRef(null);
+ const stageRef=useRef(null);const lastFit=useRef({w:0,h:0,s:0});const[hdWait,setHdWait]=useState(false);const hdTimer=useRef(null);
  /* YouTube caps quality by the iframe's layout size: a phone-width (~360px)
     iframe gets stuck at 360p even when 1080p is requested (setPlaybackQuality
     and vq are ignored by modern YouTube). So render the iframe on a large
@@ -42,9 +42,20 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const hideRef=useRef(null);const scrubRef=useRef(null);const pendingPlay=useRef(false);const lastTap=useRef(0);const tapTimer=useRef(null);const playingRef=useRef(false);
  playingRef.current=playing;const progRef=useRef(onProgress);progRef.current=onProgress;const lastSave=useRef(0);const startRef=useRef(startAt||0);
  useEffect(()=>{const i=setInterval(()=>setWm({top:(Math.floor(Math.random()*70)+10)+'%',left:(Math.floor(Math.random()*60)+10)+'%'}),4500);return()=>clearInterval(i)},[]);
- useEffect(()=>{const el=boxRef.current;if(!el)return;const fit=()=>{const r=el.getBoundingClientRect();if(r.width&&r.height)setStageScale(Math.max(r.width/stageW,r.height/(stageW*9/16)))};
-  fit();let ro=null;try{ro=new ResizeObserver(fit);ro.observe(el)}catch(_){window.addEventListener('resize',fit)}
-  return()=>{if(ro)ro.disconnect();else window.removeEventListener('resize',fit)}},[stageW]);
+ /* Stabilized fit (2026-12-20 shaking fix): transform applied directly via
+    ref (no React state / re-render), rAF-debounced, and ignored when the box
+    changed by <=2px (mobile URL-bar show/hide fires resize storms that made
+    the whole page flicker/shake until touch). Fullscreen = big change, applied. */
+ useEffect(()=>{const el=boxRef.current;if(!el)return;let raf=0;
+  const apply=()=>{raf=0;const r=el.getBoundingClientRect();if(!r.width||!r.height)return;
+   const sc=Math.max(r.width/stageW,r.height/(stageW*9/16));
+   const L=lastFit.current;
+   if(Math.abs(r.width-L.w)<=2&&Math.abs(r.height-L.h)<=2&&Math.abs(sc-L.s)<0.002)return;
+   lastFit.current={w:r.width,h:r.height,s:sc};
+   if(stageRef.current)stageRef.current.style.transform=`translate(-50%,-50%) scale(${sc})`};
+  const fit=()=>{if(!raf)raf=requestAnimationFrame(apply)};
+  apply();let ro=null;try{ro=new ResizeObserver(fit);ro.observe(el)}catch(_){window.addEventListener('resize',fit)}
+  return()=>{if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();else window.removeEventListener('resize',fit)}},[stageW]);
  useEffect(()=>{const save=()=>{const p=playerRef.current;if(p&&p.getCurrentTime&&progRef.current){try{const t=p.getCurrentTime()||0;if(t>3)progRef.current(t)}catch(_){}}};window.addEventListener('beforeunload',save);document.addEventListener('visibilitychange',save);return()=>{window.removeEventListener('beforeunload',save);document.removeEventListener('visibilitychange',save);save()}},[]);
  useEffect(()=>{const f=()=>{const full=!!(document.fullscreenElement||document.webkitFullscreenElement);setIsFull(full);if(!full){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}};document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
  useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(startRef.current||0);setDuration(0);
@@ -56,7 +67,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
      onStateChange:e=>{try{const t=e.target.getCurrentTime()||0;if((e.data===2||e.data===0)&&progRef.current)progRef.current(e.data===0?0:t)}catch(_){} setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);
       if(e.data===1){setStarted(true);setBuffering(false);try{const aq=e.target.getPlaybackQuality&&e.target.getPlaybackQuality();if(qualityRef.current==='hd1080'&&aq!=='hd1080'&&aq!=='hd720'){setHdWait(true);clearTimeout(hdTimer.current);hdTimer.current=setTimeout(()=>setHdWait(false),3500)}else setHdWait(false)}catch(_){}try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
       if(e.data===2||e.data===5||e.data===-1||e.data===0)setBuffering(false)},onPlaybackQualityChange:e=>{if(e.data){setActualQuality(e.data);if(e.data==='hd1080'||e.data==='hd720')setHdWait(false)}}}})}).catch(()=>{});
-  const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{const t=p.getCurrentTime()||0,d=p.getDuration()||0;let pst=-1;try{pst=p.getPlayerState()}catch(_){} if(t>0||pst===1||pst===2)setTime(t);try{const aq=p.getPlaybackQuality&&p.getPlaybackQuality();if(aq)setActualQuality(aq)}catch(_){}if(progRef.current&&Date.now()-lastSave.current>5000&&t>3){lastSave.current=Date.now();progRef.current(t)} if(d>30&&t>=d-0.4&&p.getPlayerState&&p.getPlayerState()===1){p.pauseVideo();setPlaying(false);setEnded(true)}}catch(_){}}},400);
+  const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{const t=p.getCurrentTime()||0,d=p.getDuration()||0;let pst=-1;try{pst=p.getPlayerState()}catch(_){} if(pst===1)setTime(prev=>Math.abs(prev-t)>0.35?t:prev);try{const aq=p.getPlaybackQuality&&p.getPlaybackQuality();if(aq)setActualQuality(prev=>prev===aq?prev:aq)}catch(_){}if(progRef.current&&Date.now()-lastSave.current>5000&&t>3){lastSave.current=Date.now();progRef.current(t)} if(d>30&&t>=d-0.4&&p.getPlayerState&&p.getPlayerState()===1){p.pauseVideo();setPlaying(false);setEnded(true)}}catch(_){}}},400);
   return()=>{dead=true;clearInterval(tick);clearTimeout(tapTimer.current);try{playerRef.current&&playerRef.current.destroy()}catch(_){} playerRef.current=null}},[videoId]);
  const showControls=useCallback(()=>{setControls(true);clearTimeout(hideRef.current);
   hideRef.current=setTimeout(()=>{if(playingRef.current&&!menuRef.current)setControls(false)},3200)},[]);
@@ -121,7 +132,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const pickSpeed=(e,v)=>{e.stopPropagation();setSpeed(v);speedRef.current=v;const p=playerRef.current;try{p&&p.setPlaybackRate(v)}catch(_){} setMenu('main');showControls()};
  const pct=duration?Math.min(100,(time/duration)*100):0;
  return(<div ref={boxRef} className="vl-player" onMouseMove={showControls} aria-label={title||'Video player'}>
-  <div className="vl-video" style={{width:stageW+'px',height:stageH+'px',transform:`translate(-50%,-50%) scale(${stageScale})`}}><div ref={mountRef} className="vl-mount"/></div>
+  <div ref={stageRef} className="vl-video" style={{width:stageW+'px',height:stageH+'px',transform:`translate(-50%,-50%) scale(${lastFit.current.s||0.2})`}}><div ref={mountRef} className="vl-mount"/></div>
   <div className="vl-tap" onPointerUp={onTap}/>
   <div className="vl-watermark" style={{top:wm.top,left:wm.left}}>janapadaschool.lk</div>
   {!started&&!ended&&<button type="button" className="vl-poster" onClick={togglePlay} aria-label="Play video">
