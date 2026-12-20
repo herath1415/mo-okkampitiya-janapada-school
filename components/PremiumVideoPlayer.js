@@ -26,11 +26,25 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[skip,setSkip]=useState(null);
  const[isFull,setIsFull]=useState(false);const[scrub,setScrub]=useState(null);
  const[quality,setQuality]=useState('hd1080');const[actualQuality,setActualQuality]=useState('');const[speed,setSpeed]=useState(1);const[menu,setMenu]=useState(null);const qualityRef=useRef('hd1080');const speedRef=useRef(1);const menuRef=useRef(null);menuRef.current=menu;
+ const[stageScale,setStageScale]=useState(0.2);
+ /* YouTube caps quality by the iframe's layout size: a phone-width (~360px)
+    iframe gets stuck at 360p even when 1080p is requested (setPlaybackQuality
+    and vq are ignored by modern YouTube). So render the iframe on a large
+    internal stage sized for the selected quality (1920px wide for Full HD)
+    and CSS-scale it down to fit the container. YT sees a 1920x1080 player
+    and selects HD/Full HD; bandwidth can still cap it, which the menu shows
+    honestly via actualQuality. Stage height adds top/bottom bands so YT
+    title/share chrome stays cropped outside the visible 16:9 window. */
+ const STAGE_W={tiny:256,small:426,medium:640,large:854,hd720:1280,hd1080:1920,default:1920};
+ const stageW=STAGE_W[quality]||1920;const stageH=Math.round(stageW*9/16)+Math.round(stageW/6);
  const[wm,setWm]=useState({top:'15%',left:'15%'});
  const playerRef=useRef(null);const boxRef=useRef(null);const mountRef=useRef(null);
  const hideRef=useRef(null);const scrubRef=useRef(null);const pendingPlay=useRef(false);const lastTap=useRef(0);const tapTimer=useRef(null);const playingRef=useRef(false);
  playingRef.current=playing;const progRef=useRef(onProgress);progRef.current=onProgress;const lastSave=useRef(0);const startRef=useRef(startAt||0);
  useEffect(()=>{const i=setInterval(()=>setWm({top:(Math.floor(Math.random()*70)+10)+'%',left:(Math.floor(Math.random()*60)+10)+'%'}),4500);return()=>clearInterval(i)},[]);
+ useEffect(()=>{const el=boxRef.current;if(!el)return;const fit=()=>{const r=el.getBoundingClientRect();if(r.width&&r.height)setStageScale(Math.max(r.width/stageW,r.height/(stageW*9/16)))};
+  fit();let ro=null;try{ro=new ResizeObserver(fit);ro.observe(el)}catch(_){window.addEventListener('resize',fit)}
+  return()=>{if(ro)ro.disconnect();else window.removeEventListener('resize',fit)}},[stageW]);
  useEffect(()=>{const save=()=>{const p=playerRef.current;if(p&&p.getCurrentTime&&progRef.current){try{const t=p.getCurrentTime()||0;if(t>3)progRef.current(t)}catch(_){}}};window.addEventListener('beforeunload',save);document.addEventListener('visibilitychange',save);return()=>{window.removeEventListener('beforeunload',save);document.removeEventListener('visibilitychange',save);save()}},[]);
  useEffect(()=>{const f=()=>{const full=!!(document.fullscreenElement||document.webkitFullscreenElement);setIsFull(full);if(!full){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}};document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
  useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(startRef.current||0);setDuration(0);
@@ -107,7 +121,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const pickSpeed=(e,v)=>{e.stopPropagation();setSpeed(v);speedRef.current=v;const p=playerRef.current;try{p&&p.setPlaybackRate(v)}catch(_){} setMenu('main');showControls()};
  const pct=duration?Math.min(100,(time/duration)*100):0;
  return(<div ref={boxRef} className="vl-player" onMouseMove={showControls} aria-label={title||'Video player'}>
-  <div className="vl-video"><div ref={mountRef} className="vl-mount"/></div>
+  <div className="vl-video" style={{width:stageW+'px',height:stageH+'px',transform:`translate(-50%,-50%) scale(${stageScale})`}}><div ref={mountRef} className="vl-mount"/></div>
   <div className="vl-tap" onPointerUp={onTap}/>
   <div className="vl-watermark" style={{top:wm.top,left:wm.left}}>janapadaschool.lk</div>
   {!started&&!ended&&<button type="button" className="vl-poster" onClick={togglePlay} aria-label="Play video">
@@ -146,7 +160,10 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   </div>}
   {controls&&<div className="vl-controls" onClick={e=>{e.stopPropagation();showControls()}}>
    <div className="vl-row">
-    <button type="button" className="vl-icbtn" onClick={togglePlay} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>
+    {/* Paused/poster: only the centre play button shows — bottom play is a
+        duplicate, so hide it (visibility keeps row layout from shifting).
+        While playing, bottom shows Pause as usual. */}
+    <button type="button" className="vl-icbtn" style={{visibility:playing?'visible':'hidden'}} tabIndex={playing?0:-1} aria-hidden={!playing} onClick={togglePlay} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>
     <button type="button" className="vl-icbtn" onClick={toggleMute} aria-label={muted?'Unmute':'Mute'}>{muted||volume===0?I.mute:I.vol}</button>
     <input className="vl-vol" type="range" min="0" max="100" value={muted?0:volume} aria-label="Volume" onClick={e=>e.stopPropagation()} onChange={e=>{const v=parseFloat(e.target.value);setVolume(v);setMuted(v===0);const p=playerRef.current;if(p){p.setVolume(v);v===0?p.mute():p.unMute()}showControls()}}/>
     <span className="vl-time">{fmt(time)} / {fmt(duration)}</span>
