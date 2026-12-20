@@ -67,17 +67,18 @@ export default function PremiumVideoPlayer({videoId,title}){
   }catch(_){} showControls()};
  const pct=duration?Math.min(100,(time/duration)*100):0;
  return(<div ref={boxRef} className="vl-player" onMouseMove={showControls} aria-label={title||'Video player'}>
-  <div className="vl-video"><div ref={mountRef} className="vl-mount"/><div className="vl-topfade"/><div className="vl-botfade"/></div>
+  <div className="vl-video"><div ref={mountRef} className="vl-mount"/></div>
   <div className="vl-tap" onClick={onTap}/>
   <div className="vl-watermark" style={{top:wm.top,left:wm.left}}>janapadaschool.lk</div>
-  {ready&&(!playing||skip)&&<div className="vl-pause-cover"><span className="vl-pause-top"/><span className="vl-pause-bottom"/></div>}
-  {ready&&(controls||!playing)&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>}
+  {ready&&!playing&&<div className="vl-pause-cover"><span className="vl-pause-top"/><span className="vl-pause-bottom"/></div>}
+  {ready&&!playing&&<button type="button" className="vl-center-btn" onClick={togglePlay} aria-label="Play">{I.play}</button>}
   {(!ready||buffering)&&<div className="vl-loading"><span className="vl-spinner"/></div>}
   {skip&&<div className={`vl-skip ${skip}`}><span className="vl-skip-ic">{skip==='left'?'‹‹':'››'}</span><small>10 seconds</small></div>}
   {controls&&ready&&<div className="vl-controls" onClick={e=>{e.stopPropagation();showControls()}}>
    <div className="vl-seek"><div className="vl-seek-track"/><div className="vl-seek-fill" style={{width:pct+'%'}}/><span className="vl-seek-thumb" style={{left:pct+'%'}}/>
-    <input type="range" min="0" max={duration||0} step="any" value={scrub!==null?scrub:time} aria-label="Seek" onClick={e=>e.stopPropagation()} onInput={e=>{const v=parseFloat(e.target.value);scrubRef.current=v;setScrub(v);setTime(v);showControls()}} onPointerUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true);showControls()}} onTouchEnd={e=>{const v=scrubRef.current;if(v!==null){scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true)}showControls()}} onKeyUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);playerRef.current&&playerRef.current.seekTo(v,true)}}/></div>
+    <input type="range" min="0" max={duration||0} step="any" value={scrub!==null?scrub:time} aria-label="Seek" onClick={e=>e.stopPropagation()} onInput={e=>{const v=parseFloat(e.target.value);scrubRef.current=v;setScrub(v);setTime(v);showControls()}} onPointerDown={e=>{e.stopPropagation();clearTimeout(hideRef.current)}} onPointerUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true);showControls()}} onPointerCancel={e=>{const v=scrubRef.current;scrubRef.current=null;setScrub(null);if(v!==null){setTime(v);playerRef.current&&playerRef.current.seekTo(v,true)}showControls()}} onTouchEnd={e=>{const v=scrubRef.current;if(v!==null){scrubRef.current=null;setScrub(null);setTime(v);playerRef.current&&playerRef.current.seekTo(v,true)}showControls()}} onKeyUp={e=>{const v=parseFloat(e.target.value);scrubRef.current=null;setScrub(null);playerRef.current&&playerRef.current.seekTo(v,true)}}/></div>
    <div className="vl-row">
+    <button type="button" className="vl-icbtn" onClick={togglePlay} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>
     <button type="button" className="vl-icbtn" onClick={toggleMute} aria-label={muted?'Unmute':'Mute'}>{muted||volume===0?I.mute:I.vol}</button>
     <input className="vl-vol" type="range" min="0" max="100" value={muted?0:volume} aria-label="Volume" onClick={e=>e.stopPropagation()} onChange={e=>{const v=parseFloat(e.target.value);setVolume(v);setMuted(v===0);const p=playerRef.current;if(p){p.setVolume(v);v===0?p.mute():p.unMute()}showControls()}}/>
     <span className="vl-time">{fmt(time)} / {fmt(duration)}</span>
