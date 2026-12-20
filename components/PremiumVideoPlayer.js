@@ -23,7 +23,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  const[playing,setPlaying]=useState(false);const[muted,setMuted]=useState(false);const[ended,setEnded]=useState(false);const[started,setStarted]=useState(false);
  const[volume,setVolume]=useState(80);const[ready,setReady]=useState(false);
  const[time,setTime]=useState(startAt||0);const[duration,setDuration]=useState(0);
- const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[loader,setLoader]=useState(false);const[skip,setSkip]=useState(null);const[mask,setMask]=useState(false);const maskTimer=useRef(null);const[qCover,setQCover]=useState(null);const qCoverRef=useRef(null);const qTimers=useRef([]);const skipTotal=useRef(0);const skipTimer=useRef(null);
+ const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[loader,setLoader]=useState(false);const[skip,setSkip]=useState(null);const[qCover,setQCover]=useState(null);const qCoverRef=useRef(null);const qTimers=useRef([]);const skipTotal=useRef(0);const skipTimer=useRef(null);
  const[isFull,setIsFull]=useState(false);const[scrub,setScrub]=useState(null);
  const[quality,setQuality]=useState('hd1080');const[actualQuality,setActualQuality]=useState('');const[speed,setSpeed]=useState(1);const[menu,setMenu]=useState(null);const qualityRef=useRef('hd1080');const speedRef=useRef(1);const menuRef=useRef(null);menuRef.current=menu;const controlsRef=useRef(true);
  const stageRef=useRef(null);const lastFit=useRef({w:0,h:0,s:0});const fitRef=useRef(null);const scrollSave=useRef(null);
@@ -85,7 +85,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
   document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);
   return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
  useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(startRef.current||0);setDuration(0);
-  setPlaying(false);setEnded(false);setMuted(false);setControls(true);setStarted(false);setMenu(null);clearQTimers();qCoverRef.current=null;setQCover(null);clearTimeout(maskTimer.current);setMask(false);skipTotal.current=0;
+  setPlaying(false);setEnded(false);setMuted(false);setControls(true);setStarted(false);setMenu(null);clearQTimers();qCoverRef.current=null;setQCover(null);skipTotal.current=0;
   loadYT().then(YT=>{if(dead||!mountRef.current)return;mountRef.current.innerHTML='';const el=document.createElement('div');mountRef.current.appendChild(el);
    playerRef.current=new YT.Player(el,{videoId,width:'100%',height:'100%',playerVars:{autoplay:0,controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,vq:qualityRef.current,start:Math.floor(startRef.current||0),origin:window.location.origin},
     events:{onReady:e=>{try{const fr=e.target.getIframe&&e.target.getIframe();if(fr){fr.setAttribute('allowfullscreen','');fr.setAttribute('webkitallowfullscreen','');fr.setAttribute('mozallowfullscreen','');fr.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen')}}catch(_){}
@@ -100,12 +100,13 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
  useEffect(()=>{if(!menu)return;const f=e=>{if(boxRef.current&&!e.target.closest('.vl-topbar'))setMenu(null)};document.addEventListener('pointerdown',f);return()=>document.removeEventListener('pointerdown',f)},[menu]);
  useEffect(()=>{if(playing)showControls();else{controlsRef.current=true;setControls(true);clearTimeout(hideRef.current)}},[playing,showControls]);
  const togglePlay=e=>{e&&e.stopPropagation();const p=playerRef.current;
-  /* Brief poster mask (no spinner/circle) hides YouTube's grey centre bezel on play/pause. */
-  clearTimeout(maskTimer.current);setMask(true);maskTimer.current=setTimeout(()=>setMask(false),1050);
-  if(!ready||!p||!p.playVideo){pendingPlay.current=true;setBuffering(true);showControls();return}
+  /* Instant toggle: no poster mask/cover delay. Optimistic state so the
+     single centre icon flips immediately; YT bezel is blurred out behind
+     the centre button (backdrop-filter), never a cover image. */
+  if(!ready||!p||!p.playVideo){pendingPlay.current=true;setStarted(true);setPlaying(true);setBuffering(true);showControls();return}
   let state=-1;try{state=p.getPlayerState()}catch(_){}
-  if(state===1){p.pauseVideo()}
-  else{try{p.unMute();p.setVolume(volume||80)}catch(_){} setMuted(false);
+  if(state===1){setPlaying(false);p.pauseVideo()}
+  else{setPlaying(true);setStarted(true);try{p.unMute();p.setVolume(volume||80)}catch(_){} setMuted(false);
    if(ended||state===0){try{p.loadVideoById({videoId,startSeconds:0,suggestedQuality:qualityRef.current})}catch(_){try{p.seekTo(0,true);p.playVideo()}catch(__){}} setTime(0)}
    else if(state===-1||state===5){try{p.loadVideoById({videoId,startSeconds:time||startRef.current||0,suggestedQuality:qualityRef.current})}catch(_){p.playVideo()}}
    else p.playVideo();
@@ -187,11 +188,10 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
      {nextLesson&&onNext&&<button type="button" className="vl-end-next" onClick={e=>{e.stopPropagation();onNext()}}>{nextLabel||'Next lesson'} →</button>}
     </div>
    </div>
-  </div>):started&&controls&&!buffering&&<button type="button" className="vl-center-btn" onClick={togglePlay} onPointerUp={e=>e.stopPropagation()} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>}
+  </div>):started&&controls&&<button type="button" className="vl-center-btn" onClick={togglePlay} onPointerUp={e=>e.stopPropagation()} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>}
   {qCover&&started&&!ended&&<div className={`vl-qcover2${qCover==='leaving'?' leaving':''}`} aria-hidden="true">
    <img src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} onError={e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb=1;im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}}} alt=""/>
    <span className="vl-qcover2-shade"/></div>}
-  {mask&&!ended&&<div className="vl-qcover2 vl-maskcover" aria-hidden="true"><img src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`} onError={e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb=1;im.src=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}}} alt=""/><span className="vl-qcover2-shade"/></div>}
   {loader&&started&&!ended&&<div className="vl-loader" role="status" aria-label="Loading"><span className="vl-loader-ring"/><span className="vl-loader-dot"/></div>}
   {skip&&<div key={skip.key} className={`vl-skip ${skip.dir}`}><span className="vl-skip-ripple"/><span className="vl-skip-in"><span className="vl-skip-ic">{[0,1,2].map(i=><span key={i} className="vl-chev" style={{animationDelay:(i*0.09)+'s'}}>{skip.dir==='left'?'‹':'›'}</span>)}</span><small>{skip.total} seconds</small></span></div>}
   {(controls||menu)&&<div className="vl-topbar" onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
@@ -216,7 +216,7 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
     {/* Paused/poster: only the centre play button shows — bottom play is a
         duplicate, so hide it (visibility keeps row layout from shifting).
         While playing, bottom shows Pause as usual. */}
-    <button type="button" className="vl-icbtn" style={{visibility:'hidden'}} tabIndex={-1} aria-hidden="true" onClick={togglePlay} aria-label={playing?'Pause':'Play'}>{playing?I.pause:I.play}</button>
+    <span className="vl-icbtn" aria-hidden="true" style={{visibility:'hidden',pointerEvents:'none'}}/>
     <button type="button" className="vl-icbtn" onClick={toggleMute} aria-label={muted?'Unmute':'Mute'}>{muted||volume===0?I.mute:I.vol}</button>
     <input className="vl-vol" type="range" min="0" max="100" value={muted?0:volume} aria-label="Volume" onClick={e=>e.stopPropagation()} onChange={e=>{const v=parseFloat(e.target.value);setVolume(v);setMuted(v===0);const p=playerRef.current;if(p){p.setVolume(v);v===0?p.mute():p.unMute()}showControls()}}/>
     <span className="vl-time">{fmt(time)} / {fmt(duration)}</span>
