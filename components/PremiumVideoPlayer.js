@@ -16,41 +16,44 @@ const I={
  vol:<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M4 9.5v5h3.8L13 19V5L7.8 9.5H4z"/><path d="M15.6 8.6a4.6 4.6 0 0 1 0 6.8l-1-1.1a3.2 3.2 0 0 0 0-4.6l1-1.1zM18 6a8 8 0 0 1 0 12l-1-1.1a6.6 6.6 0 0 0 0-9.8L18 6z"/></svg>,
  mute:<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M4 9.5v5h3.8L13 19V5L7.8 9.5H4z"/><path d="M16 9.2l5 5.6-1.2 1-5-5.6 1.2-1zM20 9.2l1.2 1-5 5.6-1.2-1 5-5.6z" transform="translate(-1.2 0)"/></svg>,
  full:<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M4 9V4h5v2H6v3H4zm11-5h5v5h-2V6h-3V4zM4 15h2v3h3v2H4v-5zm14 0h2v5h-5v-2h3v-3z"/></svg>,
+ gear:<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>,
  exitFull:<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M9 4v5H4V7h3V4h2zm11 5h-5V4h2v3h3v2zM9 20H7v-3H4v-2h5v5zm11-5v2h-3v3h-2v-5h5z"/></svg>,
 };
-export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,replayLabel,onNext}){
+export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,replayLabel,onNext,startAt=0,onProgress}){
  const[playing,setPlaying]=useState(false);const[muted,setMuted]=useState(false);const[ended,setEnded]=useState(false);
  const[volume,setVolume]=useState(80);const[ready,setReady]=useState(false);
- const[time,setTime]=useState(0);const[duration,setDuration]=useState(0);
+ const[time,setTime]=useState(startAt||0);const[duration,setDuration]=useState(0);
  const[controls,setControls]=useState(true);const[buffering,setBuffering]=useState(false);const[skip,setSkip]=useState(null);
  const[isFull,setIsFull]=useState(false);const[scrub,setScrub]=useState(null);
+ const[quality,setQuality]=useState('hd1080');const[speed,setSpeed]=useState(1);const[menu,setMenu]=useState(null);const qualityRef=useRef('hd1080');const speedRef=useRef(1);const menuRef=useRef(null);menuRef.current=menu;
  const[wm,setWm]=useState({top:'15%',left:'15%'});
  const playerRef=useRef(null);const boxRef=useRef(null);const mountRef=useRef(null);
  const hideRef=useRef(null);const scrubRef=useRef(null);const pendingPlay=useRef(false);const lastTap=useRef(0);const tapTimer=useRef(null);const playingRef=useRef(false);
- playingRef.current=playing;
+ playingRef.current=playing;const progRef=useRef(onProgress);progRef.current=onProgress;const lastSave=useRef(0);const startRef=useRef(startAt||0);
  useEffect(()=>{const i=setInterval(()=>setWm({top:(Math.floor(Math.random()*70)+10)+'%',left:(Math.floor(Math.random()*60)+10)+'%'}),4500);return()=>clearInterval(i)},[]);
+ useEffect(()=>{const save=()=>{const p=playerRef.current;if(p&&p.getCurrentTime&&progRef.current){try{const t=p.getCurrentTime()||0;if(t>3)progRef.current(t)}catch(_){}}};window.addEventListener('beforeunload',save);document.addEventListener('visibilitychange',save);return()=>{window.removeEventListener('beforeunload',save);document.removeEventListener('visibilitychange',save);save()}},[]);
  useEffect(()=>{const f=()=>{const full=!!(document.fullscreenElement||document.webkitFullscreenElement);setIsFull(full);if(!full){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}};document.addEventListener('fullscreenchange',f);document.addEventListener('webkitfullscreenchange',f);return()=>{document.removeEventListener('fullscreenchange',f);document.removeEventListener('webkitfullscreenchange',f)}},[]);
- useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(0);setDuration(0);
+ useEffect(()=>{let dead=false;setReady(false);setBuffering(false);setTime(startRef.current||0);setDuration(0);
   setPlaying(false);setEnded(false);setMuted(false);setControls(true);
   loadYT().then(YT=>{if(dead||!mountRef.current)return;mountRef.current.innerHTML='';const el=document.createElement('div');mountRef.current.appendChild(el);
    playerRef.current=new YT.Player(el,{videoId,width:'100%',height:'100%',playerVars:{autoplay:0,controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,origin:window.location.origin},
     events:{onReady:e=>{try{const fr=e.target.getIframe&&e.target.getIframe();if(fr){fr.setAttribute('allowfullscreen','');fr.setAttribute('webkitallowfullscreen','');fr.setAttribute('mozallowfullscreen','');fr.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen')}}catch(_){}
-     setReady(true);setDuration(e.target.getDuration()||0);try{e.target.setPlaybackQuality('hd1080')}catch(_){} try{e.target.unMute();e.target.setVolume(80)}catch(_){} if(pendingPlay.current){pendingPlay.current=false;try{e.target.loadVideoById(videoId)}catch(_){}}},
-     onStateChange:e=>{setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);
+     setReady(true);setDuration(e.target.getDuration()||0);if(startRef.current>3){try{e.target.cueVideoById({videoId,startSeconds:startRef.current,suggestedQuality:qualityRef.current})}catch(_){}}try{e.target.setPlaybackQuality(qualityRef.current)}catch(_){} try{e.target.setPlaybackRate(speedRef.current)}catch(_){} try{e.target.unMute();e.target.setVolume(80)}catch(_){} if(pendingPlay.current){pendingPlay.current=false;try{e.target.loadVideoById({videoId,startSeconds:startRef.current||0,suggestedQuality:qualityRef.current})}catch(_){}}},
+     onStateChange:e=>{try{const t=e.target.getCurrentTime()||0;if((e.data===2||e.data===0)&&progRef.current)progRef.current(e.data===0?0:t)}catch(_){} setPlaying(e.data===1);setBuffering(e.data===3);setEnded(e.data===0);
       if(e.data===1){setBuffering(false);try{setDuration(playerRef.current.getDuration()||0)}catch(_){}}
       if(e.data===2||e.data===5||e.data===-1||e.data===0)setBuffering(false)}}})}).catch(()=>{});
-  const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{const t=p.getCurrentTime()||0,d=p.getDuration()||0;setTime(t);if(d>30&&t>=d-0.4&&p.getPlayerState&&p.getPlayerState()===1){p.pauseVideo();setPlaying(false);setEnded(true)}}catch(_){}}},400);
+  const tick=setInterval(()=>{if(scrubRef.current!==null)return;const p=playerRef.current;if(p&&p.getCurrentTime){try{const t=p.getCurrentTime()||0,d=p.getDuration()||0;setTime(t);if(progRef.current&&Date.now()-lastSave.current>5000&&t>3){lastSave.current=Date.now();progRef.current(t)} if(d>30&&t>=d-0.4&&p.getPlayerState&&p.getPlayerState()===1){p.pauseVideo();setPlaying(false);setEnded(true)}}catch(_){}}},400);
   return()=>{dead=true;clearInterval(tick);clearTimeout(tapTimer.current);try{playerRef.current&&playerRef.current.destroy()}catch(_){} playerRef.current=null}},[videoId]);
  const showControls=useCallback(()=>{setControls(true);clearTimeout(hideRef.current);
-  hideRef.current=setTimeout(()=>{if(playingRef.current)setControls(false)},3200)},[]);
+  hideRef.current=setTimeout(()=>{if(playingRef.current&&!menuRef.current)setControls(false)},3200)},[]);
  useEffect(()=>{if(playing)showControls();else{setControls(true);clearTimeout(hideRef.current)}},[playing,showControls]);
  const togglePlay=e=>{e&&e.stopPropagation();const p=playerRef.current;
   if(!ready||!p||!p.playVideo){pendingPlay.current=true;setBuffering(true);showControls();return}
   let state=-1;try{state=p.getPlayerState()}catch(_){}
   if(state===1){p.pauseVideo()}
   else{try{p.unMute();p.setVolume(volume||80)}catch(_){} setMuted(false);
-   if(ended||state===0){try{p.loadVideoById(videoId,0)}catch(_){try{p.seekTo(0,true);p.playVideo()}catch(__){}} setTime(0)}
-   else if(state===-1||state===5){try{p.loadVideoById(videoId,time||0)}catch(_){p.playVideo()}}
+   if(ended||state===0){try{p.loadVideoById({videoId,startSeconds:0,suggestedQuality:qualityRef.current})}catch(_){try{p.seekTo(0,true);p.playVideo()}catch(__){}} setTime(0)}
+   else if(state===-1||state===5){try{p.loadVideoById({videoId,startSeconds:time||startRef.current||0,suggestedQuality:qualityRef.current})}catch(_){p.playVideo()}}
    else p.playVideo();
    setTimeout(()=>{try{if(playerRef.current&&playerRef.current.getPlayerState()!==1&&playerRef.current.getPlayerState()!==3)playerRef.current.playVideo()}catch(_){}},600)}
   showControls()};
@@ -86,6 +89,11 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
    try{const fr=el.querySelector('iframe');if(fr&&fr.webkitEnterFullscreen)fr.webkitEnterFullscreen()}catch(__){}
   }
   showControls()};
+ const QUALITIES=[['default','Auto'],['tiny','144p'],['small','240p'],['medium','360p'],['large','480p'],['hd720','720p HD'],['hd1080','1080p Full HD']];
+ const SPEEDS=[0.25,0.5,0.75,1,1.25,1.5,1.75,2];
+ const qLabel=q=>(QUALITIES.find(x=>x[0]===q)||[])[1]||'Auto';
+ const pickQuality=(e,q)=>{e.stopPropagation();setQuality(q);qualityRef.current=q;const p=playerRef.current;try{p&&p.setPlaybackQuality(q)}catch(_){} setMenu('main');showControls()};
+ const pickSpeed=(e,v)=>{e.stopPropagation();setSpeed(v);speedRef.current=v;const p=playerRef.current;try{p&&p.setPlaybackRate(v)}catch(_){} setMenu('main');showControls()};
  const pct=duration?Math.min(100,(time/duration)*100):0;
  return(<div ref={boxRef} className="vl-player" onMouseMove={showControls} aria-label={title||'Video player'}>
   <div className="vl-video"><div ref={mountRef} className="vl-mount"/></div>
@@ -112,6 +120,22 @@ export default function PremiumVideoPlayer({videoId,title,nextLesson,nextLabel,r
     <input className="vl-vol" type="range" min="0" max="100" value={muted?0:volume} aria-label="Volume" onClick={e=>e.stopPropagation()} onChange={e=>{const v=parseFloat(e.target.value);setVolume(v);setMuted(v===0);const p=playerRef.current;if(p){p.setVolume(v);v===0?p.mute():p.unMute()}showControls()}}/>
     <span className="vl-time">{fmt(time)} / {fmt(duration)}</span>
     <span className="vl-spacer"/>
+    <button type="button" className={`vl-icbtn vl-gear${menu?' open':''}`} onClick={e=>{e.stopPropagation();setMenu(menu?null:'main');showControls()}} aria-label="Settings">{I.gear}</button>
     <button type="button" className="vl-icbtn" onClick={fullscreen} aria-label="Fullscreen">{isFull?I.exitFull:I.full}</button>
-   </div></div>}
+   </div>
+   {menu&&<div className="vl-settings" onClick={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
+    {menu==='main'&&<>
+     <button type="button" className="vl-set-row" onClick={e=>{e.stopPropagation();setMenu('quality');showControls()}}><span>Quality</span><span className="vl-set-val">{qLabel(quality)} ›</span></button>
+     <button type="button" className="vl-set-row" onClick={e=>{e.stopPropagation();setMenu('speed');showControls()}}><span>Playback speed</span><span className="vl-set-val">{speed===1?'Normal':speed+'x'} ›</span></button>
+    </>}
+    {menu==='quality'&&<>
+     <button type="button" className="vl-set-head" onClick={e=>{e.stopPropagation();setMenu('main');showControls()}}>‹ Quality</button>
+     {QUALITIES.map(([q,label])=><button key={q} type="button" className="vl-set-row" onClick={e=>pickQuality(e,q)}><span className="vl-set-check">{quality===q?'●':''}</span><span>{label}</span></button>)}
+    </>}
+    {menu==='speed'&&<>
+     <button type="button" className="vl-set-head" onClick={e=>{e.stopPropagation();setMenu('main');showControls()}}>‹ Playback speed</button>
+     {SPEEDS.map(v=><button key={v} type="button" className="vl-set-row" onClick={e=>pickSpeed(e,v)}><span className="vl-set-check">{speed===v?'●':''}</span><span>{v===1?'Normal':v+'x'}</span></button>)}
+    </>}
+   </div>}
+  </div>}
  </div>)}
