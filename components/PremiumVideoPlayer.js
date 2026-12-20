@@ -29,11 +29,15 @@ export default function PremiumVideoPlayer({videoId,title}){
   if(now-lastTap.current<300){clearTimeout(tapTimer.current);const p=playerRef.current;if(p&&p.seekTo){const nt=Math.max(0,Math.min(duration,time+(right?10:-10)));p.seekTo(nt,true);setTime(nt);setSkip(right?'right':'left');setTimeout(()=>setSkip(null),600)}interact()}
   else{tapTimer.current=setTimeout(()=>{setControls(c=>!c);if(!controls)interact()},300)}
   lastTap.current=now};
- const fullscreen=e=>{e.stopPropagation();const el=boxRef.current;if(!el)return;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});interact()};
+ const fullscreen=async e=>{e.stopPropagation();const el=boxRef.current;if(!el)return;try{
+   if(document.fullscreenElement){await document.exitFullscreen();try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}}
+   else{const req=el.requestFullscreen||el.webkitRequestFullscreen;if(req)await req.call(el);try{await screen.orientation.lock('landscape')}catch(_){}}
+  }catch(_){} interact()};
  return(<div ref={boxRef} className="vl-player" onMouseMove={interact} onTouchStart={interact} aria-label={title||'Video player'}>
   <div className="vl-video"><div ref={mountRef} className="vl-mount"/><div className="vl-topfade"/></div>
   <div className="vl-tap" onClick={onTap}/>
   <div className="vl-watermark" style={{top:wm.top,left:wm.left}}>janapadaschool.lk</div>
+  {ready&&!playing&&!buffering&&<div className="vl-pause-cover"><span className="vl-pause-top"/><span className="vl-pause-bottom"/><button type="button" className="vl-big-play" onClick={togglePlay} aria-label="Play">▶</button></div>}
   {(!ready||buffering)&&<div className="vl-loading"><span className="vl-spinner"/></div>}
   {skip&&<div className={`vl-skip ${skip}`}>{skip==='left'?'‹‹':'››'}<small>10 Sec</small></div>}
   {controls&&ready&&<div className="vl-controls" onClick={e=>{e.stopPropagation();interact()}}>
