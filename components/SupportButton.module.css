@@ -1,0 +1,102 @@
+.jsf{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:1200;width:58px;height:58px;aspect-ratio:1/1;flex:none;overflow:visible;touch-action:manipulation}
+.jsf-scrim{position:fixed;inset:0;background:rgba(4,10,28,.30);pointer-events:none;animation:jsf-fade .2s ease both}
+.jsf-main{position:relative;z-index:2;display:grid;place-items:center;width:58px;height:58px;min-width:58px;min-height:58px;max-width:58px;max-height:58px;aspect-ratio:1/1;flex:none;box-sizing:border-box;overflow:visible;padding:0;margin:0;border-radius:50%!important;cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent;
+  border:1.5px solid rgba(255,255,255,.55);
+  background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.38) 0%,rgba(255,255,255,0) 46%),linear-gradient(135deg,#38bdf8,#2563eb);
+  box-shadow:none;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+.jsf-main::before{content:"";position:absolute;inset:-1.5px;border-radius:50%;border:1.5px solid rgba(76,195,255,.75);opacity:0;transform:scale(1);pointer-events:none;animation:jsf-pulse 2.6s ease-out infinite}
+.jsf-open .jsf-main::before{animation:none;opacity:0}
+.jsf-main::after{content:"";position:absolute;inset:3px;border-radius:50%;border:1px solid rgba(255,255,255,.28);pointer-events:none}
+.jsf-main:hover{transform:scale(1.05)}
+.jsf-main:active{transform:scale(.92);transition-duration:.08s}
+.jsf-dot{position:absolute;top:0;right:0;width:13px;height:13px;aspect-ratio:1/1;box-sizing:border-box;border-radius:50%;background:#22c55e;border:2.5px solid #fff;box-shadow:none;z-index:3;transition:opacity .18s ease,transform .25s cubic-bezier(.34,1.56,.64,1)}
+.jsf-open .jsf-dot{opacity:0;transform:scale(.4)}
+.jsf-main svg{grid-area:1/1;transition:opacity .2s ease,transform .32s cubic-bezier(.34,1.56,.64,1)}
+.jsf-ico-x{opacity:0;transform:rotate(-120deg) scale(.5)}
+.jsf-open .jsf-ico-support{opacity:0;transform:rotate(120deg) scale(.5)}
+.jsf-open .jsf-ico-x{opacity:1;transform:none}
+.jsf-fan{position:absolute;right:3px;bottom:3px;z-index:1;width:52px;height:52px;pointer-events:none}
+.jsf-item{visibility:hidden;pointer-events:none;position:absolute;right:0;bottom:0;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:#fff;text-decoration:none;opacity:0;
+  border:1.5px solid rgba(255,255,255,.5);
+  box-shadow:none;
+  transform:translate(0,0) scale(.3) rotate(-150deg);
+  transition:transform .52s cubic-bezier(.34,1.45,.64,1),opacity .25s ease;
+  transition-delay:calc(.26s + (3 - var(--jsf-i,0)) * 35ms);
+  will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+.jsf-item:active{filter:brightness(1.12)}
+.jsf-item svg{transform:rotate(-260deg) scale(.45);transition:transform .58s cubic-bezier(.34,1.45,.64,1);transition-delay:calc(.26s + (3 - var(--jsf-i,0)) * 35ms);will-change:transform}
+.jsf-open .jsf-item{transition-delay:calc(var(--jsf-i,0) * 45ms)}
+.jsf-open .jsf-item svg{transition-delay:calc(var(--jsf-i,0) * 45ms)}
+.jsf-open .jsf-item svg{transform:rotate(0deg) scale(1)}
+.jsf-label{position:absolute;right:60px;top:50%;transform:translate(10px,-50%) scaleX(.3);white-space:nowrap;padding:5px 10px;border-radius:999px;
+  background:#0d1834;color:#ffffff;border:1px solid rgba(120,190,255,.35);box-shadow:none;text-shadow:none;filter:none;
+  font-size:11.5px;font-weight:700;letter-spacing:.01em;opacity:0;pointer-events:none;
+  clip-path:inset(0 0 0 100%);transform-origin:right center;will-change:transform,opacity,clip-path;
+  transition:opacity .16s ease,transform .2s cubic-bezier(.55,0,.85,.36),clip-path .2s cubic-bezier(.55,0,.85,.36);
+  transition-delay:calc((3 - var(--jsf-i,0)) * 25ms)}
+.jsf-open .jsf-fan{pointer-events:auto}
+.jsf-open .jsf-item{opacity:1;visibility:visible;pointer-events:auto}
+/* Labels unfold only AFTER icons land: delay = icon travel (.58s) + stagger. */
+.jsf-open .jsf-label{opacity:1;clip-path:inset(0 0 0 0);transform:translate(0,-50%) scaleX(1);
+  transition:opacity .24s ease,transform .44s cubic-bezier(.22,1.36,.36,1),clip-path .44s cubic-bezier(.22,1,.36,1);
+  transition-delay:calc(.56s + var(--jsf-i,0) * 80ms)}
+:global(html[data-theme=light]) .jsf-main{border-color:rgba(29,111,232,.65);box-shadow:none;}
+:global(html[data-theme=light]) .jsf-main::before{border-color:rgba(29,111,232,.55)}
+:global(html[data-theme=light]) .jsf-dot{border-color:#eaf2fd}
+:global(html[data-theme=light]) .jsf-label{background:#ffffff;color:#0b1730;border-color:rgba(31,90,180,.28);box-shadow:none;text-shadow:none;filter:none}
+:global(html[data-theme=dark]) .jsf-label{box-shadow:none;text-shadow:none;filter:none}
+.jsf-wa{z-index:4}.jsf-tt{z-index:3}.jsf-fb{z-index:2}.jsf-call{z-index:1}
+/* True quarter-circle arc: 4 icons on one radius (148px), 30° apart,
+   from straight-up (WhatsApp) to straight-left (Facebook). */
+.jsf-open .jsf-wa{transform:translate(0,-148px) scale(1) rotate(0)}
+.jsf-open .jsf-call{transform:translate(-148px,0) scale(1) rotate(0)}
+.jsf-open .jsf-tt{transform:translate(-74px,-128px) scale(1) rotate(0)}
+.jsf-open .jsf-fb{transform:translate(-128px,-74px) scale(1) rotate(0)}
+/* Labels sit on the outer side of the arc so none covers another icon. */
+.jsf-wa .jsf-label{right:-6px;top:auto;bottom:60px;transform:translate(0,8px) scaleX(.3);transform-origin:right bottom}
+.jsf-tt .jsf-label{right:42px;top:auto;bottom:42px;transform:translate(8px,8px) scaleX(.3);transform-origin:right bottom}
+.jsf-open .jsf-wa .jsf-label,.jsf-open .jsf-tt .jsf-label{transform:translate(0,0) scaleX(1)}
+.jsf-wa{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.32),rgba(255,255,255,0) 48%),#1eb85a}
+.jsf-call{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.32),rgba(255,255,255,0) 48%),#2563eb}
+.jsf-tt{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.22),rgba(255,255,255,0) 48%),#0a0a0f}
+.jsf-fb{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.32),rgba(255,255,255,0) 48%),#1668d8}
+@keyframes jsf-fade{from{opacity:0}to{opacity:1}}
+@keyframes jsf-pulse{0%{opacity:.65;transform:scale(1)}55%{opacity:0;transform:scale(1.32)}100%{opacity:0;transform:scale(1.32)}}
+@media (max-width:560px){
+  .jsf{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  /* Same quarter arc, radius 136px so labels stay on small screens. */
+  .jsf-open .jsf-wa{transform:translate(0,-136px) scale(1) rotate(0)}
+  .jsf-open .jsf-call{transform:translate(-136px,0) scale(1) rotate(0)}
+  .jsf-open .jsf-tt{transform:translate(-68px,-118px) scale(1) rotate(0)}
+  .jsf-open .jsf-fb{transform:translate(-118px,-68px) scale(1) rotate(0)}
+}
+/* Branded opening loader */
+.jsf-opening-backdrop{position:fixed;inset:0;z-index:1290;background:radial-gradient(120% 90% at 50% 46%,rgba(4,12,34,.18) 0%,rgba(4,12,34,.38) 100%);animation:jsf-fade .28s ease both;will-change:opacity}
+:global(html[data-theme=light]) .jsf-opening-backdrop{background:radial-gradient(120% 90% at 50% 46%,rgba(18,48,105,.10) 0%,rgba(18,48,105,.26) 100%)}
+.jsf-opening{position:fixed;left:50%;top:50%;z-index:1300;transform:translate(-50%,-50%);
+  display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:14px 20px 17px 14px;border-radius:20px;overflow:hidden;
+  background:linear-gradient(135deg,rgba(13,32,72,.97),rgba(8,16,40,.97));color:#fff;border:1px solid color-mix(in srgb,var(--brand) 65%,white);
+  box-shadow:none;
+  animation:jsf-opening-in .34s cubic-bezier(.22,1.36,.36,1) both}
+.jsf-opening::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.13) 50%,transparent 65%);transform:translateX(-110%);animation:jsf-shine 3s ease-in-out both;pointer-events:none}
+:global(html[data-theme=light]) .jsf-opening{background:linear-gradient(135deg,rgba(255,255,255,.98),rgba(232,244,255,.98));color:#0b1730}
+.jsf-opening-ico{position:relative;flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#fff;background:var(--brand);border:1px solid rgba(255,255,255,.35);box-sizing:border-box;box-shadow:none;animation:jsf-opening-pop .5s cubic-bezier(.34,1.56,.64,1) both}
+.jsf-opening-ring{position:absolute;inset:-4px;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--brand);border-right-color:color-mix(in srgb,var(--brand) 55%,transparent);
+  animation:jsf-spin .72s linear infinite}
+.jsf-opening-text{font-size:14.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
+.jsf-dots i{font-style:normal;animation:jsf-dot 1s ease-in-out infinite}
+.jsf-dots i:nth-child(2){animation-delay:.16s}.jsf-dots i:nth-child(3){animation-delay:.32s}
+.jsf-opening-bar{position:absolute;left:0;right:0;bottom:0;height:3.5px;background:color-mix(in srgb,var(--brand) 18%,transparent)}
+.jsf-opening-bar span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2563eb,var(--brand));transform-origin:left;animation:jsf-bar 3s linear both;will-change:transform}
+@keyframes jsf-opening-in{from{opacity:0;transform:translate(-50%,calc(-50% + 16px)) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes jsf-opening-pop{from{transform:scale(.55) rotate(-24deg)}to{transform:scale(1) rotate(0)}}
+@keyframes jsf-spin{to{transform:rotate(360deg)}}
+@keyframes jsf-dot{0%,100%{opacity:.2}45%{opacity:1}}
+@keyframes jsf-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes jsf-shine{0%{transform:translateX(-110%)}55%,100%{transform:translateX(110%)}}
+@media (prefers-reduced-motion:reduce){
+  .jsf-item,.jsf-item svg,.jsf-main,.jsf-main svg,.jsf-label,.jsf-dot{transition:none}
+  .jsf-scrim,.jsf-main::before,.jsf-opening-backdrop,.jsf-opening,.jsf-opening::before,.jsf-opening-ico,.jsf-dots i{animation:none}
+  .jsf-opening-ring{animation-duration:1.6s}
+}
