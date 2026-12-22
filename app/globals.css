@@ -1738,3 +1738,38 @@ body{overflow-anchor:none}
 .principal-current .principal-no{background:linear-gradient(145deg,#123a7a,#1f6fd6);color:#fff}
 :root[data-theme="dark"] .principal-badge{background:linear-gradient(90deg,#1b4a8f,#2f80ed);border-color:rgba(124,196,255,.55);color:#fff}
 :root[data-theme="dark"] .principal-current .principal-no{background:linear-gradient(145deg,#1b4a8f,#2f80ed);color:#fff}
+
+/* Same dark-mode fix as the principal badge, for every other white-text
+   pill/button/icon built on var(--navy): in dark mode --navy is pale
+   (#bfe0ff), so white text washed out. Deep-blue gradient in dark only;
+   light mode is untouched. */
+:root[data-theme="dark"] .d-lang button.active,
+:root[data-theme="dark"] .step span,
+:root[data-theme="dark"] .d-login,
+:root[data-theme="dark"] .d-avatar-fallback,
+:root[data-theme="dark"] .pg-step-num,
+:root[data-theme="dark"] .profile-since,
+:root[data-theme="dark"] .member-chair .detail-ico{background:linear-gradient(135deg,#1b4a8f,#2f80ed);color:#fff}
+
+/* Achievements & facilities — premium structured cards matching
+   supervision fields: icon head, category kicker, tags. */
+.info-section .achievements-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.info-section .achieve-card{position:relative;display:flex;flex-direction:column;max-width:none;padding:0;overflow:hidden;text-align:left;border-radius:20px;background:linear-gradient(165deg,rgba(47,128,237,.11),var(--card) 48%);border:1px solid rgba(90,170,240,.34);box-shadow:0 10px 26px rgba(10,60,120,.08)}
+.info-section .achieve-card::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--grad)}
+.achieve-head{display:flex;align-items:center;gap:13px;padding:19px 18px 12px}
+.achieve-ico{display:flex;flex:none;width:50px;height:50px;border-radius:16px;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--blue),#1593d1);color:#fff;box-shadow:0 9px 20px rgba(47,128,237,.28)}
+.achieve-ico svg{width:24px;height:24px}
+.achieve-title{min-width:0;flex:1}
+.achieve-kicker{display:block;margin-bottom:2px;color:var(--blue);font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.info-section .achieve-card h3{margin:0;text-align:left;color:var(--navy);font-size:17px;line-height:1.45;text-wrap:balance}
+.info-section .achieve-card p{flex:1;margin:0;padding:0 18px;text-align:left;text-wrap:pretty;line-height:1.75;color:var(--text)}
+.achieve-tags{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 0;padding:13px 18px 17px;list-style:none;border-top:1px solid var(--line)}
+.achieve-tags li{padding:4px 11px;border-radius:999px;background:var(--pale);border:1px solid var(--line);color:var(--navy);font-size:12.5px;font-weight:700;line-height:1.5}
+@media(max-width:760px){
+ .info-section .achievements-grid{grid-template-columns:1fr;gap:12px}
+ .achieve-head{padding:17px 15px 11px;gap:11px}
+ .achieve-ico{width:46px;height:46px;border-radius:14px}
+ .info-section .achieve-card h3{font-size:16.5px}
+ .info-section .achieve-card p{padding:0 15px}
+ .achieve-tags{padding:12px 15px 15px}
+}
