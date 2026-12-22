@@ -24,8 +24,30 @@ function BrandIcon({link,size=23}){
 export default function SupportButton({lang}){
  const[open,setOpen]=useState(false);
  const[opening,setOpening]=useState(null);
+ const[footerCover,setFooterCover]=useState(false);
  const ref=useRef(null); const timers=useRef([]);
  useEffect(()=>()=>{timers.current.forEach(t=>window.clearTimeout(t))},[]);
+ /* When the footer reaches the floating button's corner, fade/spin the
+    button away so the footer stays readable; scrolling back above the
+    footer spins it back in. */
+ useEffect(()=>{
+  let io=null,mo=null;
+  const watch=()=>{
+   const footer=document.querySelector('footer.site-footer');
+   if(!footer)return false;
+   io=new IntersectionObserver(([entry])=>{
+    setFooterCover(entry.isIntersecting);
+    if(entry.isIntersecting)setOpen(false);
+   },{rootMargin:'0px 0px -88px 0px',threshold:0});
+   io.observe(footer);
+   return true;
+  };
+  if(!watch()){
+   mo=new MutationObserver(()=>{if(watch())mo.disconnect();});
+   mo.observe(document.body,{childList:true,subtree:true});
+  }
+  return()=>{if(io)io.disconnect();if(mo)mo.disconnect();};
+ },[]);
  const openLink=(e,link)=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
   e.preventDefault(); if(opening)return;
@@ -52,7 +74,7 @@ export default function SupportButton({lang}){
    window.removeEventListener('touchmove',onScroll);};
  },[open]);
  const si=lang==='si';
- return(<div ref={ref} className={`${styles.jsf}${open?` ${styles['jsf-open']}`:''}`}>
+ return(<div ref={ref} className={`${styles.jsf}${open?` ${styles['jsf-open']}`:''}${footerCover?` ${styles['jsf-footer-hidden']}`:''}`}>
   {opening&&(<>
    <span className={styles['jsf-opening-backdrop']} aria-hidden="true" onClick={()=>{timers.current.forEach(t=>window.clearTimeout(t));timers.current=[];setOpening(null);}}/>
    <div className={styles['jsf-opening']} role="status" aria-live="polite" style={{'--brand':opening.color}}>
@@ -73,7 +95,7 @@ export default function SupportButton({lang}){
     </a>))}
   </nav>
   <button type="button" className={styles['jsf-main']} aria-label={open?(si?'වසන්න':'Close contact links'):(si?'පාසල අමතන්න':'Contact the school')}
-   aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
+   aria-expanded={open} aria-hidden={footerCover||undefined} tabIndex={footerCover?-1:undefined} onClick={()=>setOpen(v=>!v)}>
    <span className={styles['jsf-dot']} aria-hidden="true"/>
    <svg className={styles['jsf-ico-support']} viewBox="0 0 48 48" width="32" height="32" fill="none" aria-hidden="true">
     <path d="M9 31v-6.5C9 16.6 15.7 9.5 24 9.5S39 16.6 39 24.5V31" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round"/>

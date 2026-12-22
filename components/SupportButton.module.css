@@ -3,7 +3,7 @@
   border:1.5px solid rgba(255,255,255,.55);
   background:linear-gradient(135deg,#00b4ff,#0066ff);
   box-shadow:none;
-  transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+  transition:transform .55s cubic-bezier(.34,1.56,.64,1),opacity .38s ease,visibility .38s ease}
 .jsf-main::before{content:"";position:absolute;inset:-1.5px;border-radius:50%;border:1.5px solid rgba(76,195,255,.75);opacity:0;transform:scale(1);pointer-events:none;animation:jsf-pulse 2.6s ease-out infinite}
 .jsf-open .jsf-main::before{animation:none;opacity:0}
 .jsf-main::after{content:"";position:absolute;inset:3px;border-radius:50%;border:1px solid rgba(255,255,255,.28);pointer-events:none}
@@ -15,6 +15,11 @@
 .jsf-ico-x{opacity:0;transform:rotate(-120deg) scale(.5)}
 .jsf-open .jsf-ico-support{opacity:0;transform:rotate(120deg) scale(.5)}
 .jsf-open .jsf-ico-x{opacity:1;transform:none}
+/* Footer reached the button corner: fade + spin away so the footer text
+   stays readable. Scrolling back above the footer reverses the same
+   transition, so the button spins back in. Opening card stays visible. */
+.jsf-footer-hidden .jsf-main{opacity:0;visibility:hidden;pointer-events:none;transform:rotate(-240deg) scale(.35)}
+.jsf-footer-hidden .jsf-fan,.jsf-footer-hidden .jsf-backdrop{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 /* Slight dim behind the open fan only — sits below icons/labels (z-index 0
    vs fan 1 / main 2) so brand colours stay vivid, never washed. */
 .jsf-backdrop{position:fixed;inset:0;z-index:0;background:rgba(4,12,34,.24);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility .3s ease}
