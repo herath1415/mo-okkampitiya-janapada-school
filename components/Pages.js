@@ -19,11 +19,49 @@ export function HomePage(){const{d,lang}=useLang();const stats=[[Icons.award,d.y
  <section className="welcome-section home-welcome"><h2>{d.welcome}</h2><p className="lead">{d.welcomeText}</p>
  <div className="home-stats">{stats.map(([I,a,b])=><div className="card home-stat" key={a}><span className="icon-badge"><I/></span><strong>{a}</strong><span>{b}</span></div>)}</div></section>
  <section className="band home-vm"><div className="grid vm-grid"><article className="card vm-card vm-vision"><span className="icon-badge large"><Icons.sun/></span><h3>{lang==='si'?'අපගේ දැක්ම':'Our Vision'}</h3><p className="vm-quote">{lang==='si'?'“21 වන සියවසට සුපිරි පාසලක්”':'“An excellent school for the 21st century.”'}</p></article><article className="card vm-card vm-mission"><span className="icon-badge large"><Icons.target/></span><h3>{lang==='si'?'අපගේ මෙහෙවර':'Our Mission'}</h3><p>{lang==='si'?'“ජාතික අරමුණු හා පොදු නිපුණතා සාක්ෂාත් කළ, 21 වන සියවසේ අභියෝගාත්මක වැඩ ලෝකය නිර්මාණශීලීව ජයගත හැකි සමබර දරුවෙකු සකස් කිරීම අපගේ මෙහෙවරයි.”':'“Our mission is to prepare a balanced child who has achieved national goals and common competencies, and who can creatively succeed in the challenging world of work in the 21st century.”'}</p></article></div></section>
+ <HomeSummary lang={lang}/>
  <AdsRail lang={lang}/>
  <NewsRail lang={lang} d={d}/>
  <HomeDiscover lang={lang}/>
  <FeedbackSection/>
 </>)}
+function HomeSummary({lang}){const si=lang==='si';
+ const facts=si?[
+  ['calendar','1952.01.10','ආරම්භය','/history'],
+  ['cap','1–11 ශ්‍රේණි','සිංහල මාධ්‍යය · මිශ්‍ර පාසල','/academics'],
+  ['user','එල්.පී.ජී. ලියන පතිරණ මිය','වර්තමාන විදුහල්පතිතුමිය','/staff'],
+  ['pin','ඔක්කම්පිටිය, බුත්තල','මොණරාගල · ඌව පළාත','/contact']]
+ :[
+  ['calendar','1952.01.10','Founded','/history'],
+  ['cap','Grades 1–11','Sinhala medium · Mixed school','/academics'],
+  ['user','Mrs. L. P. G. Liyana Pathirana','Current Principal','/staff'],
+  ['pin','Okkampitiya, Buttala','Monaragala · Uva Province','/contact']];
+ const links=si?[
+  ['book','ඉතිහාසය','ආරම්භය සහ විදුහල්පතිවරුන්','/history'],
+  ['users','කමිටු 2026','නායකත්වය සහ වගකීම්','/committees'],
+  ['users','ගුරු මණ්ඩලය','විදුහල්පතිතුමිය සහ ගුරුවරුන්','/staff'],
+  ['cap','අධ්‍යාපනය','ශ්‍රේණි සහ විෂයන්','/academics'],
+  ['news','Pass Papers','6–11 ශ්‍රේණි · සා.පෙළ','/pass-papers'],
+  ['play','Video Lessons','6–12 ශ්‍රේණි පාඩම්','/video-lessons'],
+  ['award','සිසුන් බඳවා ගැනීම','නව සිසුන් සඳහා','/admissions'],
+  ['mail','අප අමතන්න','ලිපිනය සහ ඊමේල්','/contact']]
+ :[
+  ['book','History','Founding and principals','/history'],
+  ['users','Committees 2026','Leadership and responsibilities','/committees'],
+  ['users','Staff','Principal and teachers','/staff'],
+  ['cap','Academics','Grades and subjects','/academics'],
+  ['news','Pass Papers','Grades 6–11 · O/L','/pass-papers'],
+  ['play','Video Lessons','Lessons for Grades 6–12','/video-lessons'],
+  ['award','Admissions','For new students','/admissions'],
+  ['mail','Contact us','Address and email','/contact']];
+ return(<section className="home-summary">
+  <div className="home-summary-head"><p>{si?'ප්‍රධාන විස්තර':'Main details'}</p><h2>{si?'පාසල එක බැල්මෙන්':'School at a Glance'}</h2>
+  <span>{si?'1952 සිට ඔක්කම්පිටියේ දරුවන්ට දැනුම, විනය සහ සේවය මුල් කරගත් අධ්‍යාපනයක් ලබා දෙන පාසලකි.':'Since 1952, a school in Okkampitiya educating children through knowledge, discipline and service.'}</span></div>
+  <div className="home-summary-facts">{facts.map(([icon,a,b,href])=>{const I=Icons[icon];return <Link className="home-summary-fact" href={href} key={b}><span className="home-summary-ico"><I/></span><span><strong>{a}</strong><small>{b}</small></span><Icons.arrow/></Link>})}</div>
+  <div className="home-quick-head"><h3>{si?'වැදගත් පිටු':'Important pages'}</h3><Link href="/about">{si?'පාසල ගැන තව':'More about the school'} →</Link></div>
+  <nav className="home-quick" aria-label={si?'වැදගත් පිටු':'Important pages'}>{links.map(([icon,t,x,href])=>{const I=Icons[icon];return <Link className="home-quick-card" href={href} key={href}><span className="home-quick-ico"><I/></span><span><strong>{t}</strong><small>{x}</small></span><Icons.arrow/></Link>})}</nav>
+ </section>)}
+
 function HomeDiscover({lang}){const si=lang==='si';
  const cards=si?[
   ['classroom','අධ්‍යාපනය','1–11 ශ්‍රේණි · සිංහල මාධ්‍යය','/academics'],
@@ -35,14 +73,11 @@ function HomeDiscover({lang}){const si=lang==='si';
   ['library','Pass Papers','Grades 6–11 · O/L 2015 to latest','/pass-papers'],
   ['admissions','Admissions','New students warmly welcome','/admissions'],
   ['sports','Sports & Arts','Discipline, teamwork and confidence','/gallery']];
- const facts=si?[['1952','ආරම්භය'],['715','සිසුන් · 2022'],['1–11','ශ්‍රේණි'],['75','වසර · 2027']]
-  :[['1952','Founded'],['715','Students · 2022'],['1–11','Grades'],['75','Years · 2027']];
  return(<>
  <section className="home-discover"><div className="rail-head"><h2>{si?'ජනපදය සොයා බලන්න':'Discover Janapada'}</h2><Link className="rail-all" href="/about">{si?'අප ගැන':'About us'} →</Link></div>
   <div className="home-discover-grid">{cards.map(([img,t,x,href])=>(
    <Link className="home-discover-card" href={href} key={href+t}><Img n={img} sizes="(max-width:700px) 50vw, 25vw"/><span><strong>{t}</strong><small>{x}</small></span></Link>))}
   </div>
-  <div className="home-facts">{facts.map(([a,b])=><div key={b}><strong>{a}</strong><span>{b}</span></div>)}</div>
   <div className="home-visit"><div><h3>{si?'අපගේ පාසල් පවුලට එකතු වන්න':'Join our school family'}</h3><p>{si?'ඔක්කම්පිටිය, බුත්තල · පාසල් වේලාවන් තුළ කාර්යාලයට පැමිණෙන්න.':'Okkampitiya, Buttala · Visit the school office during school hours.'}</p></div><Link className="btn btn-blue" href="/contact">{si?'අප අමතන්න':'Contact us'}</Link></div>
  </section>
  </>)}
