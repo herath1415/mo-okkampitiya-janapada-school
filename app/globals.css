@@ -1489,3 +1489,51 @@ body{overflow-anchor:none}
 .field-members{color:var(--muted)}
 @media(max-width:800px){.vm-grid{grid-template-columns:1fr}.about-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.fields-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.fields-grid{grid-template-columns:1fr}.info-table th:nth-child(3),.info-table td:nth-child(3),.info-table th:nth-child(4),.info-table td:nth-child(4){width:24%}.info-table th:nth-child(1),.info-table td:nth-child(1){width:26px}}
+
+/* Balanced info tables + stats (2026-12-22 screenshot fix)
+   Root cause: the principals-table column rules (first column 26px,
+   overflow-wrap:anywhere) also hit the 2-column committee/profile
+   tables, squeezing the role column into vertical single letters. */
+.info-table th,.info-table td{word-break:normal;overflow-wrap:break-word}
+.info-table .info-role{overflow-wrap:break-word}
+/* 2-column role/value tables (committees + school profile) */
+.role-table{table-layout:fixed;width:100%}
+.role-table td:nth-child(1){width:40%;text-align:left}
+.role-table td:nth-child(2){width:60%;min-width:0}
+.role-table td{padding:11px 14px;line-height:1.55}
+/* Principals table: # / name / from / to */
+.principals-table{table-layout:fixed;width:100%}
+.principals-table th:nth-child(1),.principals-table td:nth-child(1){width:38px;text-align:center;white-space:nowrap}
+.principals-table th:nth-child(2),.principals-table td:nth-child(2){width:auto;min-width:0}
+.principals-table th:nth-child(3),.principals-table td:nth-child(3),
+.principals-table th:nth-child(4),.principals-table td:nth-child(4){width:118px;white-space:nowrap;overflow-wrap:normal}
+.principals-table td{line-height:1.5}
+/* History stat cards: date must never overflow its card */
+.history-stats .stat strong{font-size:clamp(17px,4.2vw,26px)}
+.ol-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:640px){
+  /* 2x2 balanced cards instead of 4 squeezed columns */
+  .history-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .history-stats .stat{padding:14px 8px}
+  .history-stats .stat strong{font-size:clamp(19px,5.6vw,24px)}
+  .history-stats .stat>span:last-child{font-size:12.5px}
+  /* O/L percentages: 3 + 2 centred */
+  .ol-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+  .ol-stats .stat{flex:0 1 calc(33.333% - 7px);padding:12px 6px}
+  .ol-stats .stat strong{font-size:20px}
+  /* Tables at phone width: every column keeps a readable share */
+  .role-table{font-size:13.5px}
+  .role-table td{padding:10px 11px}
+  .role-table td:nth-child(1){width:41%}
+  .role-table td:nth-child(2){width:59%}
+  .principals-table{font-size:13px}
+  .principals-table th,.principals-table td{padding:9px 7px}
+  .principals-table th:nth-child(1),.principals-table td:nth-child(1){width:30px;padding-left:4px;padding-right:4px}
+  .principals-table th:nth-child(3),.principals-table td:nth-child(3),
+  .principals-table th:nth-child(4),.principals-table td:nth-child(4){width:84px;font-size:11.5px;letter-spacing:-.01em}
+}
+@media(max-width:380px){
+  .principals-table th:nth-child(3),.principals-table td:nth-child(3),
+  .principals-table th:nth-child(4),.principals-table td:nth-child(4){width:80px;font-size:11px}
+  .role-table{font-size:13px}
+}
