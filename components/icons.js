@@ -32,6 +32,9 @@ export const Icons={
  star:()=>(<Svg size={20}><polygon points="12 3 14.7 8.6 21 9.5 16.5 13.8 17.6 20 12 17 6.4 20 7.5 13.8 3 9.5 9.3 8.6"/></Svg>),
  pen:()=>(<Svg size={20}><path d="M17 3a2.8 2.8 0 1 1 4 4L8 20l-5 1 1-5z"/><path d="m14.5 5.5 4 4"/></Svg>),
  wallet:()=>(<Svg size={20}><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v11a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="15" r="1"/></Svg>),
+ monitor:()=>(<Svg size={20}><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></Svg>),
+ target:()=>(<Svg size={20}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></Svg>),
+ heart:()=>(<Svg size={20}><path d="M12 20s-7-4.6-9.3-9A5.2 5.2 0 0 1 12 6.5 5.2 5.2 0 0 1 21.3 11C19 15.4 12 20 12 20z"/></Svg>),
  layers:()=>(<Svg size={20}><polygon points="12 3 22 8.5 12 14 2 8.5"/><polyline points="2 13 12 18.5 22 13"/><polyline points="2 17.5 12 23 22 17.5"/></Svg>),
 };
 export function navSections(d){return[
