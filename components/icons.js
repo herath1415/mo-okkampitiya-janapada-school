@@ -24,6 +24,15 @@ export const Icons={
  translate:()=>(<Svg size={17}><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></Svg>),
  play:()=>(<Svg><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></Svg>),
  check:()=>(<Svg size={14}><polyline points="4 12.5 9.5 18 20 6"/></Svg>),
+ building:()=>(<Svg size={20}><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h3a1 1 0 0 1 1 1v11"/><path d="M2 21h20"/><path d="M8 7h2M8 11h2M8 15h2M12 7h.01M12 11h.01M12 15h.01"/></Svg>),
+ compass:()=>(<Svg size={20}><circle cx="12" cy="12" r="9"/><polygon points="16 8 13.5 13.5 8 16 10.5 10.5"/></Svg>),
+ tag:()=>(<Svg size={20}><path d="M12.6 3.6 21 12l-9 9-8.4-8.4A2 2 0 0 1 3 11.2V5a2 2 0 0 1 2-2h6.2a2 2 0 0 1 1.4.6z"/><circle cx="7.5" cy="7.5" r="1"/></Svg>),
+ user:()=>(<Svg size={20}><circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.8 4-6 8-6s7.1 2.2 8 6"/></Svg>),
+ leaf:()=>(<Svg size={20}><path d="M5 19C5 10 12 4 20 4c0 8-6 15-15 15"/><path d="M5 19c3-6 7-9 11-11"/></Svg>),
+ star:()=>(<Svg size={20}><polygon points="12 3 14.7 8.6 21 9.5 16.5 13.8 17.6 20 12 17 6.4 20 7.5 13.8 3 9.5 9.3 8.6"/></Svg>),
+ pen:()=>(<Svg size={20}><path d="M17 3a2.8 2.8 0 1 1 4 4L8 20l-5 1 1-5z"/><path d="m14.5 5.5 4 4"/></Svg>),
+ wallet:()=>(<Svg size={20}><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v11a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="15" r="1"/></Svg>),
+ layers:()=>(<Svg size={20}><polygon points="12 3 22 8.5 12 14 2 8.5"/><polyline points="2 13 12 18.5 22 13"/><polyline points="2 17.5 12 23 22 17.5"/></Svg>),
 };
 export function navSections(d){return[
  {title:d.mainMenu,items:[{href:'/',label:d.home,icon:'home'},{href:'/about',label:d.about,icon:'info'},{href:'/news',label:d.news,icon:'news',badge:d.newBadge}]},
