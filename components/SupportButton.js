@@ -63,6 +63,7 @@ export default function SupportButton({lang}){
     <span className={styles['jsf-opening-text']}>{(si?OPENING.si:OPENING.en)[opening.label]}<span className={styles['jsf-dots']} aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span>
     <span className={styles['jsf-opening-bar']} aria-hidden="true"><span/></span>
    </div></>)}
+  <span className={styles['jsf-backdrop']} aria-hidden="true" onClick={()=>setOpen(false)}/>
   <nav className={styles['jsf-fan']} aria-hidden={!open}>
    {LINKS.map((l,i)=>(<a key={l.name} href={l.href} target={l.href.startsWith('tel:')?undefined:'_blank'} rel="noopener noreferrer"
      className={`${styles['jsf-item']} ${styles[l.cls]}`} style={{'--jsf-i':i}} aria-label={l.aria||l.name} title={l.aria||l.name}
