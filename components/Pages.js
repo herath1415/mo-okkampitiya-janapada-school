@@ -144,6 +144,6 @@ export function FeedbackPage(){const{d,lang}=useLang();const si=lang==='si';retu
 </div></div>
 <FeedbackSection hideHeader/></>)}
 
-function LegalPage({kind}){const{lang}=useLang();const c=(legalContent[lang]||legalContent.en)[kind];return(<><Banner img="library" title={c.title} sub={c.updated}/><section className="legal"><p className="lead">{c.intro}</p>{c.sections.map(([t,x])=><article key={t}><h3>{t}</h3><p>{x}</p></article>)}</section></>)}
+function LegalPage({kind}){const{lang}=useLang();const c=(legalContent[lang]||legalContent.en)[kind];return(<><Banner img="library" title={c.title} sub={c.updated}/><section className="legal"><div className="legal-intro"><p className="legal-kicker">{c.kicker}</p><p className="lead">{c.intro}</p>{c.summary&&<ul className="legal-summary">{c.summary.map(x=><li key={x}>{x}</li>)}</ul>}</div><div className="legal-list">{c.sections.map(([t,x],i)=><article key={t}><span className="legal-num" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><div><h3>{t.replace(/^\d+\.\s*/,'')}</h3><p>{x}</p></div></article>)}</div></section></>)}
 export function PrivacyPage(){return <LegalPage kind="privacy"/>}
 export function TermsPage(){return <LegalPage kind="terms"/>}
