@@ -6,7 +6,7 @@ import Header from './Header'; import Sidebar from './Sidebar'; import Footer fr
 import {t,extra} from '../lib/content';
 const Ctx=createContext(null);
 export const useLang=()=>useContext(Ctx);
-const ROUTES=['/','/about','/news','/academics','/pass-papers','/admissions','/staff','/gallery','/feedback','/contact','/privacy','/terms'];
+const ROUTES=['/','/about','/history','/committees','/news','/academics','/pass-papers','/admissions','/staff','/gallery','/feedback','/contact','/privacy','/terms'];
 export default function Shell({children}){
  const[lang,setLangState]=useState('en'); const[drawerOpen,setDrawerOpen]=useState(false); const[collapsed,setCollapsed]=useState(false);
  const router=useRouter();
