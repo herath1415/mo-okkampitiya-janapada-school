@@ -1,8 +1,7 @@
 .jsf{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:1200;width:58px;height:58px;aspect-ratio:1/1;flex:none;overflow:visible;touch-action:manipulation}
-.jsf-scrim{position:fixed;inset:0;background:rgba(4,10,28,.30);pointer-events:none;animation:jsf-fade .2s ease both}
 .jsf-main{position:relative;z-index:2;display:grid;place-items:center;width:58px;height:58px;min-width:58px;min-height:58px;max-width:58px;max-height:58px;aspect-ratio:1/1;flex:none;box-sizing:border-box;overflow:visible;padding:0;margin:0;border-radius:50%!important;cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent;
   border:1.5px solid rgba(255,255,255,.55);
-  background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.38) 0%,rgba(255,255,255,0) 46%),linear-gradient(135deg,#38bdf8,#2563eb);
+  background:linear-gradient(135deg,#00b4ff,#0066ff);
   box-shadow:none;
   transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
 .jsf-main::before{content:"";position:absolute;inset:-1.5px;border-radius:50%;border:1.5px solid rgba(76,195,255,.75);opacity:0;transform:scale(1);pointer-events:none;animation:jsf-pulse 2.6s ease-out infinite}
@@ -58,10 +57,10 @@
 .jsf-wa .jsf-label{right:-6px;top:auto;bottom:60px;transform:translate(0,8px) scaleX(.3);transform-origin:right bottom}
 .jsf-tt .jsf-label{right:42px;top:auto;bottom:42px;transform:translate(8px,8px) scaleX(.3);transform-origin:right bottom}
 .jsf-open .jsf-wa .jsf-label,.jsf-open .jsf-tt .jsf-label{transform:translate(0,0) scaleX(1)}
-.jsf-wa{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),linear-gradient(145deg,#25d366,#128c7e)}
-.jsf-call{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),linear-gradient(145deg,#38bdf8,#2563eb)}
-.jsf-tt{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.20),rgba(255,255,255,0) 48%),linear-gradient(145deg,#16161d,#000000)}
-.jsf-fb{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),linear-gradient(145deg,#1877f2,#0d5bd7)}
+.jsf-wa{background:#25d366}
+.jsf-call{background:#0095ff}
+.jsf-tt{background:#000000}
+.jsf-fb{background:#1877f2}
 @keyframes jsf-fade{from{opacity:0}to{opacity:1}}
 @keyframes jsf-pulse{0%{opacity:.65;transform:scale(1)}55%{opacity:0;transform:scale(1.32)}100%{opacity:0;transform:scale(1.32)}}
 @media (max-width:560px){
@@ -98,6 +97,6 @@
 @keyframes jsf-shine{0%{transform:translateX(-110%)}55%,100%{transform:translateX(110%)}}
 @media (prefers-reduced-motion:reduce){
   .jsf-item,.jsf-item svg,.jsf-main,.jsf-main svg,.jsf-label,.jsf-dot{transition:none}
-  .jsf-scrim,.jsf-main::before,.jsf-opening-backdrop,.jsf-opening,.jsf-opening::before,.jsf-opening-ico,.jsf-dots i{animation:none}
+  .jsf-main::before,.jsf-opening-backdrop,.jsf-opening,.jsf-opening::before,.jsf-opening-ico,.jsf-dots i{animation:none}
   .jsf-opening-ring{animation-duration:1.6s}
 }
