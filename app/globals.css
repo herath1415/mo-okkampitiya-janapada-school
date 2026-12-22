@@ -1725,3 +1725,16 @@ body{overflow-anchor:none}
  .field-lead{margin:0 12px}
  .field-team{padding:13px 16px 16px}
 }
+
+/* Current principal: small badge above the name, so the name always
+   keeps the full card width. Fixed deep-blue colours in both themes:
+   --navy becomes pale in dark mode and made white badge text unreadable. */
+.principal-card{min-width:0;overflow:hidden}
+.principal-card .detail-body{min-width:0;flex:1}
+.principal-current{align-items:flex-start}
+.principal-current .detail-body{gap:5px}
+.principal-current .detail-value{width:100%;text-wrap:balance}
+.principal-badge{align-self:flex-start;margin:0;padding:3px 9px;border:1px solid rgba(47,128,237,.45);border-radius:999px;background:linear-gradient(90deg,#123a7a,#1f6fd6);color:#fff;font-size:10.5px;font-weight:800;line-height:1.5;white-space:nowrap}
+.principal-current .principal-no{background:linear-gradient(145deg,#123a7a,#1f6fd6);color:#fff}
+:root[data-theme="dark"] .principal-badge{background:linear-gradient(90deg,#1b4a8f,#2f80ed);border-color:rgba(124,196,255,.55);color:#fff}
+:root[data-theme="dark"] .principal-current .principal-no{background:linear-gradient(145deg,#1b4a8f,#2f80ed);color:#fff}
