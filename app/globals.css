@@ -1537,3 +1537,27 @@ body{overflow-anchor:none}
   .principals-table th:nth-child(4),.principals-table td:nth-child(4){width:80px;font-size:11px}
   .role-table{font-size:13px}
 }
+
+/* Centered premium titles + orphan-card centering, info pages (2026-12-22)
+   Nipun: last lone card (e.g. 2027 milestone) must sit centered, section
+   titles centered in a premium style matching the site, details presented
+   so anyone enjoys reading them. */
+.info-section>h2{display:block;width:fit-content;max-width:100%;margin-left:auto;margin-right:auto;text-align:center;border-bottom:0;padding-bottom:14px;position:relative;text-wrap:balance}
+.info-section>h2::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(84px,46%);height:4px;border-radius:999px;background:var(--grad);background-repeat:no-repeat}
+.info-section .about-kicker{text-align:center}
+.info-section>.lead{max-width:820px;margin-left:auto;margin-right:auto;text-align:center;text-wrap:pretty}
+/* Orphan last row centers: flex wrap + justify center, equal card widths */
+.milestone-grid,.achievements-grid,.fields-grid{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch}
+.milestone{flex:1 1 160px;max-width:262px;display:flex;flex-direction:column;justify-content:center}
+.achievements-grid .card{flex:1 1 262px;max-width:372px;text-align:center}
+.achievements-grid .icon-badge{margin:0 auto}
+.achievements-grid .card p{text-wrap:pretty}
+.fields-grid .card{flex:1 1 248px;max-width:356px;text-align:center}
+.fields-grid .icon-badge{margin:0 auto}
+.fields-grid .card p{text-wrap:pretty}
+@media(max-width:640px){
+  .milestone{flex-basis:calc(50% - 6px);max-width:calc(50% - 6px)}
+  .achievements-grid .card{flex-basis:100%;max-width:100%}
+  .fields-grid .card{flex-basis:100%;max-width:100%}
+  .info-section>h2{padding-bottom:12px}
+}
