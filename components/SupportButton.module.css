@@ -34,9 +34,9 @@
 .jsf-open .jsf-item{transition-delay:calc(var(--jsf-i,0) * 45ms)}
 .jsf-open .jsf-item svg{transition-delay:calc(var(--jsf-i,0) * 45ms)}
 .jsf-open .jsf-item svg{transform:rotate(0deg) scale(1)}
-.jsf-label{position:absolute;right:60px;top:50%;transform:translate(10px,-50%) scaleX(.3);white-space:nowrap;padding:5px 10px;border-radius:999px;
-  background:#0d1834;color:#ffffff;border:1px solid rgba(120,190,255,.35);box-shadow:none;text-shadow:none;filter:none;
-  font-size:11.5px;font-weight:700;letter-spacing:.01em;opacity:0;pointer-events:none;
+.jsf-label{position:absolute;right:60px;top:50%;transform:translate(10px,-50%) scaleX(.3);white-space:nowrap;padding:6px 12px;border-radius:999px;
+  background:#0a1f45;color:#ffffff;border:1.5px solid rgba(147,197,253,.9);box-shadow:none;text-shadow:none;filter:none;
+  font-size:12.5px;font-weight:800;letter-spacing:.01em;opacity:0;pointer-events:none;
   clip-path:inset(0 0 0 100%);transform-origin:right center;will-change:transform,opacity,clip-path;
   transition:opacity .16s ease,transform .2s cubic-bezier(.55,0,.85,.36),clip-path .2s cubic-bezier(.55,0,.85,.36);
   transition-delay:calc((3 - var(--jsf-i,0)) * 25ms)}
@@ -50,7 +50,7 @@
 :global(html[data-theme=light]) .jsf-main::before{border-color:rgba(29,111,232,.55)}
 :global(html[data-theme=light]) .jsf-dot{border-color:#eaf2fd}
 :global(html[data-theme=light]) .jsf-label{background:#ffffff;color:#0b1730;border-color:rgba(31,90,180,.28);box-shadow:none;text-shadow:none;filter:none}
-:global(html[data-theme=dark]) .jsf-label{box-shadow:none;text-shadow:none;filter:none}
+:global(html[data-theme=dark]) .jsf-label{background:#0a1f45;color:#ffffff;border:1.5px solid rgba(147,197,253,.9);box-shadow:none;text-shadow:none;filter:none;font-size:12.5px;font-weight:800;padding:6px 12px}
 .jsf-wa{z-index:4}.jsf-tt{z-index:3}.jsf-fb{z-index:2}.jsf-call{z-index:1}
 /* True quarter-circle arc: 4 icons on one radius (148px), 30° apart,
    from straight-up (WhatsApp) to straight-left (Facebook). */
