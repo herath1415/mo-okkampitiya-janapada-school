@@ -1573,3 +1573,64 @@ body{overflow-anchor:none}
   .milestone{flex-basis:calc(50% - 5px);max-width:calc(50% - 5px)}
   .role-table td{padding:10px}
 }
+
+/* Beautiful ordered detail cards — profile / principals / committees
+   (2026-12-23, Nipun: details must not sit as a plain table; present them
+   in a neat, ordered design anyone enjoys reading). */
+.profile-hero{display:flex;align-items:center;gap:clamp(12px,3vw,20px);flex-wrap:wrap;padding:clamp(16px,3.5vw,24px);border-radius:22px;color:#fff;background:linear-gradient(120deg,#0b3f7d,#1565c0 55%,#2f80ed);box-shadow:0 14px 32px rgba(10,60,120,.25);position:relative;overflow:hidden}
+.profile-hero::after{content:"";position:absolute;inset:0;background:radial-gradient(420px 160px at 85% -40px,rgba(255,255,255,.22),transparent 70%);pointer-events:none}
+.profile-logo{width:clamp(58px,14vw,76px);height:clamp(58px,14vw,76px);border-radius:50%;object-fit:contain;background:#fff;padding:4px;flex:none;box-shadow:0 8px 22px rgba(0,0,0,.28);position:relative;z-index:1}
+.profile-hero-body{flex:1 1 220px;min-width:0;position:relative;z-index:1}
+.profile-hero-body strong{display:block;font-size:clamp(18px,4.6vw,27px);line-height:1.35;text-wrap:balance}
+.profile-motto{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.profile-motto em{font-style:normal;font-size:12px;font-weight:800;letter-spacing:.06em;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38)}
+.profile-since{position:relative;z-index:1;font-size:12.5px;font-weight:800;letter-spacing:.04em;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38);white-space:nowrap}
+.detail-grid,.member-grid,.principal-list{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:clamp(10px,2vw,14px);margin-top:16px;width:100%}
+.info-section .detail-card,.info-section .member-card,.info-section .principal-card{display:flex;align-items:flex-start;gap:12px;text-align:left;padding:15px 16px;border-radius:18px;border-top:1px solid var(--line);position:relative;overflow:hidden}
+.detail-card::before,.member-card::before,.principal-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--grad)}
+.detail-card{flex:1 1 250px;max-width:392px}
+.member-card{flex:1 1 300px;max-width:472px}
+.principal-card{flex:1 1 300px;max-width:472px;align-items:center}
+.detail-ico{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:14px;color:#fff;background:linear-gradient(140deg,var(--navy),var(--blue) 60%,var(--sky));box-shadow:0 8px 18px rgba(47,128,237,.30)}
+:root[data-theme="dark"] .detail-ico{background:linear-gradient(140deg,#1f6fd6,#2f80ed 60%,#7cc4ff)}
+.detail-ico svg{width:21px;height:21px}
+.detail-body{flex:1;min-width:0}
+.detail-label{display:block;font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--blue);line-height:1.5;margin-bottom:3px}
+.detail-value{display:block;font-size:15.5px;font-weight:700;color:var(--navy);line-height:1.6;text-wrap:pretty;overflow-wrap:break-word}
+.detail-link{color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.member-names{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.member-names li{position:relative;padding-left:16px;font-size:14.5px;font-weight:600;color:var(--navy);line-height:1.55}
+.member-names li::before{content:"";position:absolute;left:1px;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--blue)}
+/* Chair = featured gradient card, first in every committee */
+.member-chair{background:linear-gradient(120deg,#0b3f7d,#1565c0 55%,#2f80ed);border-color:transparent;box-shadow:0 12px 28px rgba(10,60,120,.28)}
+.member-chair::before{display:none}
+.member-chair .detail-ico{background:rgba(255,255,255,.18);box-shadow:none;border:1px solid rgba(255,255,255,.4)}
+.member-chair .detail-label{color:#bfe3ff}
+.member-chair .detail-value{color:#fff;font-size:17px}
+.member-chair .member-names li{color:#fff}
+.member-chair .member-names li::before{background:#bfe3ff}
+/* Principals timeline cards */
+.principal-no{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex:none;border-radius:50%;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(140deg,var(--navy),var(--blue) 60%,var(--sky));box-shadow:0 6px 14px rgba(47,128,237,.28)}
+:root[data-theme="dark"] .principal-no{background:linear-gradient(140deg,#1f6fd6,#2f80ed 60%,#7cc4ff)}
+.principal-dates{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--muted);padding:3px 10px 3px 7px;border-radius:999px;background:var(--pale);border:1px solid var(--line);white-space:nowrap}
+.principal-dates svg{width:14px;height:14px;color:var(--blue);flex:none}
+.principal-current{background:linear-gradient(120deg,#0b3f7d,#1565c0 55%,#2f80ed);border-color:transparent;box-shadow:0 12px 28px rgba(10,60,120,.28)}
+.principal-current::before{display:none}
+.principal-current .principal-no{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);box-shadow:none}
+.principal-current .detail-value{color:#fff}
+.principal-current .principal-dates{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.38);color:#eaf4ff}
+.principal-current .principal-dates svg{color:#bfe3ff}
+.principal-badge{flex:none;font-size:11px;font-weight:800;letter-spacing:.05em;color:#0b3f7d;background:#bfe3ff;padding:5px 10px;border-radius:999px;text-align:center;line-height:1.4}
+@media(max-width:640px){
+  .detail-card{flex-basis:calc(50% - 5px);max-width:calc(50% - 5px)}
+  .info-section .detail-card{flex-direction:column;gap:9px;padding:14px 13px}
+  .detail-ico{width:40px;height:40px;border-radius:12px}
+  .detail-value{font-size:14px}
+  .member-card,.principal-card{flex-basis:100%;max-width:100%}
+  .info-section .member-card,.info-section .principal-card{padding:13px 14px}
+  .member-chair .detail-value{font-size:16px}
+  .profile-hero{justify-content:center;text-align:center}
+  .profile-hero-body{flex-basis:100%}
+  .profile-motto{justify-content:center}
+}
+@media(max-width:380px){.detail-value{font-size:13.5px}.principal-badge{display:none}}
