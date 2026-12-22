@@ -42,7 +42,7 @@ export function HistoryPage(){const{lang}=useLang();const si=lang==='si';return(
 ['compass',si?'අධ්‍යාපන කලාපය / කොට්ඨාසය':'Zone / Division',si?'වැල්ලවාය / බුත්තල':'Wellawaya / Buttala'],
 ['building',si?'පාසල් වර්ගය':'School type',si?'පළාත් පාසල · වර්ගය 2':'Provincial school · Type 2'],
 ['globe',si?'මාධ්‍යය සහ අංශ':'Medium & sections',si?'සිංහල මාධ්‍යය · මිශ්‍ර · ප්‍රාථමික හා ද්විතීක (1–11 ශ්‍රේණි)':'Sinhala medium · Mixed · Primary & secondary (Grades 1–11)'],
-['award',si?'ආදර්ශ පාඨය':'Motto',si?'දැනුම | විනය | සේවය':'Knowledge | Discipline | Service'],
+['sun',si?'දැක්ම':'Vision',si?'21 වන සියවසට සුපිරි පාසලක්':'An excellent school for the 21st century'],
 ['user',si?'මුල්ම විදුහල්පති / ගුරුවරයා':'First principal / teacher',si?'එස්.ජී. ලියනගේ මහතා':'Mr S. G. Liyanage'],
 ['shield',si?'වර්තමාන විදුහල්පතිතුමිය':'Current principal',si?'එල්.පී.ජී. ලියන පතිරණ මිය':'Mrs. L. P. G. Liyana Pathirana'],
 ['cap',si?'පළමු ශිෂ්‍යයා':'First student',si?'කේ.එම්. අප්පුහාමි':'K. M. Appuhamy'],
