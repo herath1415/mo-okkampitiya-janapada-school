@@ -29,12 +29,12 @@ function HomeSummary({lang}){const si=lang==='si';
  const facts=si?[
   ['calendar','1952.01.10','ආරම්භය','/history'],
   ['cap','1–11 ශ්‍රේණි','සිංහල මාධ්‍යය · මිශ්‍ර පාසල','/academics'],
-  ['user','එල්.පී.ජී. ලියන පතිරණ මිය','වර්තමාන විදුහල්පතිතුමිය','/staff'],
+  ['users','අපගේ කාර්ය මණ්ඩලය','විදුහල්පතිතුමිය · ගුරු මණ්ඩලය · අනධ්‍යයන','/staff'],
   ['pin','ඔක්කම්පිටිය, බුත්තල','මොණරාගල · ඌව පළාත','/contact']]
  :[
   ['calendar','1952.01.10','Founded','/history'],
   ['cap','Grades 1–11','Sinhala medium · Mixed school','/academics'],
-  ['user','Mrs. L. P. G. Liyana Pathirana','Current Principal','/staff'],
+  ['users','Our Staff','Principal · Teachers · Support staff','/staff'],
   ['pin','Okkampitiya, Buttala','Monaragala · Uva Province','/contact']];
  const links=si?[
   ['book','ඉතිහාසය','ආරම්භය සහ විදුහල්පතිවරුන්','/history'],
