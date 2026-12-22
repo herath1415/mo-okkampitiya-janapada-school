@@ -2,7 +2,7 @@
 import {createContext,useContext,useEffect,useState} from 'react';
 import {flushSync} from 'react-dom';
 import {usePathname,useRouter} from 'next/navigation';
-import Header from './Header'; import Sidebar from './Sidebar'; import Footer from './Footer'; import SupportFloat from './SupportFloat';
+import Header from './Header'; import Sidebar from './Sidebar'; import Footer from './Footer'; import SupportButton from './SupportButton';
 import {t,extra} from '../lib/content';
 const Ctx=createContext(null);
 export const useLang=()=>useContext(Ctx);
@@ -77,5 +77,5 @@ export default function Shell({children}){
  return(<Ctx.Provider value={{lang,setLang,d}}><main>
   <Sidebar d={d} lang={lang} setLang={setLang} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen} collapsed={collapsed} setCollapsed={setCollapsed}/>
   <Header d={d} lang={lang} setLang={setLang} drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen} collapsed={collapsed} setCollapsed={setCollapsed}/>
-  <div>{children}</div><Footer d={d}/><SupportFloat lang={lang}/></main></Ctx.Provider>);
+  <div>{children}</div><Footer d={d}/><SupportButton lang={lang}/></main></Ctx.Provider>);
 }
