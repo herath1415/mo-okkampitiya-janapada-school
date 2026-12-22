@@ -24,6 +24,7 @@
   transition:transform .52s cubic-bezier(.34,1.45,.64,1),opacity .25s ease;
   transition-delay:calc(.26s + (3 - var(--jsf-i,0)) * 35ms);
   will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+.jsf-item::after{content:"";position:absolute;inset:3px;border-radius:50%;border:1px solid rgba(255,255,255,.30);pointer-events:none}
 .jsf-item:active{filter:brightness(1.12)}
 .jsf-item svg{transform:rotate(-260deg) scale(.45);transition:transform .58s cubic-bezier(.34,1.45,.64,1);transition-delay:calc(.26s + (3 - var(--jsf-i,0)) * 35ms);will-change:transform}
 .jsf-open .jsf-item{transition-delay:calc(var(--jsf-i,0) * 45ms)}
@@ -57,10 +58,10 @@
 .jsf-wa .jsf-label{right:-6px;top:auto;bottom:60px;transform:translate(0,8px) scaleX(.3);transform-origin:right bottom}
 .jsf-tt .jsf-label{right:42px;top:auto;bottom:42px;transform:translate(8px,8px) scaleX(.3);transform-origin:right bottom}
 .jsf-open .jsf-wa .jsf-label,.jsf-open .jsf-tt .jsf-label{transform:translate(0,0) scaleX(1)}
-.jsf-wa{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.32),rgba(255,255,255,0) 48%),#1eb85a}
-.jsf-call{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.32),rgba(255,255,255,0) 48%),#2563eb}
-.jsf-tt{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.22),rgba(255,255,255,0) 48%),#0a0a0f}
-.jsf-fb{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.32),rgba(255,255,255,0) 48%),#1668d8}
+.jsf-wa{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),linear-gradient(145deg,#25d366,#128c7e)}
+.jsf-call{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),linear-gradient(145deg,#38bdf8,#2563eb)}
+.jsf-tt{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.20),rgba(255,255,255,0) 48%),linear-gradient(145deg,#16161d,#000000)}
+.jsf-fb{background:radial-gradient(120% 120% at 28% 18%,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),linear-gradient(145deg,#1877f2,#0d5bd7)}
 @keyframes jsf-fade{from{opacity:0}to{opacity:1}}
 @keyframes jsf-pulse{0%{opacity:.65;transform:scale(1)}55%{opacity:0;transform:scale(1.32)}100%{opacity:0;transform:scale(1.32)}}
 @media (max-width:560px){
