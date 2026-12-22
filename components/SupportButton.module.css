@@ -15,6 +15,11 @@
 .jsf-ico-x{opacity:0;transform:rotate(-120deg) scale(.5)}
 .jsf-open .jsf-ico-support{opacity:0;transform:rotate(120deg) scale(.5)}
 .jsf-open .jsf-ico-x{opacity:1;transform:none}
+/* Slight dim behind the open fan only — sits below icons/labels (z-index 0
+   vs fan 1 / main 2) so brand colours stay vivid, never washed. */
+.jsf-backdrop{position:fixed;inset:0;z-index:0;background:rgba(4,12,34,.24);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility .3s ease}
+.jsf-open .jsf-backdrop{opacity:1;visibility:visible;pointer-events:auto}
+:global(html[data-theme=light]) .jsf-backdrop{background:rgba(10,30,70,.18)}
 .jsf-fan{position:absolute;right:3px;bottom:3px;z-index:1;width:52px;height:52px;pointer-events:none}
 .jsf-item{visibility:hidden;pointer-events:none;position:absolute;right:0;bottom:0;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:#fff;text-decoration:none;opacity:0;
   border:1.5px solid rgba(255,255,255,.5);
@@ -96,7 +101,7 @@
 @keyframes jsf-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes jsf-shine{0%{transform:translateX(-110%)}55%,100%{transform:translateX(110%)}}
 @media (prefers-reduced-motion:reduce){
-  .jsf-item,.jsf-item svg,.jsf-main,.jsf-main svg,.jsf-label,.jsf-dot{transition:none}
+  .jsf-item,.jsf-item svg,.jsf-main,.jsf-main svg,.jsf-label,.jsf-dot,.jsf-backdrop{transition:none}
   .jsf-main::before,.jsf-opening-backdrop,.jsf-opening,.jsf-opening::before,.jsf-opening-ico,.jsf-dots i{animation:none}
   .jsf-opening-ring{animation-duration:1.6s}
 }
