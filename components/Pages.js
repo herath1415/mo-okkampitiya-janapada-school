@@ -10,7 +10,7 @@ const imgs=['hero','classroom','sports','library'];
 const ver=n=>'v8';
 const src=n=>`/images/${n}-tie-${ver(n)}.webp`;
 const srcSet=n=>`/images/${n}-tie-${ver(n)}-480.webp 480w, /images/${n}-tie-${ver(n)}-640.webp 640w, /images/${n}-tie-${ver(n)}-800.webp 800w, /images/${n}-tie-${ver(n)}.webp 1200w`;
-function Img({n,className='',sizes='(max-width:700px) 100vw, 50vw',eager=false}){return <img className={className} src={src(n)} srcSet={srcSet(n)} sizes={sizes} width="1200" height="800" loading={eager?'eager':'lazy'} decoding="async" fetchPriority={eager?'high':'auto'} alt=""/>}
+function Img({n,className='',sizes='(max-width:700px) 100vw, 50vw',eager=false}){return <img className={className} src={src(n)} srcSet={srcSet(n)} sizes={sizes} width="1200" height="800" loading={eager?'eager':'lazy'} decoding="async" fetchPriority={eager?'low':'auto'} alt=""/>}
 function Banner({img,title,sub}){return(<div className="page-banner"><Img n={img} className="banner-img" sizes="100vw" eager/><div className="banner-shade"/><div className="banner-in"><h1>{title}</h1>{sub&&<p>{sub}</p>}</div></div>)}
 const newsIcons=['calendar','cap','trophy'];
 function NewsCards({d,withImg=false}){return <div className="grid">{d.newsItems.map(([a,b],i)=>{const I=Icons[newsIcons[i]];return <article className="card news-card" key={a}>{withImg&&<Img n={imgs[i%4]} sizes="(max-width:700px) 100vw, 33vw"/>}<div className="card-body"><span className="icon-badge"><I/></span><h3>{a}</h3><p className="card-meta">{b}</p><p>{d.newsDetail[i]}</p></div></article>})}</div>}
@@ -18,6 +18,7 @@ export function HomePage(){const{d,lang}=useLang();const stats=[[Icons.award,d.y
  <div className="hero"><Img n="hero" className="hero-img" sizes="100vw" eager/><div className="hero-shade"/><div className="hero-in"><img className="hero-logo" src="/logo-v2.webp" width="92" height="92" alt=""/><p className="eyebrow"><span>{d.motto}</span></p><h1 className="hero-title" aria-label={d.name}><span className="hero-title-top">{d.nameTop}</span><span className="hero-title-main">{d.nameMain[0]} <em>{d.nameMain[1]}</em></span></h1><div className="hero-rule" aria-hidden="true"><span/></div><h2>{d.hero}</h2><p className="hero-sub">{d.sub}</p><Link className="btn" href="/about">{d.explore}</Link></div></div>
  <section className="welcome-section home-welcome"><h2>{d.welcome}</h2><p className="lead">{d.welcomeText}</p>
  <div className="home-stats">{stats.map(([I,a,b])=><div className="card home-stat" key={a}><span className="icon-badge"><I/></span><strong>{a}</strong><span>{b}</span></div>)}</div></section>
+ <section className="band home-vm"><div className="grid vm-grid"><article className="card vm-card"><span className="icon-badge large"><Icons.sun/></span><h3>{lang==='si'?'අපගේ දැක්ම':'Our Vision'}</h3><p className="vm-quote">{lang==='si'?'“21 වන සියවසට සුසැදි දරුවෙක්.”':'“A child well prepared for the 21st century.”'}</p></article><article className="card vm-card"><span className="icon-badge large"><Icons.award/></span><h3>{lang==='si'?'අපගේ මෙහෙවර':'Our Mission'}</h3><p>{lang==='si'?'“ජාතික අරමුණු හා පොදු නිපුණතා සාක්ෂාත් කළ, 21 වන සියවසේ අභියෝගාත්මක වැඩ ලෝකය නිර්මාණශීලීව ජයගත හැකි සමබර දරුවෙකු සකස් කිරීම අපගේ මෙහෙවරයි.”':'“Our mission is to prepare a balanced child who has achieved national goals and common competencies, and who can creatively succeed in the challenging world of work in the 21st century.”'}</p></article></div></section>
  <AdsRail lang={lang}/>
  <NewsRail lang={lang} d={d}/>
  <HomeDiscover lang={lang}/>
@@ -34,8 +35,8 @@ function HomeDiscover({lang}){const si=lang==='si';
   ['library','Pass Papers','Grades 6–11 · O/L 2015 to latest','/pass-papers'],
   ['admissions','Admissions','New students warmly welcome','/admissions'],
   ['sports','Sports & Arts','Discipline, teamwork and confidence','/gallery']];
- const facts=si?[['1952','ආරම්භය'],['557','සිසුන්'],['24','ගුරුවරුන්'],['1–11','ශ්‍රේණි']]
-  :[['1952','Founded'],['557','Students'],['24','Teachers'],['1–11','Grades']];
+ const facts=si?[['1952','ආරම්භය'],['715','සිසුන් · 2022'],['1–11','ශ්‍රේණි'],['75','වසර · 2027']]
+  :[['1952','Founded'],['715','Students · 2022'],['1–11','Grades'],['75','Years · 2027']];
  return(<>
  <section className="home-discover"><div className="rail-head"><h2>{si?'ජනපදය සොයා බලන්න':'Discover Janapada'}</h2><Link className="rail-all" href="/about">{si?'අප ගැන':'About us'} →</Link></div>
   <div className="home-discover-grid">{cards.map(([img,t,x,href])=>(
